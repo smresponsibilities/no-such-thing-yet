@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "id": "core:kettle",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "material": "steel",
+  "traits": {
+    "mass": 2,
+    "magnetic": true,
+    "flammable": false,
+    "buoyant": false
+  },
+  "parts": [
+    {
+      "part": "core:body-round",
+      "pos": [
+        0,
+        0
+      ],
+      "rot": 0,
+      "scale": 1,
+      "z": 0,
+      "color": "steel",
+      "material": "steel",
+      "joint": null
+    },
+    {
+      "part": "core:spout",
+      "pos": [
+        18,
+        -6
+      ],
+      "rot": 0,
+      "scale": 1,
+      "z": 1,
+      "color": "steel",
+      "joint": "weld"
+    },
+    {
+      "part": "core:handle",
+      "pos": [
+        -16,
+        -10
+      ],
+      "rot": 0,
+      "scale": 1,
+      "z": 1,
+      "color": "wood",
+      "material": "wood",
+      "joint": "weld"
+    }
+  ]
+}
