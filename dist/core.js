@@ -1,4 +1,4 @@
-export const DEFAULT_WORLD = { gravity: 900, temperature: 20, wind: 0, airDensity: 1, oxygen: 1 };
+export const DEFAULT_WORLD = { gravity: 900, temperatureC: 20, wind: 0, airDensity: 1, oxygen: 1 };
 export const OBJECTS = {
     wood: { emoji: '🪵', mass: 2, flammable: true }, crate: { emoji: '📦', mass: 2, flammable: true }, stone: { emoji: '🪨', mass: 5 },
     'rubber ball': { emoji: '🔴', mass: 1, buoyant: true }, anvil: { emoji: '⚒️', mass: 12, magnetic: true }, 'iron ball': { emoji: '⚫', mass: 9, magnetic: true },
@@ -26,6 +26,8 @@ export class World {
     static CAP = 300;
     config;
     constructor(seed = 42, config = DEFAULT_WORLD) { this.rand = rng(seed); this.config = config; }
+    requestSpawn(prompt) { if (this.queue.length < 600)
+        this.queue.push(prompt); }
     spawn(prompt, x, y) {
         if (this.objs.length >= World.CAP) {
             const old = this.objs.find(o => Math.abs(o.vx) + Math.abs(o.vy) < 1) ?? this.objs[0];
@@ -42,6 +44,8 @@ export class World {
         const h = hash(key || 'thing');
         const traits = { mass: base?.mass ?? 1 + (h % 5), size: 1, flammable: !!base?.flammable, magnetic: !!base?.magnetic, buoyant: !!base?.buoyant, liquid: !!base?.liquid, heat: base?.heat ?? 0 };
         adjs.forEach(a => ADJECTIVES[a](traits));
+        traits.mass = Math.max(.05, Math.min(100, traits.mass));
+        traits.size = Math.max(.25, Math.min(4, traits.size));
         const o = { id: this.next++, word: key, label: (known ? key : key + ' (unknown)'), x: x ?? 100 + this.rand() * 600, y: y ?? 60 + this.rand() * 80, vx: 0, vy: 0, r: 22 * traits.size, traits, burning: traits.heat > 0 ? 999 : 0, unknown: !known };
         this.objs.push(o);
         return o;
@@ -84,6 +88,10 @@ export class World {
                         p.burning = 0;
                 }
             }
+            o.vx = Math.max(-1200, Math.min(1200, o.vx));
+            o.vy = Math.max(-1200, Math.min(1200, o.vy));
+            if (!Number.isFinite(o.x + o.y + o.vx + o.vy))
+                continue;
             o.x += o.vx * dt;
             o.y += o.vy * dt;
             o.vx *= .99;

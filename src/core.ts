@@ -1,5 +1,5 @@
-export interface WorldConfig { gravity:number; temperature:number; wind:number; airDensity:number; oxygen:number }
-export const DEFAULT_WORLD:WorldConfig={gravity:900,temperature:20,wind:0,airDensity:1,oxygen:1};
+export interface WorldConfig { gravity:number; temperatureC:number; wind:number; airDensity:number; oxygen:number }
+export const DEFAULT_WORLD:WorldConfig={gravity:900,temperatureC:20,wind:0,airDensity:1,oxygen:1};
 export interface Traits { mass:number; size:number; flammable:boolean; magnetic:boolean; buoyant:boolean; liquid:boolean; heat:number }
 export interface Obj { id:number; word:string; label:string; x:number;y:number;vx:number;vy:number;r:number; traits:Traits; burning:number; unknown:boolean }
 export const OBJECTS: Record<string,Partial<Traits>&{emoji:string}> = {
@@ -18,6 +18,7 @@ export function rng(seed:number){let a=seed>>>0;return()=>((a=Math.imul(a,166452
 export class World{
  objs:Obj[]=[]; queue:string[]=[]; next=1; rand:()=>number; W=800;H=450; waterY=390; static CAP=300;
  config:WorldConfig; constructor(seed=42,config:WorldConfig=DEFAULT_WORLD){this.rand=rng(seed);this.config=config}
+ requestSpawn(prompt:string){if(this.queue.length<600)this.queue.push(prompt)}
  spawn(prompt:string,x?:number,y?:number):Obj{ if(this.objs.length>=World.CAP){const old=this.objs.find(o=>Math.abs(o.vx)+Math.abs(o.vy)<1)??this.objs[0];this.objs=this.objs.filter(o=>o!==old)}
   const words=prompt.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const adjs=words.filter(w=>w in ADJECTIVES);
@@ -26,7 +27,7 @@ export class World{
   const known=key in OBJECTS; const base=OBJECTS[key];
   const h=hash(key||'thing');
   const traits:Traits={mass:base?.mass??1+(h%5),size:1,flammable:!!base?.flammable,magnetic:!!base?.magnetic,buoyant:!!base?.buoyant,liquid:!!base?.liquid,heat:base?.heat??0};
-  adjs.forEach(a=>ADJECTIVES[a](traits));
+  adjs.forEach(a=>ADJECTIVES[a](traits)); traits.mass=Math.max(.05,Math.min(100,traits.mass)); traits.size=Math.max(.25,Math.min(4,traits.size));
   const o:Obj={id:this.next++,word:key,label:(known?key:key+' (unknown)'),x:x??100+this.rand()*600,y:y??60+this.rand()*80,vx:0,vy:0,r:22*traits.size,traits,burning:traits.heat>0?999:0,unknown:!known};
   this.objs.push(o); return o;
  }
@@ -42,7 +43,7 @@ export class World{
        if(o.burning>0&&p.traits.flammable&&this.config.oxygen>0.2)p.burning=Math.max(p.burning,180);
        if((o.traits.liquid||o.word==='water'||o.word==='rain')&&p.burning>0&&p.word!=='fire')p.burning=0;}
    }
-   o.x+=o.vx*dt;o.y+=o.vy*dt;o.vx*=.99;
+   o.vx=Math.max(-1200,Math.min(1200,o.vx));o.vy=Math.max(-1200,Math.min(1200,o.vy)); if(!Number.isFinite(o.x+o.y+o.vx+o.vy))continue; o.x+=o.vx*dt;o.y+=o.vy*dt;o.vx*=.99;
    if(o.y>this.H-o.r){o.y=this.H-o.r;o.vy*=-.35;o.vx*=.8}
    if(o.x<o.r){o.x=o.r;o.vx*=-.5} if(o.x>this.W-o.r){o.x=this.W-o.r;o.vx*=-.5}
    if(o.y<o.r){o.y=o.r;o.vy*=-.3}

@@ -2,7 +2,7 @@ import {World,OBJECTS} from './core.js';
 const canvas=document.getElementById('game') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
 const input=document.getElementById('prompt') as HTMLInputElement,status=document.getElementById('status')!;
 let world=new World(42),drag:any=null,last=performance.now(),acc=0;
-function spawn(){const v=input.value.trim();if(!v)return;const o=world.spawn(v);status.textContent='Spawned '+o.label;input.value='';}
+function spawn(){const v=input.value.trim();if(!v)return;world.requestSpawn(v);status.textContent='Queued '+v;input.value='';}
 document.getElementById('spawn')!.addEventListener('click',spawn);
 input.addEventListener('keydown',e=>{if(e.key==='Enter')spawn()});
 document.getElementById('clear')!.addEventListener('click',()=>{world=new World(42);status.textContent='Cleared'});

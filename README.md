@@ -16,9 +16,11 @@ Unknown words spawn a deterministic procedural fallback object, labelled unknown
 Gravity + collision; burning (fire ignites flammable, water extinguishes); buoyancy (water zone, balloon lift, heavy sinks); magnetism (magnet attracts iron/anvil). Seeded RNG, fixed timestep: same seed + inputs = same result (covered by test).
 
 ## Add an object in JSON
-Objects are data in `src/core.ts` (`OBJECTS`): add a word with emoji, mass and trait flags, e.g.
+Pack schema v1 (see `packs/example.json`): namespaced `id`, `rig`, `traits[]`, `parts[]`, `material`, `license`.
 ```json
-{ "kettle": { "emoji": "🫖", "mass": 2, "magnetic": true } }
+{ "schemaVersion": 1, "id": "core.kettle", "license": "CC0-1.0", "rig": "rigid",
+  "material": "iron", "traits": ["magnetic"],
+  "parts": [{ "part": "core.body-round", "pos": [0, 0], "color": "steel", "joint": null }] }
 ```
 
 ## Develop

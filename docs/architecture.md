@@ -10,7 +10,7 @@ Targets to benchmark, not claims. v0.0.1 is lightweight JS/Canvas2D.
 Frame budgets are targets to measure on mid-range Android and iOS Safari before any performance claim is published.
 
 ## Schema v1
-Namespaced IDs (`core:kettle`, parts `core:spout`). Parts carry `pos`, `rot` (default 0), `scale` (default 1), `z` (default 0), `color`, optional `material` token or per-part material override, and `joint`. Packs carry a `license` field. See packs/example.json.
+Namespaced IDs (`core.kettle`, parts `core.spout`). Objects carry `rig`, `traits[]`, optional `material` token (wood/iron/rubber/organic/fabric/glass) or `{density, restitution, friction}` override, and a `license` field. Parts carry `pos`, `rot` (default 0), `scale` (default 1), `z` (default 0), `color`, optional per-part `material`, and `joint`. See packs/example.json.
 `WorldConfig` stub (gravity, temperature, wind, airDensity, oxygen) is read by the sim today; later layers extend it.
 
 ## Later-stage design notes (targets)
