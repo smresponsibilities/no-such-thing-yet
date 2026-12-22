@@ -21,6 +21,21 @@ jobs:
         run: npm run lint:packs
       - name: Build + unit/contract tests
         run: npm test
+      - name: Build itch.io relative bundle
+        run: npm run build:itch
+      - name: Upload dist-itch.zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-itch
+          path: dist-itch.zip
+          retention-days: 14
+          if-no-files-found: error
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
       - name: Install Playwright browsers (Chromium + WebKit)
         run: npx playwright install --with-deps chromium webkit
       - name: Browser tests (mobile WebKit touch + itch iframe Chromium/WebKit)

@@ -10,6 +10,21 @@ assert.equal(run(),run(),'deterministic');
 const w=new World(1);const u=w.spawn('flibberty');assert.equal(u.unknown,true);assert.equal(u.wordId,'');
 const g=new World(1).spawn('giant anvil'),t=new World(1).spawn('tiny anvil');assert.ok(g.r>t.r&&g.traits.mass>t.traits.mass);
 assert.deepEqual(DEFAULT_WORLD,{gravity:900,temperatureC:20,wind:0,airDensity:1,oxygen:1});
+// WorldConfig drives the sim: same config is deterministic, a changed config changes output.
+{
+  const runWith=(cfg:any)=>{const w=new World(7,cfg);w.spawn('giant anvil',200,120);w.spawn('balloon',420,240);w.spawn('flaming wood',560,200);for(let i=0;i<180;i++)w.step();return JSON.stringify(w.objs.map(o=>[o.label,Math.round(o.x*1000),Math.round(o.y*1000),o.burning]))};
+  const earthA=runWith({...DEFAULT_WORLD}),earthB=runWith({...DEFAULT_WORLD});
+  assert.equal(earthA,earthB,'same WorldConfig is deterministic');
+  const lowG=runWith({...DEFAULT_WORLD,gravity:150});
+  assert.notEqual(earthA,lowG,'changing WorldConfig.gravity changes the simulation');
+  const windy=runWith({...DEFAULT_WORLD,wind:400});
+  assert.notEqual(earthA,windy,'changing WorldConfig.wind changes the simulation');
+  const runIgnite=(oxygen:number)=>{const w=new World(7,{...DEFAULT_WORLD,oxygen});w.spawn('fire',300,300);w.spawn('wood',330,300);for(let i=0;i<60;i++)w.step();return w.objs.find(o=>o.wordId==='core.wood')!.burning};
+  assert.ok(runIgnite(1)>0,'oxygen 1.0 lets fire ignite adjacent wood');
+  assert.equal(runIgnite(0.05),0,'low WorldConfig.oxygen blocks ignition');
+  const w=new World(1,{...DEFAULT_WORLD,gravity:0});const a=w.spawn('anvil',400,200);for(let i=0;i<30;i++)w.step();
+  assert.ok(a.y>150&&a.y<260,`zero-gravity config keeps anvil near spawn (y=${a.y})`);
+}
 
 // --- NSTY-010.1: inert launch objects are active ---
 // (a) fan pushes adjacent balloon and wood within 30 ticks
