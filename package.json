@@ -13,6 +13,7 @@
     "test:browser": "npm run build && node test/browser.test.mjs"
   },
   "devDependencies": {
+    "omggif": "^1.0.10",
     "playwright": "^1.66.1",
     "typescript": "^5.7.0"
   }

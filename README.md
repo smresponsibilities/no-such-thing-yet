@@ -4,6 +4,8 @@ Type a noun and an adjective to spawn deterministic physics objects in your brow
 
 Play: https://shivammahajan.com/no-such-thing-yet/
 
+![No Such Thing Yet — flaming balloon, wood, rain and a giant anvil](docs/cover.gif)
+
 ## How it works
 One canvas, one prompt. Drag and throw objects, clear/reset. No download, no sign-up, no runtime AI APIs, no tracking. Runs locally in your browser.
 

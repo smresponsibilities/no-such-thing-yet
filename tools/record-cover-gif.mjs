@@ -52,6 +52,11 @@ function fillCircle(buf, cx, cy, r, c) {
     if (x1 > x0) buf.fill(c, yy * W + x0, yy * W + x1);
   }
 }
+const OUTLINE = q(30, 30, 40);
+function fillDisc(buf, cx, cy, r, c) {
+  fillCircle(buf, cx, cy, r, OUTLINE);
+  if (r > 2) fillCircle(buf, cx, cy, r - 1.5, c);
+}
 function renderWorld(world, buf) {
   buf.fill(SKY);
   fillRect(buf, 0, OFF_Y + world.waterY * SCALE, W, H, GROUND);
@@ -61,10 +66,8 @@ function renderWorld(world, buf) {
     let c = COLORS[o.word];
     if (c === undefined) c = o.unknown ? q(200, 160, 250) : q(240, 240, 240);
     if (o.burning > 0) c = q(255, 160, 40);
-    fillCircle(buf, x, y, r, c);
+    fillDisc(buf, x, y, r, c);
   }
-  // eyes on the sky area so the first frame is never blank even before bodies enter.
-  fillCircle(buf, 24, 24, 6, q(80, 180, 255));
 }
 
 // --- GIF LZW encoder ---
@@ -88,7 +91,8 @@ function lzwEncode(indices, minCodeSize = 8) {
     emit(prefix);
     if (nextCode < 4096) {
       dict.set(key, nextCode++);
-      if (nextCode === (1 << codeSize) && codeSize < 12) codeSize++;
+      // Decoder adds its table entry one code later, so bump after nextCode passes the limit.
+      if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
     } else {
       emit(clearCode);
       dict = new Map(); nextCode = eoi + 1; codeSize = minCodeSize + 1;

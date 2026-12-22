@@ -1,0 +1,37 @@
+name: ci-pr
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint packs (Schema v1)
+        run: npm run lint:packs
+      - name: Build + unit/contract tests
+        run: npm test
+      - name: Install Playwright browsers (Chromium + WebKit)
+        run: npx playwright install --with-deps chromium webkit
+      - name: Browser tests (mobile WebKit touch + itch iframe Chromium/WebKit)
+        run: npm run test:browser
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-artifacts
+          path: |
+            test-results/
+            playwright-report/
+            docs/cover.gif
+          if-no-files-found: ignore
