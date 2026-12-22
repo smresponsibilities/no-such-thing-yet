@@ -1,8 +1,19 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>No Such Thing Yet — Free Open-Source Type-to-Spawn Physics Sandbox</title>
-<meta name="description" content="Type a noun and an adjective to spawn deterministic physics objects in your browser. Free, open-source word sandbox — no download, no sign-up, no runtime AI APIs."></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#bfe3ff">
+<title>No Such Thing Yet — Type-to-Spawn Physics Sandbox</title>
+<meta name="description" content="Type a noun and an adjective to spawn deterministic physics objects in your browser. Free, open-source word sandbox. No download, no sign-up, no AI APIs.">
+<link rel="canonical" href="https://shivammahajan.com/no-such-thing-yet/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"No Such Thing Yet","url":"https://shivammahajan.com/no-such-thing-yet/","description":"Type a noun and an adjective to spawn deterministic physics objects in your browser.","applicationCategory":"Game","operatingSystem":"Any","isAccessibleForFree":true,"license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+html,body{margin:0;padding:0;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f4fbff;color:#1b1b1b}
+main{max-width:840px;margin:0 auto;padding:12px}
+#game{display:block;width:100%;height:auto;border:1px solid #999;touch-action:none;border-radius:8px;background:#bfe3ff}
+</style>
+</head>
 <body><main><h1>No Such Thing Yet</h1><p>Words turn into objects: type a noun and an adjective, e.g. “giant anvil” or “flaming balloon”.</p>
-<label>Prompt <input id="prompt" placeholder="giant anvil"></label> <button id="spawn">Spawn</button> <button id="clear">Clear</button>
-<p id="status" role="status"></p><canvas id="game" width="800" height="450" style="max-width:100%;border:1px solid #999;touch-action:none"></canvas>
+<label>Prompt <input id="prompt" placeholder="giant anvil" autocomplete="off" autocapitalize="none" spellcheck="false"></label> <button id="spawn">Spawn</button> <button id="clear">Clear</button>
+<p id="status" role="status"></p><canvas id="game" width="800" height="450"></canvas>
 <h2>How it works</h2><p>Deterministic fixed-timestep physics: gravity and collision, burning, buoyancy, magnetism. Unknown words spawn a procedural fallback object.</p>
 </main><script type="module" src="./dist/main.js"></script></body></html>

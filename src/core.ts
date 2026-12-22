@@ -1,54 +1,104 @@
 export interface WorldConfig { gravity:number; temperatureC:number; wind:number; airDensity:number; oxygen:number }
 export const DEFAULT_WORLD:WorldConfig={gravity:900,temperatureC:20,wind:0,airDensity:1,oxygen:1};
-export interface Traits { mass:number; size:number; flammable:boolean; magnetic:boolean; buoyant:boolean; liquid:boolean; heat:number }
-export interface Obj { id:number; word:string; label:string; x:number;y:number;vx:number;vy:number;r:number; traits:Traits; burning:number; unknown:boolean }
+export interface Traits { mass:number; size:number; flammable:boolean; magnetic:boolean; buoyant:boolean; liquid:boolean; heat:number; creature?:boolean }
+export interface Obj { id:number; word:string; wordId:string; label:string; x:number;y:number;vx:number;vy:number;r:number; traits:Traits; burning:number; unknown:boolean; melt:number; hop:number; dead?:boolean }
+export const NAMESPACE='core';
+export function objectId(word:string){return NAMESPACE+'.'+word}
 export const OBJECTS: Record<string,Partial<Traits>&{emoji:string}> = {
- wood:{emoji:'🪵',mass:2,flammable:true}, crate:{emoji:'📦',mass:2,flammable:true}, stone:{emoji:'🪨',mass:5},
- 'rubber ball':{emoji:'🔴',mass:1,buoyant:true}, anvil:{emoji:'⚒️',mass:12,magnetic:true}, 'iron ball':{emoji:'⚫',mass:9,magnetic:true},
- balloon:{emoji:'🎈',mass:.2,buoyant:true,flammable:true}, rope:{emoji:'🪢',mass:.5,flammable:true}, ladder:{emoji:'🪜',mass:3,flammable:true},
- 'bridge plank':{emoji:'🟫',mass:4,flammable:true}, magnet:{emoji:'🧲',mass:4}, fire:{emoji:'🔥',mass:.1,heat:1},
- water:{emoji:'💧',mass:1,liquid:true,buoyant:true}, ice:{emoji:'🧊',mass:2,buoyant:true}, rain:{emoji:'🌧️',mass:.5,liquid:true},
- chai:{emoji:'☕',mass:1,liquid:true}, tree:{emoji:'🌳',mass:6,flammable:true}, fan:{emoji:'🌀',mass:3},
- cat:{emoji:'🐱',mass:3}, duck:{emoji:'🦆',mass:2,buoyant:true}};
+ 'core.wood':{emoji:'🪵',mass:2,flammable:true}, 'core.crate':{emoji:'📦',mass:2,flammable:true}, 'core.stone':{emoji:'🪨',mass:5},
+ 'core.rubber ball':{emoji:'🔴',mass:1,buoyant:true}, 'core.anvil':{emoji:'⚒️',mass:12,magnetic:true}, 'core.iron ball':{emoji:'⚫',mass:9,magnetic:true},
+ 'core.balloon':{emoji:'🎈',mass:.2,buoyant:true,flammable:true}, 'core.rope':{emoji:'🪢',mass:.5,flammable:true}, 'core.ladder':{emoji:'🪜',mass:3,flammable:true},
+ 'core.bridge plank':{emoji:'🟫',mass:4,flammable:true}, 'core.magnet':{emoji:'🧲',mass:4}, 'core.fire':{emoji:'🔥',mass:.1,heat:1},
+ 'core.water':{emoji:'💧',mass:1,liquid:true,buoyant:true}, 'core.ice':{emoji:'🧊',mass:2,buoyant:true}, 'core.rain':{emoji:'🌧️',mass:.5,liquid:true},
+ 'core.chai':{emoji:'☕',mass:1,liquid:true}, 'core.tree':{emoji:'🌳',mass:6,flammable:true}, 'core.fan':{emoji:'🌀',mass:3},
+ 'core.cat':{emoji:'🐱',mass:3,creature:true}, 'core.duck':{emoji:'🦆',mass:2,buoyant:true,creature:true}};
 export const ADJECTIVES: Record<string,(t:Traits)=>void> = {
  giant:t=>{t.size*=2;t.mass*=3}, tiny:t=>{t.size*=.5;t.mass*=.4}, flaming:t=>{t.heat=1;t.flammable=true},
  heavy:t=>{t.mass*=4;t.buoyant=false}, flying:t=>{t.buoyant=true;t.mass*=.3}};
 export function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h}
 export function rng(seed:number){let a=seed>>>0;return()=>((a=Math.imul(a,1664525)+1013904223)>>>0)/4294967296}
+function traitsFor(base:Partial<Traits>|undefined,h:number):Traits{
+ return {mass:base?.mass??1+(h%5),size:1,flammable:!!base?.flammable,magnetic:!!base?.magnetic,buoyant:!!base?.buoyant,liquid:!!base?.liquid,heat:base?.heat??0,creature:!!base?.creature};
+}
 export class World{
- objs:Obj[]=[]; queue:string[]=[]; next=1; rand:()=>number; W=800;H=450; waterY=390; static CAP=300;
- config:WorldConfig; constructor(seed=42,config:WorldConfig=DEFAULT_WORLD){this.rand=rng(seed);this.config=config}
+ objs:Obj[]=[]; queue:string[]=[]; next=1; rand:()=>number; W=800;H=450; waterY=390; static CAP=300; tick=0;
+ config:WorldConfig; constructor(seed=42,config:WorldConfig={...DEFAULT_WORLD}){this.rand=rng(seed);this.config=config}
  requestSpawn(prompt:string){if(this.queue.length<600)this.queue.push(prompt)}
  spawn(prompt:string,x?:number,y?:number):Obj{ if(this.objs.length>=World.CAP){const old=this.objs.find(o=>Math.abs(o.vx)+Math.abs(o.vy)<1)??this.objs[0];this.objs=this.objs.filter(o=>o!==old)}
   const words=prompt.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const adjs=words.filter(w=>w in ADJECTIVES);
   const rest=words.filter(w=>!(w in ADJECTIVES));
-  let key=rest.join(' '); if(!(key in OBJECTS)) key=rest.find(w=>w in OBJECTS)??key;
-  const known=key in OBJECTS; const base=OBJECTS[key];
+  let key=rest.join(' '); if(!(objectId(key) in OBJECTS)) key=rest.find(w=>objectId(w) in OBJECTS)??key;
+  const wordId=objectId(key); const known=wordId in OBJECTS; const base=OBJECTS[wordId];
   const h=hash(key||'thing');
-  const traits:Traits={mass:base?.mass??1+(h%5),size:1,flammable:!!base?.flammable,magnetic:!!base?.magnetic,buoyant:!!base?.buoyant,liquid:!!base?.liquid,heat:base?.heat??0};
+  const traits=traitsFor(base,h);
   adjs.forEach(a=>ADJECTIVES[a](traits)); traits.mass=Math.max(.05,Math.min(100,traits.mass)); traits.size=Math.max(.25,Math.min(4,traits.size));
-  const o:Obj={id:this.next++,word:key,label:(known?key:key+' (unknown)'),x:x??100+this.rand()*600,y:y??60+this.rand()*80,vx:0,vy:0,r:22*traits.size,traits,burning:traits.heat>0?999:0,unknown:!known};
+  const o:Obj={id:this.next++,word:key,wordId:known?wordId:'',label:(known?key:key+' (unknown)'),x:x??100+this.rand()*600,y:y??60+this.rand()*80,vx:0,vy:0,r:22*traits.size,traits,burning:traits.heat>0?999:0,unknown:!known,melt:0,hop:h%60};
   this.objs.push(o); return o;
  }
- step(dt=1/60){ for(let i=0;i<6&&this.queue.length;i++)this.spawn(this.queue.shift()!); this.objs=this.objs.filter(o=>Number.isFinite(o.x+o.y+o.vx+o.vy)); for(const o of this.objs){o.vx=Math.max(-1200,Math.min(1200,o.vx));o.vy=Math.max(-1200,Math.min(1200,o.vy))}
+ private melt(o:Obj){const water=this.traitsCopy('core.water',o);o.word='water';o.wordId='core.water';o.label='water';o.traits=water;o.burning=0;o.unknown=false;o.melt=0}
+ private traitsCopy(wordId:string,from:Obj):Traits{const t=traitsFor(OBJECTS[wordId],0);t.size=from.traits.size;t.mass=Math.max(.05,t.mass*from.traits.size);return t}
+ step(dt=1/60){ this.tick++;
+  for(let i=0;i<6&&this.queue.length;i++)this.spawn(this.queue.shift()!);
+  this.objs=this.objs.filter(o=>Number.isFinite(o.x+o.y+o.vx+o.vy));
+  for(const o of this.objs){o.vx=Math.max(-1200,Math.min(1200,o.vx));o.vy=Math.max(-1200,Math.min(1200,o.vy))}
   for(const o of this.objs){
    o.vy+=this.config.gravity*dt*(this.config.airDensity)*(o.traits.buoyant&&o.y>this.waterY?-0.6:1);
    if(o.traits.buoyant&&o.word==='balloon')o.vy-=500*dt;
-   o.vx+=this.config.wind*dt; if(o.word==='fan')for(const p of this.objs)if(p!==o)p.vx+=120*dt;
+   o.vx+=this.config.wind*dt;
+  }
+  // fan: directional air impulse in a cone to the right
+  for(const o of this.objs){ if(o.wordId!=='core.fan')continue;
    for(const p of this.objs){ if(p===o)continue;
-     if(o.word==='magnet'&&p.traits.magnetic){const dx=o.x-p.x,dy=o.y-p.y,d=Math.max(40,Math.hypot(dx,dy));p.vx+=dx/d*300*dt;p.vy+=dy/d*300*dt}
+    const dx=p.x-o.x,dy=p.y-o.y;
+    if(dx>-o.r&&dx<260&&Math.abs(dy)<160){const falloff=1-Math.min(1,Math.max(0,dx)/260);p.vx+=(320*falloff+80)*dt*this.config.airDensity}
+   }
+  }
+  // rope: soft multi-segment links to nearby objects
+  for(const o of this.objs){ if(o.wordId!=='core.rope')continue;
+   for(const p of this.objs){ if(p===o)continue;
+    const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);
+    if(d>1&&d<180){const rest=90,k=8,f=k*(d-rest)/d;p.vx-=dx*f*dt;p.vy-=dy*f*dt;o.vx+=dx*f*dt;o.vy+=dy*f*dt}
+   }
+  }
+  // creatures: flee nearby fire/heat, else idle hop
+  for(const o of this.objs){ if(!o.traits.creature)continue;
+   let threat:Obj|undefined,best=1e9;
+   for(const p of this.objs){ if(p===o)continue;
+    if(p.burning>0||p.wordId==='core.fire'||p.traits.heat>0){const d=Math.hypot(p.x-o.x,p.y-o.y);if(d<180&&d<best){best=d;threat=p}}
+   }
+   if(threat){const dir=o.x===threat.x?((o.id%2)?1:-1):Math.sign(o.x-threat.x);o.vx+=dir*1500*dt;if(o.y>=this.H-o.r-2)o.vy-=420*dt}
+   else{o.hop++;if(o.hop>=90){o.hop=0;if(o.y>=this.H-o.r-2)o.vy-=300}}
+  }
+  // ice: melt to water near heat
+  for(const o of this.objs){ if(o.wordId!=='core.ice')continue;
+   let heated=false;
+   for(const p of this.objs){ if(p===o)continue;
+    if((p.burning>0||p.traits.heat>0)&&Math.hypot(p.x-o.x,p.y-o.y)<o.r+p.r+40){heated=true;break}
+   }
+   if(heated){o.melt++;if(o.melt>=30)this.melt(o)} else if(o.melt>0)o.melt--;
+  }
+  // rain: droplet emitter that extinguishes burning objects in the column below
+  for(const o of this.objs){ if(o.wordId!=='core.rain')continue;
+   for(const p of this.objs){ if(p===o||p.burning<=0)continue;
+    const dx=Math.abs(p.x-o.x),dy=p.y-o.y;
+    if(dx<90&&dy>-30&&dy<260){ if(p.wordId==='core.fire'){p.burning=0;p.dead=true} else p.burning=Math.max(0,p.burning-12) }
+   }
+  }
+  for(const o of this.objs){
+   for(const p of this.objs){ if(p===o)continue;
+     if(o.wordId==='core.magnet'&&p.traits.magnetic){const dx=o.x-p.x,dy=o.y-p.y,d=Math.max(40,Math.hypot(dx,dy));p.vx+=dx/d*300*dt;p.vy+=dy/d*300*dt}
      const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy),min=o.r+p.r;
      if(d>0&&d<min){const push=(min-d)/2,nx=dx/d,ny=dy/d;o.x-=nx*push;o.y-=ny*push;p.x+=nx*push;p.y+=ny*push;
        if(o.burning>0&&p.traits.flammable&&this.config.oxygen>0.2)p.burning=Math.max(p.burning,180);
-       if((o.traits.liquid||o.word==='water'||o.word==='rain')&&p.burning>0&&p.word!=='fire')p.burning=0;}
+       if((o.traits.liquid||o.wordId==='core.water'||o.wordId==='core.rain')&&p.burning>0&&p.wordId!=='core.fire')p.burning=0;}
    }
-   o.vx=Math.max(-1200,Math.min(1200,o.vx));o.vy=Math.max(-1200,Math.min(1200,o.vy)); if(!Number.isFinite(o.x+o.y+o.vx+o.vy))continue; o.x+=o.vx*dt;o.y+=o.vy*dt;o.vx*=.99;
+   o.vx=Math.max(-1200,Math.min(1200,o.vx));o.vy=Math.max(-1200,Math.min(1200,o.vy)); if(!Number.isFinite(o.x+o.y+o.vx+o.vy))continue; o.x+=o.vx*dt;o.y+=o.vy*dt;o.vx*=.99;o.vy*=.99;
    if(o.y>this.H-o.r){o.y=this.H-o.r;o.vy*=-.35;o.vx*=.8}
    if(o.x<o.r){o.x=o.r;o.vx*=-.5} if(o.x>this.W-o.r){o.x=this.W-o.r;o.vx*=-.5}
    if(o.y<o.r){o.y=o.r;o.vy*=-.3}
    if(o.burning>0&&o.burning<900)o.burning--;
   }
-  this.objs=this.objs.filter(o=>!(o.burning===0&&o.traits.flammable&&o.word!=='fire'&&o.traits.heat===0&&false));
+  this.objs=this.objs.filter(o=>!o.dead);
  }
 }

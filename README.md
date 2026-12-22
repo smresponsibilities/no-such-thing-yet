@@ -24,9 +24,10 @@ Pack schema v1 (see `packs/example.json`): namespaced `id`, `rig`, `traits[]`, `
 ```
 
 ## Develop
-`npm test` · `npm run build` (TypeScript → `dist/`)
+`npm test` · `npm run build` (TypeScript → `dist/`) · `npm run lint:packs` · `npm run build:itch` (`dist-itch.zip`) · `npm run cover:gif` (`docs/cover.gif`) · `npm run test:browser` (Playwright Chromium + WebKit)
 
 ## Changelog
+v0.0.2 — active fan/ice/rain/rope/cat/duck, namespaced `core.*` pack schema + `lint:packs`, trimmed mobile title + canonical/JSON-LD, relative `dist-itch.zip`, 630×500 cover GIF.
 v0.0.1 — playable micro-sandbox: 20 objects, 5 adjectives, 4 rules, unknown-word fallback.
 
 Code MIT (LICENSE). Original assets CC0 (ASSETS-LICENSE).

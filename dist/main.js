@@ -2,6 +2,8 @@ import { World, OBJECTS } from './core.js';
 const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
 const input = document.getElementById('prompt'), status = document.getElementById('status');
 let world = new World(42), drag = null, last = performance.now(), acc = 0;
+window.__nsty = { get world() { return world; }, step(n) { for (let i = 0; i < n; i++)
+        world.step(); } };
 function spawn() { const v = input.value.trim(); if (!v)
     return; world.requestSpawn(v); status.textContent = 'Queued ' + v; input.value = ''; }
 document.getElementById('spawn').addEventListener('click', spawn);
@@ -12,7 +14,7 @@ function pos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clien
 canvas.addEventListener('pointerdown', e => { const p = pos(e); drag = [...world.objs].reverse().find(o => Math.hypot(o.x - p.x, o.y - p.y) < o.r + 8); if (drag)
     canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { if (!drag)
-    return; const p = pos(e); drag.vx = (p.x - drag.x) * 8; drag.vy = (p.y - drag.y) * 8; drag.x = p.x; drag.y = p.y; });
+    return; const p = pos(e); drag.vx = (p.x - drag.x) * 8; drag.vy = (p.y - drag.y) * 8; drag.x = p.x; drag.y = p.y; drag.moved = true; });
 canvas.addEventListener('pointerup', () => drag = null);
 function frame(now) {
     acc += Math.min(100, now - last);
@@ -34,7 +36,7 @@ function frame(now) {
         ctx.font = `${Math.max(18, o.r)}px serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(OBJECTS[o.word]?.emoji ?? '❓', o.x, o.y);
+        ctx.fillText(OBJECTS[o.wordId]?.emoji ?? '❓', o.x, o.y);
         ctx.font = '11px sans-serif';
         ctx.fillStyle = '#222';
         ctx.fillText(o.label, o.x, o.y + o.r + 10);

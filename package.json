@@ -1,1 +1,19 @@
-{"name":"no-such-thing-yet","version":"0.0.1","private":true,"type":"module","license":"MIT","scripts":{"build":"tsc","test":"node test/core.test.ts"},"devDependencies":{"typescript":"^5.7.0"}}
+{
+  "name": "no-such-thing-yet",
+  "version": "0.0.2",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node test/core.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts",
+    "lint:packs": "node tools/lint-packs.mjs",
+    "build:itch": "npm run build && node tools/build-itch.mjs",
+    "cover:gif": "npm run build && node tools/record-cover-gif.mjs",
+    "test:browser": "npm run build && node test/browser.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "typescript": "^5.7.0"
+  }
+}

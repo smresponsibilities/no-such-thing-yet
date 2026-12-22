@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "core.feather",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "traits": [],
+  "material": { "density": 0, "restitution": 0.2, "friction": 0.3 },
+  "parts": [{ "part": "core.feather-body", "pos": [0, 0], "color": "white", "joint": null }]
+}
