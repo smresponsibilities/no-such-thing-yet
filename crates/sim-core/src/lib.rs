@@ -82,6 +82,21 @@ impl Pcg32 {
     }
 }
 
+/// Deterministic sine built only from IEEE-754 f32 arithmetic (no libm).
+/// `f32::sin` calls the host math library, which differs between Linux and Windows
+/// and breaks cross-OS golden-tape parity (NSTY-402 wind gust).
+fn det_sin(x: f32) -> f32 {
+    use std::f32::consts::{FRAC_PI_2, PI, TAU};
+    let mut x = x - (x / TAU).round() * TAU;
+    if x > FRAC_PI_2 {
+        x = PI - x;
+    } else if x < -FRAC_PI_2 {
+        x = -PI - x;
+    }
+    let x2 = x * x;
+    x * (1.0 - x2 * (1.0 / 6.0 - x2 * (1.0 / 120.0 - x2 * (1.0 / 5040.0 - x2 * (1.0 / 362880.0)))))
+}
+
 /// NSTY-402: ground surface material selected by WorldConfig.terrainProfile.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -1800,7 +1815,7 @@ impl World {
             };
             // Oscillating gust: a per-tick impulse proportional to mass * DT (m/s^2 scale).
             let gust = weather.wind_gust
-                * (self.tick as f32 * 0.07 + self.seed as f32).sin()
+                * det_sin(self.tick as f32 * 0.07 + self.seed as f32)
                 * self.config.air_density
                 * traits.mass
                 * DT;

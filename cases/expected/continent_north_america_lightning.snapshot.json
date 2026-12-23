@@ -6,16 +6,16 @@
     "seed": 404,
     "tick": 320,
     "rngDraws": 0,
-    "stepHash": "cb702a6e69094c05",
+    "stepHash": "ceb09b8f07a8d045",
     "entityCount": 19,
     "eventCount": 0,
     "quarantineCount": 0,
     "evictionCount": 0
   },
   "events": {
-    "collision": 64,
+    "collision": 63,
     "ignition": 19,
     "spawn": 19
   },
-  "eventsTotal": 102
+  "eventsTotal": 101
 }
