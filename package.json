@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node test/core.test.ts && node test/lexicon.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts && npm run build:packs && node test/parts.test.ts && node test/geometry.test.ts && node test/renderer.test.ts",
+    "test": "npm run build && node test/core.test.ts && node test/governance.test.ts && node test/factory.test.ts && node test/lexicon.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts && npm run build:packs && node test/parts.test.ts && node test/geometry.test.ts && node test/renderer.test.ts",
     "lint:packs": "node tools/lint-packs.mjs",
     "build:itch": "npm run build && node tools/build-itch.mjs",
     "cover:gif": "npm run build && node tools/record-cover-gif.mjs",
@@ -17,7 +17,9 @@
     "verify:tapes": "cargo run --manifest-path crates/sim-cli/Cargo.toml -- verify-tapes --out artifacts/tapes-hashes.json",
     "verify:mutations": "cargo run --manifest-path crates/sim-cli/Cargo.toml -- verify-mutations",
     "check:bundle-budget": "node tools/check-bundle-budget.mjs",
-    "test:browser:v01": "node tests/browser/v01-webgl.spec.mjs"
+    "test:browser:v01": "node tests/browser/v01-webgl.spec.mjs",
+    "qa:contact-sheet": "node tools/contact-sheet-qa.mjs --all",
+    "test:browser:v03": "node tests/browser/v03-forge.spec.mjs"
   },
   "devDependencies": {
     "omggif": "^1.0.10",

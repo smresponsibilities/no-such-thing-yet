@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>No Such Thing Yet — /forge/ pack builder</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f4fbff; color: #1b1b1b; }
+  header { background: #1b1b1b; color: #eaf6ff; padding: 10px 16px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header small { color: #9fc7e0; }
+  main { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr); gap: 16px; padding: 14px; max-width: 1280px; margin: 0 auto; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background: #fff; border: 1px solid #b8d8ea; border-radius: 8px; padding: 12px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  label { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 3px; color: #33495a; }
+  input, select, button { font: inherit; font-size: 13px; }
+  input[type=text], input[type=number], select { width: 100%; padding: 5px 6px; border: 1px solid #9bbdd0; border-radius: 5px; background: #fff; }
+  button { padding: 7px 11px; border: 1px solid #1b1b1b; background: #1b1b1b; color: #fff; border-radius: 5px; cursor: pointer; }
+  button.secondary { background: #eef7fc; color: #1b1b1b; border-color: #9bbdd0; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .trait-list { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .trait-list label { display: inline-flex; gap: 4px; align-items: center; font-weight: 400; margin: 0; }
+  .part-row { border: 1px solid #cfe3ef; border-radius: 6px; padding: 8px; margin-top: 8px; background: #f9fdff; }
+  .part-row .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+  .part-row .sliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin-top: 6px; }
+  .part-row .sliders label { margin: 0; font-weight: 400; font-size: 11px; display: flex; flex-direction: column; gap: 2px; }
+  input[type=range] { width: 100%; }
+  canvas { width: 100%; height: auto; border: 1px solid #999; border-radius: 6px; background: #bfe3ff; display: block; image-rendering: pixelated; }
+  #errors { color: #b02020; font-size: 12px; margin: 8px 0 0; padding-left: 18px; }
+  #status, #engine-status, #export-status { font-size: 12px; color: #33495a; margin-top: 6px; }
+  .hint { font-size: 11px; color: #5a7182; margin-top: 4px; }
+  .pill { display: inline-block; padding: 1px 6px; border-radius: 10px; background: #e3f1f9; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>No Such Thing Yet — Pack Forge</h1>
+  <small><span class="pill">noindex</span> draft pack builder · output stays local in your browser</small>
+</header>
+<main>
+  <section id="composer">
+    <h2>1. Compose object</h2>
+    <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label for="forge-country">Country (ISO-2)</label><input id="forge-country" type="text" maxlength="2" value="in"></div>
+      <div><label for="forge-id">Namespaced id</label><input id="forge-id" type="text" readonly></div>
+    </div>
+    <label for="forge-name">Name</label>
+    <input id="forge-name" type="text" placeholder="Country Cart" autocomplete="off">
+    <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><label for="forge-rig">Rig template</label><select id="forge-rig"></select></div>
+      <div><label for="forge-material">Material</label><select id="forge-material"></select></div>
+    </div>
+    <label for="forge-aliases">Aliases (comma separated)</label>
+    <input id="forge-aliases" type="text" placeholder="cart, gadi" autocomplete="off">
+    <label>Traits (max 5)</label>
+    <div class="trait-list" id="traits"></div>
+
+    <label style="margin-top:12px">Parts from the 120-part kit</label>
+    <div class="row">
+      <button id="add-part" class="secondary" type="button">+ Add part</button>
+      <span class="hint">Snap to named anchor sockets; fine-tune pos / rot / scale / z with sliders.</span>
+    </div>
+    <div id="parts"></div>
+
+    <div class="row" style="margin-top:12px">
+      <button id="export-pack" type="button">Export Pack PR JSON</button>
+      <span id="export-status" role="status"></span>
+    </div>
+    <ul id="errors"></ul>
+    <p class="hint">Export validates Schema v1, IP denylist, palette tokens and physics budgets in your browser. Save the JSON and open a PR under <code>packs/&lt;country&gt;/</code>; CI re-runs the linter and contact-sheet QA.</p>
+  </section>
+
+  <section id="tester">
+    <h2>2. Live Test Drop <span class="pill" id="engine-status">engine: loading…</span></h2>
+    <canvas id="forge-canvas" width="480" height="270" aria-label="Live WASM test canvas"></canvas>
+    <div class="row" style="margin-top:8px">
+      <button id="test-drop" type="button">Test Drop</button>
+      <button id="test-fire" class="secondary" type="button">Fire</button>
+      <button id="test-water" class="secondary" type="button">Water</button>
+      <button id="toggle-collider" class="secondary" type="button" aria-pressed="false">Collider overlay: off</button>
+    </div>
+    <p id="status" role="status">Ready.</p>
+    <p class="hint">Test Drop runs your assembled object through the real Rust/WASM simulation. The draft is not saved anywhere until you export it.</p>
+  </section>
+</main>
+<script type="module" src="./forge.js"></script>
+</body>
+</html>
