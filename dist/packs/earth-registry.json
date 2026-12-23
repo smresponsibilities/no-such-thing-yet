@@ -3,9 +3,10 @@
   "generatedBy": "tools/pack-compiler.mjs",
   "continentsTotal": 7,
   "countriesTotal": 195,
-  "countriesMapped": 41,
+  "countriesMapped": 5,
+  "continentSeeded": 36,
+  "unmappedCountries": 154,
   "playableCountries": 5,
-  "continentSeededCountries": 36,
   "totalObjects": 152,
   "languages": [
     "ar",

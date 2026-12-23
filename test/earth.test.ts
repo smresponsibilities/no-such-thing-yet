@@ -36,6 +36,10 @@ assert.equal(continentsPresent.has('antarctica'), false, 'Antarctica stays a con
 // --- 2. Registry from the current tree ---
 const registry = JSON.parse(fs.readFileSync('dist/packs/earth-registry.json', 'utf8'));
 assert.equal(registry.countriesTotal, 195, 'registry lists 195 ISO-2 countries');
+assert.equal(registry.countriesMapped, 5, 'countriesMapped counts only strict ISO-2 country packs');
+assert.equal(registry.playableCountries, 5, 'playableCountries matches countriesMapped');
+assert.equal(registry.continentSeeded, 36, '36 countries are continent-seeded, separate from country packs');
+assert.equal(registry.countriesMapped + registry.continentSeeded + registry.unmappedCountries, 195, 'mapped + seeded + unmapped = 195');
 assert.equal(Object.keys(registry.regions.continents).length, 7, 'registry lists 7 continents');
 for (const iso2 of Object.keys(isoDoc.countries)) {
   assert.ok(registry.regions.countries[iso2], `registry has ${iso2}`);
@@ -88,7 +92,9 @@ try {
   const after = JSON.parse(fs.readFileSync(path.join(tmp, 'dist', 'packs', 'earth-registry.json'), 'utf8'));
   assert.equal(after.regions.countries.is.status, 'playable', 'Iceland flips to Playable automatically');
   assert.equal(after.regions.countries.is.packId, 'country:is');
-  assert.ok(after.playableCountries >= 1, 'playable count includes Iceland');
+  assert.equal(after.countriesMapped, 6, 'countriesMapped becomes 6 with the synthetic Iceland country pack');
+  assert.equal(after.continentSeeded, 36, 'continent-seeded count is unchanged (Iceland was unmapped before)');
+  assert.equal(after.countriesMapped + after.continentSeeded + after.unmappedCountries, 195, 'coverage totals stay 195');
   // Atlas compiled into dist/packs/earth/europe/is/.
   const atlasJson = path.join(tmp, 'dist', 'packs', 'earth', 'europe', 'is', 'atlas.json');
   const atlasPng = path.join(tmp, 'dist', 'packs', 'earth', 'europe', 'is', 'atlas.png');

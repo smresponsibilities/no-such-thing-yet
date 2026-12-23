@@ -196,14 +196,17 @@ export function buildEarthRegistry(root, packs, atlasCountries = null) {
   const usesContinentDefaults = packs.filter((p) => p.kind === 'continent') && Object.values(countries).some((c) => c.status === 'unmapped' && c.continentPackId);
   void usesContinentDefaults;
 
+  const total = Object.keys(isoCountries).length;
   return {
     schemaVersion: 1,
     generatedBy: 'tools/pack-compiler.mjs',
     continentsTotal: CONTINENTS.length,
-    countriesTotal: Object.keys(isoCountries).length,
-    countriesMapped: playable + seededCount,
+    countriesTotal: total,
+    // Strict ISO-2 country packs only (e.g. 5 / 195). Continent-seeded countries are separate.
+    countriesMapped: playable,
+    continentSeeded: seededCount,
+    unmappedCountries: total - playable - seededCount,
     playableCountries: playable,
-    continentSeededCountries: seededCount,
     totalObjects: packs.reduce((n, p) => n + p.objects.length, 0),
     languages: [...languages].sort(),
     atlas: 'earth-atlas.json',

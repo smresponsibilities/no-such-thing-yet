@@ -561,7 +561,7 @@ if (isMain) {
   const e = compileEarthPacks({ outDir });
   const reg = e.registry;
   console.log(
-    `earth packs ok: ${e.packs.length} pack(s), ${reg.totalObjects} objects, ${reg.playableCountries} playable + ${reg.continentSeededCountries} continent-seeded / ${reg.countriesTotal} ISO-2 countries, ${e.situations} situation(s)`,
+    `earth packs ok: ${e.packs.length} pack(s), ${reg.totalObjects} objects, Country Packs: ${reg.countriesMapped}/${reg.countriesTotal} + ${reg.continentSeeded} continent-seeded, ${e.situations} situation(s)`,
   );
   for (const p of e.packs) console.log(`  ${p.packId}: ${p.objects} objects, atlas ${p.atlas} -> dist/packs/earth/${p.continent}/${p.iso2 ?? ''}`);
   console.log(`  earth-registry -> ${path.join(outDir, 'earth-registry.json')}`);

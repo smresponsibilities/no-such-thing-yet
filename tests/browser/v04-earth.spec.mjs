@@ -94,7 +94,8 @@ try {
     assert.equal(atlasInfo.playable, 5, '5 playable country paths (in, jp, br, us, eg)');
     assert.ok(atlasInfo.seeded > 0 && atlasInfo.unmapped > 0, 'seeded and unmapped regions present');
     assert.deepEqual(atlasInfo.buttons, CONTINENTS, '7 continent buttons in order');
-    assert.ok(/5 playable packs/.test(atlasInfo.stats), `atlas stats mention 5 playable packs (${atlasInfo.stats})`);
+    assert.ok(atlasInfo.stats.includes('Country Packs: 5 / 195'), `atlas stats show Country Packs: 5 / 195 (${atlasInfo.stats})`);
+    assert.ok(/Continent-Seeded: \d+/.test(atlasInfo.stats), `atlas stats show the continent-seeded count (${atlasInfo.stats})`);
 
     // Click all 7 continents.
     for (const c of CONTINENTS) {
@@ -301,6 +302,8 @@ try {
     await page.locator('#zoom-reset').tap();
 
     // Tap India on the map -> navigates to the India pack.
+    await page.locator('#map').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(60);
     await page.locator('path.country[data-iso2="in"]').tap({ force: true });
     await page.waitForURL(/\/index\.html\?engine=wasm&country=in$/, { timeout: 10000 });
     await waitWasmReady(page);

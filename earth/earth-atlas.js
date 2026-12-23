@@ -41,9 +41,9 @@ const ready = (async () => {
   renderAtlas(atlas, registry);
   renderContinentBar();
   statsEl.textContent =
-    `${registry.countriesMapped}/${registry.countriesTotal} countries mapped · ` +
-    `${registry.playableCountries} playable packs · ${registry.totalObjects} earth objects · ` +
-    `${registry.languages.join(', ')}`;
+    `Country Packs: ${registry.countriesMapped} / ${registry.countriesTotal} · ` +
+    `Continent-Seeded: ${registry.continentSeeded} · Unmapped: ${registry.unmappedCountries} · ` +
+    `${registry.totalObjects} earth objects · ${registry.languages.join(', ')}`;
   state.loaded = true;
   return true;
 })();
