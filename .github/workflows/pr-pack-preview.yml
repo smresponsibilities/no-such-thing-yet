@@ -6,10 +6,17 @@ on:
       - 'packs/**'
       - 'parts/**'
 
+permissions:
+  contents: read
+
 jobs:
   pack-preview:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # pull-requests: write is downgraded to read-only by GitHub for fork PRs (the bot skips posting there).
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,9 +45,23 @@ jobs:
         run: npm run lint:packs
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Contact-sheet QA on changed pack objects (multi-scale hulls + 180-tick arena)
-        run: node tools/contact-sheet-qa.mjs --changed --out artifacts/contact-sheet-pr.png --json artifacts/contact-sheet-pr.json
-      - name: Upload contact sheet PNG + JSON report (ready for PR comment bot in v0.5)
+      - name: Pack preview — contact sheet + 180-tick arena GIF + atlas byte delta
+        run: |
+          node tools/pr-preview-gif.mjs \
+            --changed --base "origin/${{ github.base_ref }}" \
+            --out artifacts/pr-preview.gif \
+            --sheet artifacts/contact-sheet-pr.png \
+            --json artifacts/contact-sheet-pr.json \
+            --summary artifacts/pr-preview-summary.json
+      - name: Upload animated preview GIF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pack-preview-animated
+          path: artifacts/pr-preview.gif
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Upload contact sheet, QA report, and preview summary
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -48,5 +69,19 @@ jobs:
           path: |
             artifacts/contact-sheet-pr.png
             artifacts/contact-sheet-pr.json
+            artifacts/pr-preview-summary.json
           retention-days: 14
           if-no-files-found: warn
+      - name: Post or update sticky PR preview comment (same-repo PRs only)
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          SUMMARY_PATH: artifacts/pr-preview-summary.json
+        run: node tools/pr-pack-comment.mjs
