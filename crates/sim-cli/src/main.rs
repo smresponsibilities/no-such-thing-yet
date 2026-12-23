@@ -92,6 +92,7 @@ enum Fault {
     GravityPlus5,
     BurningDisabled,
     ExtraRngDraw,
+    GridPhaseDisabled,
 }
 impl Fault {
     fn name(self) -> &'static str {
@@ -99,6 +100,7 @@ impl Fault {
             Fault::GravityPlus5 => "gravity_plus_5_percent",
             Fault::BurningDisabled => "burning_rule_disabled",
             Fault::ExtraRngDraw => "extra_sim_rng_draw",
+            Fault::GridPhaseDisabled => "grid_phase_change_disabled",
         }
     }
 }
@@ -109,6 +111,10 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> TapeReport {
         cfg.gravity *= 1.05;
     }
     let mut w = World::new(tape.seed, cfg);
+    if let Some(Fault::GridPhaseDisabled) = fault {
+        // Deliberate fault: cellular grid phase changes (freeze/melt/boil) never run.
+        w.grid.phase_enabled = false;
+    }
     for fill in &tape.grid_fills {
         let cell = grid_cell_from_name(&fill.cell);
         for y in fill.y..(fill.y + fill.height).min(sim_core::grid::GRID_H) {
@@ -345,6 +351,7 @@ fn verify_mutations(cases_dir: &Path, json_out: bool) -> Result<(), String> {
         Fault::GravityPlus5,
         Fault::BurningDisabled,
         Fault::ExtraRngDraw,
+        Fault::GridPhaseDisabled,
     ];
     let mut report: Vec<serde_json::Value> = Vec::new();
     let mut missed = 0usize;
@@ -415,7 +422,10 @@ fn verify_mutations(cases_dir: &Path, json_out: bool) -> Result<(), String> {
     if missed > 0 {
         return Err(format!("{missed} mutation(s) escaped detection"));
     }
-    println!("verify:mutations ok: all 3 deliberate faults fail with exact field-path diffs");
+    println!(
+        "verify:mutations ok: all {} deliberate faults fail with exact field-path diffs",
+        faults.len()
+    );
     Ok(())
 }
 

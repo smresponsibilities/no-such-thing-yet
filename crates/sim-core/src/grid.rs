@@ -1,7 +1,7 @@
 //! NSTY-201: 256x144 deterministic cellular grid (fluids, fire, ice, heat).
 //!
 //! Determinism rules:
-//! - fixed scanline order alternates by tick parity (`tick % 2 == 0`: left-to-right, else right-to-left)
+//! - fixed scanline order alternates by tick parity (`tick.is_multiple_of(2)`: left-to-right, else right-to-left)
 //! - dirty chunks are stored in a fixed `[bool; 45]` array (9 x 5 of 32x32 tiles) and
 //!   iterated in strict index order; no hash maps, no `Math.random`/`Date.now`, no floats from RNG.
 //! - cell motion is driven only by fixed rules; no per-run randomness.
@@ -224,7 +224,7 @@ impl CellularGrid {
             let mut placed = false;
             for k in 0..ring * 8 {
                 let side = k / (ring * 2);
-                let step = (k % (ring * 2)) as i32;
+                let step = k % (ring * 2);
                 let (dx, dy) = match side {
                     0 => (step - ring, -ring),
                     1 => (ring, step - ring),
@@ -252,7 +252,7 @@ impl CellularGrid {
                 ring += 1;
             } else {
                 offset += 1;
-                if offset % 2 == 0 {
+                if offset.is_multiple_of(2) {
                     ring += 1;
                 }
             }
@@ -360,7 +360,7 @@ impl CellularGrid {
         let relax = (dt * 3.0).clamp(0.0, 1.0);
         let wind_decay = (1.0 - dt * 2.0).clamp(0.0, 1.0);
         let oxygen_low = cfg.oxygen < 0.12;
-        let left_to_right = tick % 2 == 0;
+        let left_to_right = tick.is_multiple_of(2);
         let mut next_chunks = [false; CHUNK_COUNT];
 
         // Current active chunks are those marked for this tick.
@@ -604,7 +604,7 @@ impl CellularGrid {
                     self.swap_cells(i, i - GRID_W, next);
                     return;
                 }
-                let alt = (x + (self.steps as usize)) % 2 == 0;
+                let alt = (x + (self.steps as usize)).is_multiple_of(2);
                 let dirs = if alt { [-1i32, 1] } else { [1, -1] };
                 if y > 0 {
                     for dx in dirs {
@@ -699,7 +699,7 @@ impl CellularGrid {
             }
         }
         // Diagonal down, direction alternates with tick parity.
-        let alt = self.steps % 2 == 0;
+        let alt = self.steps.is_multiple_of(2);
         let dirs: [i32; 2] = if alt { [-1, 1] } else { [1, -1] };
         if y + 1 < GRID_H {
             for dx in dirs {
@@ -736,7 +736,7 @@ impl CellularGrid {
                 self.swap_cells(i, j, next);
                 return;
             }
-            let alt = self.steps % 2 == 0;
+            let alt = self.steps.is_multiple_of(2);
             let dirs: [i32; 2] = if alt { [-1, 1] } else { [1, -1] };
             for dx in dirs {
                 let nx = x as i32 + dx;

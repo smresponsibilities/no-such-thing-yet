@@ -69,7 +69,7 @@ impl SpatialHash {
     /// All entity indices whose 2 m cell is within `radius` of (cx, cy).
     /// The radius is clamped to `SPATIAL_MAX_RADIUS_M`; results are sorted ascending.
     pub fn candidates(&self, cx: f32, cy: f32, radius: f32) -> Vec<usize> {
-        let r = radius.max(0.0).min(SPATIAL_MAX_RADIUS_M);
+        let r = radius.clamp(0.0, SPATIAL_MAX_RADIUS_M);
         if !cx.is_finite() || !cy.is_finite() {
             return Vec::new();
         }

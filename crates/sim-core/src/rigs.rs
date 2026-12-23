@@ -58,8 +58,7 @@ pub struct RigJointDef {
 pub fn rig_file() -> &'static RigFile {
     static FILE: OnceLock<RigFile> = OnceLock::new();
     FILE.get_or_init(|| {
-        serde_json::from_str(include_str!("../rigs.json"))
-            .expect("valid crates/sim-core/rigs.json")
+        serde_json::from_str(include_str!("../rigs.json")).expect("valid crates/sim-core/rigs.json")
     })
 }
 

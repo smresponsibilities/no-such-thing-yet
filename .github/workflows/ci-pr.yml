@@ -73,7 +73,7 @@ jobs:
       - name: Golden tapes (compares against committed expected snapshots => cross-OS parity)
         shell: bash
         run: cargo run -p sim-cli -- verify-tapes --cases cases --out artifacts/tapes-hashes-${{ matrix.os }}.json
-      - name: Mutation checks (3 deliberate faults must fail with field-path diffs)
+      - name: Mutation checks (4 deliberate faults must fail with field-path diffs)
         run: cargo run -p sim-cli -- verify-mutations --cases cases --json
       - name: Upload tape hash JSON
         uses: actions/upload-artifact@v4
@@ -127,6 +127,14 @@ jobs:
         with:
           name: v01-visual-screenshot
           path: artifacts/v01-visual.png
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Upload v0.2 cellular grid screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v02-grid-screenshot
+          path: artifacts/v02-grid.png
           retention-days: 14
           if-no-files-found: warn
       - name: v0.0.2 browser regression (WebKit mobile + itch iframe)

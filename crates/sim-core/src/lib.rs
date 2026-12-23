@@ -1672,7 +1672,7 @@ impl World {
                         }
                     }
                     let mut dir = self.entities[i].ai_dir;
-                    let mut mode: u8;
+                    let mode: u8;
                     let mut hop_now = false;
                     if let Some(tp) = threat {
                         mode = 1; // flee_fire
@@ -1723,7 +1723,7 @@ impl World {
                             if self.entities[i].vel[0].abs() < 0.05 && !grounded {
                                 dir = 0.0;
                             }
-                            if grounded && (self.tick + id as u64) % 90 == 0 {
+                            if grounded && (self.tick + id as u64).is_multiple_of(90) {
                                 hop_now = true;
                             }
                         }

@@ -269,6 +269,37 @@ try {
       console.log(`ok e2e chaos: bodies=${bench.bodies} parts=${bench.parts} drawCalls=${bench.drawCalls} stepMs p50=${bench.stepMs.p50} p95=${bench.stepMs.p95} p99=${bench.stepMs.p99} renderMs p50=${bench.renderMs.p50}`);
       results.push(`chromium(bench=chaos): bodies=${bench.bodies} parts=${bench.parts} drawCalls=${bench.drawCalls} quarantined=0`);
 
+      // --- 4b. v0.2 cellular grid benchmark (?bench=grid) + visual screenshot artifact ---
+      const pageGrid = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+      const errorsG = [];
+      watch(pageGrid, errorsG);
+      await pageGrid.goto(`http://127.0.0.1:${port}/index.html?bench=grid`, { waitUntil: 'load' });
+      await pageGrid.waitForFunction(() => window.__nstyBenchDone === true, null, { timeout: 90000 });
+      const benchG = await pageGrid.evaluate(() => window.__nstyBenchResult);
+      assert.equal(benchG.mode, 'grid', 'grid bench mode selected');
+      assert.equal(benchG.quarantined, 0, 'zero quarantined NaN bodies in grid bench');
+      for (const k of ['p50', 'p95', 'p99']) {
+        assert.ok(Number.isFinite(benchG.stepMs[k]) && benchG.stepMs[k] >= 0, `grid stepMs.${k} finite`);
+        assert.ok(Number.isFinite(benchG.renderMs[k]) && benchG.renderMs[k] >= 0, `grid renderMs.${k} finite`);
+        assert.ok(benchG.stepMs[k] < 250, `grid stepMs.${k} bounded (got ${benchG.stepMs[k]})`);
+      }
+      assert.ok(benchG.gridCells > 1000, `grid bench has active cells (got ${benchG.gridCells})`);
+      if (benchG.engine === 'wasm') {
+        assert.ok(benchG.gridUploads >= 1, `grid texture uploaded via texSubImage2D (got ${benchG.gridUploads})`);
+        assert.ok(benchG.drawCalls >= 1 && benchG.drawCalls <= 3, `grid drawCalls bounded (got ${benchG.drawCalls})`);
+      }
+      const hudGrid = await pageGrid.locator('#bench-hud').innerText();
+      assert.ok(hudGrid.toLowerCase().includes('grid'), 'grid bench HUD shows grid label');
+      assert.ok(hudGrid.toLowerCase().includes('grid cells'), 'grid bench HUD shows grid cell count');
+      const gridShot = path.join('artifacts', 'v02-grid.png');
+      await pageGrid.locator('#game').screenshot({ path: gridShot });
+      assert.ok(fs.existsSync(gridShot) && fs.statSync(gridShot).size > 5000, `grid screenshot saved (${gridShot})`);
+      assert.equal(await canvasIsNonBlank(pageGrid), true, 'grid bench canvas is non-blank');
+      assert.deepEqual(errorsG, [], 'zero uncaught errors in grid bench');
+      console.log(`ok e2e grid bench: engine=${benchG.engine} cells=${benchG.gridCells} uploads=${benchG.gridUploads} drawCalls=${benchG.drawCalls} stepMs p50=${benchG.stepMs.p50} p95=${benchG.stepMs.p95} renderMs p50=${benchG.renderMs.p50} screenshot ${gridShot} (${fs.statSync(gridShot).size} bytes)`);
+      results.push(`chromium(bench=grid): cells=${benchG.gridCells} uploads=${benchG.gridUploads} stepMs p95=${benchG.stepMs.p95} quarantined=0 screenshot artifacts/v02-grid.png`);
+      await pageGrid.close();
+
       // --- 3. WebKit mobile viewport smoke (390x844, hasTouch) ---
       const webkitBrowser = await webkit.launch();
       try {
