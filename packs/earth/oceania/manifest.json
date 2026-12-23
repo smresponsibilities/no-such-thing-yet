@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "continent:oceania",
+  "name": "Oceania Continent Pack",
+  "continent": "oceania",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en"
+  ],
+  "seeds": [
+    "nz",
+    "fj",
+    "pg",
+    "ws",
+    "to",
+    "vu"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 30,
+    "wind": 2,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 606,
+      "roughness": 0.3,
+      "waterLevel": 4.05,
+      "surfaceMaterial": "sand"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 2.2,
+      "ambientLightning": 0,
+      "thermalUpdraft": 1
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

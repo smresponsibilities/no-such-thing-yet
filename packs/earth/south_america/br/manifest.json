@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "country:br",
+  "name": "Brazil",
+  "continent": "south_america",
+  "iso2": "br",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en",
+    "pt"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 30,
+    "wind": 1,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 1201,
+      "roughness": 0.4,
+      "waterLevel": 0,
+      "surfaceMaterial": "grass"
+    },
+    "weather": {
+      "rainRate": 2,
+      "windGust": 0.5,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

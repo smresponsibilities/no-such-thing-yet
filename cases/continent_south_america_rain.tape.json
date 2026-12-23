@@ -1,0 +1,52 @@
+{
+  "name": "continent_south_america_rain",
+  "seed": 505,
+  "steps": 300,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 28,
+    "wind": 1,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 505,
+      "roughness": 0.5,
+      "waterLevel": 0,
+      "surfaceMaterial": "grass"
+    },
+    "weather": {
+      "rainRate": 4,
+      "windGust": 0.4,
+      "ambientLightning": 0.2,
+      "thermalUpdraft": 0
+    }
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "flaming wood",
+      "x": 300,
+      "y": 300
+    },
+    {
+      "tick": 2,
+      "prompt": "wooden raft",
+      "x": 500,
+      "y": 300
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "extinguishments",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "water_at_least",
+      "value": 1
+    },
+    {
+      "kind": "terrain_reload_equal"
+    }
+  ]
+}

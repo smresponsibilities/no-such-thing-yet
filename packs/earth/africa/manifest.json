@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "continent:africa",
+  "name": "Africa Continent Pack",
+  "continent": "africa",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en"
+  ],
+  "seeds": [
+    "ke",
+    "ng",
+    "za",
+    "ma",
+    "tz",
+    "gh"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 42,
+    "wind": 1,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 202,
+      "roughness": 0.5,
+      "waterLevel": 0,
+      "surfaceMaterial": "sand"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 1.6,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0.8
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

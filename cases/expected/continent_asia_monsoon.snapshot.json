@@ -1,0 +1,22 @@
+{
+  "name": "continent_asia_monsoon",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 101,
+    "tick": 300,
+    "rngDraws": 0,
+    "stepHash": "b4189ee89c6d68bc",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 4,
+    "extinguish": 1,
+    "spawn": 2,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 8
+}

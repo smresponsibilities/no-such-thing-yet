@@ -115,6 +115,19 @@ impl SimHandle {
     pub fn inject_nan(&mut self, body_id: u32) {
         self.world.inject_nan(body_id);
     }
+
+    /// NSTY-402: deterministic terrain hash for the active WorldConfig.terrainProfile.
+    pub fn terrain_hash(&self) -> String {
+        self.world.terrain_hash().to_string()
+    }
+
+    /// NSTY-404: evaluate a situation's physics predicates on the current world.
+    pub fn evaluate_situation_json(&self, json: &str) -> Result<String, JsValue> {
+        let sit: sim_core::situation::Situation =
+            serde_json::from_str(json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        let eval = self.world.evaluate_situation(&sit);
+        serde_json::to_string(&eval).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
 }
 
 #[cfg(test)]

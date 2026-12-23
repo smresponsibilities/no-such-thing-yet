@@ -1,0 +1,20 @@
+{
+  "aliases": {
+    "pyramid": "eg.pyramid-block",
+    "هرم": "eg.pyramid-block",
+    "felucca": "eg.felucca-boat",
+    "فلوكة": "eg.felucca-boat",
+    "sphinx": "eg.sphinx-statue",
+    "papyrus": "eg.papyrus-scroll",
+    "scarab beetle": "eg.scarab",
+    "خنفساء": "eg.scarab",
+    "مسلة": "eg.obelisk",
+    "pillar": "eg.obelisk",
+    "lamp": "eg.oil-lamp",
+    "date": "eg.date-palm",
+    "نخلة": "eg.date-palm",
+    "arch": "eg.sandstone-arch",
+    "jar": "eg.water-jar",
+    "جرة": "eg.water-jar"
+  }
+}

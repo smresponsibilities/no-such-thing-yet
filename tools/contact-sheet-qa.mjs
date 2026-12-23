@@ -178,6 +178,9 @@ function collectObjects(paths) {
         out.push(...collectObjects([full]));
       }
     } else {
+      // Earth pack meta files are not object files.
+      const rel = p.split(path.sep).join('/');
+      if (/(^|\/)packs\/earth\/.+\/(manifest|aliases|situations)\.json$/.test(rel)) continue;
       const doc = JSON.parse(fs.readFileSync(p, 'utf8'));
       const list = Array.isArray(doc) ? doc : [doc];
       for (const o of list) out.push({ file: p, obj: o });

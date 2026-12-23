@@ -17,6 +17,7 @@
 pub mod chem;
 pub mod grid;
 pub mod rigs;
+pub mod situation;
 use chem::{ChemSoA, SpatialHash};
 use grid::CellularGrid;
 use rapier2d::pipeline::EventHandler;
@@ -81,6 +82,78 @@ impl Pcg32 {
     }
 }
 
+/// NSTY-402: ground surface material selected by WorldConfig.terrainProfile.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SurfaceMaterial {
+    #[default]
+    Soil,
+    Sand,
+    Stone,
+    Ice,
+    Grass,
+}
+impl SurfaceMaterial {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Soil => "soil",
+            Self::Sand => "sand",
+            Self::Stone => "stone",
+            Self::Ice => "ice",
+            Self::Grass => "grass",
+        }
+    }
+    /// Ground friction factor (ice is deliberately ultra-low friction).
+    pub fn friction(self) -> f32 {
+        match self {
+            Self::Soil => 0.8,
+            Self::Sand => 0.45,
+            Self::Stone => 1.0,
+            Self::Ice => 0.05,
+            Self::Grass => 0.8,
+        }
+    }
+}
+
+/// NSTY-402: deterministic seeded terrain profile. The default (all zero/soil) is inert
+/// so v0.1-v0.3 golden tapes keep byte-identical hashes.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct TerrainProfile {
+    #[serde(default)]
+    pub seed: u32,
+    #[serde(default)]
+    pub roughness: f32,
+    #[serde(default)]
+    pub water_level: f32,
+    #[serde(default)]
+    pub surface_material: SurfaceMaterial,
+}
+impl Default for TerrainProfile {
+    fn default() -> Self {
+        Self {
+            seed: 0,
+            roughness: 0.0,
+            water_level: 0.0,
+            surface_material: SurfaceMaterial::Soil,
+        }
+    }
+}
+
+/// NSTY-402: deterministic ambient weather emitters. All zero = inert (Earth baseline).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Weather {
+    #[serde(default)]
+    pub rain_rate: f32,
+    #[serde(default)]
+    pub wind_gust: f32,
+    #[serde(default)]
+    pub ambient_lightning: f32,
+    #[serde(default)]
+    pub thermal_updraft: f32,
+}
+
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct WorldConfig {
@@ -89,6 +162,10 @@ pub struct WorldConfig {
     pub wind: f32,
     pub air_density: f32,
     pub oxygen: f32,
+    #[serde(default)]
+    pub terrain_profile: TerrainProfile,
+    #[serde(default)]
+    pub weather: Weather,
 }
 impl Default for WorldConfig {
     fn default() -> Self {
@@ -98,6 +175,8 @@ impl Default for WorldConfig {
             wind: 0.0,
             air_density: 1.0,
             oxygen: 1.0,
+            terrain_profile: TerrainProfile::default(),
+            weather: Weather::default(),
         }
     }
 }
@@ -107,6 +186,69 @@ impl WorldConfig {
     }
     pub fn wind_mps2(&self) -> f32 {
         self.wind / PX_PER_M
+    }
+    /// True when terrain weather or surface profile is non-default (regional packs).
+    pub fn climate_active(&self) -> bool {
+        self.terrain_profile != TerrainProfile::default() || self.weather != Weather::default()
+    }
+}
+
+/// NSTY-402: deterministic value-noise heightfield generated only from WorldConfig.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Terrain {
+    pub seed: u32,
+    pub roughness: f32,
+    pub water_level: f32,
+    pub material: SurfaceMaterial,
+    pub samples: [f32; 64],
+    pub hash: String,
+}
+impl Terrain {
+    pub fn generate(profile: &TerrainProfile) -> Self {
+        let mut rng = Pcg32::new(u64::from(profile.seed) ^ 0x07e4_4a11, 0x7e44);
+        let mut raw = [0.0f32; 64];
+        for s in &mut raw {
+            *s = rng.next_f32() * profile.roughness.clamp(0.0, 4.0);
+        }
+        let mut samples = [0.0f32; 64];
+        for i in 0..64 {
+            let a = raw[(i + 63) % 64];
+            let b = raw[i];
+            let c = raw[(i + 1) % 64];
+            samples[i] = (a + 2.0 * b + c) / 4.0;
+        }
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut mix = |v: u64| {
+            h ^= v;
+            h = h.wrapping_mul(0x100000001b3);
+        };
+        mix(u64::from(profile.seed));
+        mix(u64::from(profile.roughness.to_bits()));
+        mix(u64::from(profile.water_level.to_bits()));
+        mix(hash_str(profile.surface_material.as_str()));
+        for s in samples {
+            mix(u64::from(s.to_bits()));
+        }
+        Self {
+            seed: profile.seed,
+            roughness: profile.roughness,
+            water_level: profile.water_level,
+            material: profile.surface_material,
+            samples,
+            hash: format!("{h:016x}"),
+        }
+    }
+    /// Heightfield sample in [0, roughness] at world x (metres).
+    pub fn height_at(&self, x: f32) -> f32 {
+        if self.roughness <= 0.0 {
+            return 0.0;
+        }
+        let t = (x / WORLD_W).clamp(0.0, 1.0) * 63.0;
+        let i = t.floor() as usize;
+        let f = t - i as f32;
+        let a = self.samples[i.min(63)];
+        let b = self.samples[(i + 1).min(63)];
+        a + (b - a) * f
     }
 }
 
@@ -229,6 +371,7 @@ pub struct Traits {
     pub conductive: bool,
     pub voltage: bool,
     pub edible: bool,
+    pub boomerang: bool,
 }
 
 impl Traits {
@@ -248,6 +391,7 @@ impl Traits {
             conductive: false,
             voltage: false,
             edible: false,
+            boomerang: false,
         };
         if let Some(d) = def {
             for tr in &d.traits {
@@ -260,6 +404,7 @@ impl Traits {
                     "creature" => t.creature = true,
                     "metallic" => t.metallic = true,
                     "explosive" => t.explosive = true,
+                    "boomerang" => t.boomerang = true,
                     _ => {}
                 }
             }
@@ -270,7 +415,7 @@ impl Traits {
         if t.metallic || word_id == "core.magnet" || word_id == "core.fan" {
             t.conductive = true;
         }
-        if word_id == "core.chai" {
+        if word_id == "core.chai" || word_id.ends_with(".chai") {
             t.edible = true;
         }
         t
@@ -302,6 +447,9 @@ fn apply_word_traits(t: &mut Traits, prompt_lower: &str) {
     }
     if has("apple") || has("berry") || has("fruit") || has("carrot") {
         t.edible = true;
+    }
+    if has("boomerang") {
+        t.boomerang = true;
     }
 }
 
@@ -339,6 +487,9 @@ fn traits_bitmask(t: &Traits) -> u32 {
     }
     if t.is_magnet {
         b |= 1 << 10;
+    }
+    if t.boomerang {
+        b |= 1 << 11;
     }
     b
 }
@@ -644,6 +795,7 @@ pub struct Entity {
     pub rot: f32,
     pub vel: [f32; 2],
     pub angvel: f32,
+    pub spawn_tick: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -700,6 +852,10 @@ pub struct World {
     pub tick: u64,
     pub seed: u64,
     pub config: WorldConfig,
+    /// NSTY-402: deterministic terrain heightfield + hash from WorldConfig.terrainProfile.
+    pub terrain: Terrain,
+    /// NSTY-403: lazily registered pack aliases (word -> object id), active packs only.
+    pub aliases: BTreeMap<String, String>,
     pub rng_draws: u64,
     pub quarantine_count: u64,
     pub eviction_count: u64,
@@ -777,6 +933,8 @@ impl World {
             tick: 0,
             seed,
             config,
+            terrain: Terrain::generate(&config.terrain_profile),
+            aliases: BTreeMap::new(),
             rng_draws: 0,
             quarantine_count: 0,
             eviction_count: 0,
@@ -804,10 +962,16 @@ impl World {
             next_id: 1,
         };
         // Static arena: ground at y = WORLD_H and side walls.
+        // NSTY-402: regional surface material sets ground friction (ice is ultra-low friction).
+        let ground_friction = if config.climate_active() {
+            config.terrain_profile.surface_material.friction()
+        } else {
+            0.8
+        };
         w.colliders.insert(
             ColliderBuilder::cuboid(WORLD_W / 2.0, 0.5)
                 .translation(vector![WORLD_W / 2.0, WORLD_H + 0.5])
-                .friction(0.8)
+                .friction(ground_friction)
                 .restitution(0.1)
                 .build(),
         );
@@ -825,6 +989,18 @@ impl World {
                 .restitution(0.2)
                 .build(),
         );
+        // Regional water level: fill the cellular grid below water_level (metres from top).
+        let water_level = config.terrain_profile.water_level;
+        if config.climate_active() && water_level > 0.0 {
+            for cy in 0..grid::GRID_H {
+                let wy = (cy as f32 + 0.5) / grid::GRID_H as f32 * WORLD_H;
+                if wy >= water_level {
+                    for cx in 0..grid::GRID_W {
+                        w.grid.set_cell(cx, cy, grid::WATER);
+                    }
+                }
+            }
+        }
         w
     }
     pub fn default_world() -> Self {
@@ -861,9 +1037,26 @@ impl World {
 
     /// v0.3 (NSTY-302/304): merge pack objects into the live catalog so QA/forge can
     /// spawn newly authored objects through the real simulation.
+    /// NSTY-403: also accepts a lazy country/continent bundle `{ objects, aliases }`.
     pub fn register_pack_json(&mut self, json: &str) -> Result<usize, String> {
-        let defs: Vec<ObjectDef> =
+        #[derive(Deserialize)]
+        struct PackBundle {
+            #[serde(default)]
+            objects: Vec<ObjectDef>,
+            #[serde(default)]
+            aliases: BTreeMap<String, String>,
+        }
+        let val: serde_json::Value =
             serde_json::from_str(json).map_err(|e| format!("invalid pack json: {e}"))?;
+        let (defs, aliases) = if val.is_array() {
+            let defs: Vec<ObjectDef> =
+                serde_json::from_value(val).map_err(|e| format!("invalid pack json: {e}"))?;
+            (defs, BTreeMap::new())
+        } else {
+            let bundle: PackBundle =
+                serde_json::from_value(val).map_err(|e| format!("invalid pack json: {e}"))?;
+            (bundle.objects, bundle.aliases)
+        };
         let mut added = 0usize;
         for d in defs {
             if !self.catalog.by_id.contains_key(&d.id) {
@@ -871,6 +1064,12 @@ impl World {
             }
             self.catalog.by_id.insert(d.id.clone(), d);
             added += 1;
+        }
+        for (word, id) in aliases {
+            let key = word.trim().to_lowercase();
+            if !key.is_empty() {
+                self.aliases.insert(key, id);
+            }
         }
         Ok(added)
     }
@@ -905,9 +1104,23 @@ impl World {
     }
 
     fn resolve_word(&self, prompt: &str) -> (String, Option<String>, Vec<String>) {
+        let lower = prompt.to_lowercase();
+        let mut adjs = Vec::new();
+        let mut rest = Vec::new();
+        for w in lower.split_whitespace() {
+            if is_adjective_word(w) {
+                adjs.push(w.to_string());
+            } else {
+                rest.push(w.to_string());
+            }
+        }
+        let joined = rest.join(" ");
+        // NSTY-403: lazily registered country/continent pack aliases take precedence over core.
+        if let Some(id) = self.aliases.get(&joined) {
+            return (joined, Some(id.clone()), adjs);
+        }
         // Native-script + Romanized aliases (NSTY-205).
-        let mapped = prompt
-            .to_lowercase()
+        let mapped = joined
             .replace("चाय", "chai")
             .replace("पतंग", "patang")
             .replace("दिया", "diya");
@@ -919,22 +1132,16 @@ impl World {
                 _ => s.to_string(),
             })
             .collect();
-        let mut adjs = Vec::new();
-        let mut rest = Vec::new();
-        for w in words {
-            if is_adjective_word(&w) {
-                adjs.push(w);
-            } else {
-                rest.push(w);
-            }
+        let mapped_joined = words.join(" ");
+        if let Some(id) = self.aliases.get(&mapped_joined) {
+            return (mapped_joined, Some(id.clone()), adjs);
         }
-        let joined = rest.join(" ");
-        let joined_id = format!("core.{}", joined);
+        let joined_id = format!("core.{mapped_joined}");
         if self.catalog.by_id.contains_key(&joined_id) {
-            return (joined, Some(joined_id), adjs);
+            return (mapped_joined, Some(joined_id), adjs);
         }
-        for w in &rest {
-            let id = format!("core.{}", w);
+        for w in &words {
+            let id = format!("core.{w}");
             if self.catalog.by_id.contains_key(&id) {
                 return (w.clone(), Some(id), adjs);
             }
@@ -1137,6 +1344,7 @@ impl World {
             rot: 0.0,
             vel: [0.0, 0.0],
             angvel: 0.0,
+            spawn_tick: self.tick,
         });
         // Entities stay sorted by id (spawn order).
         self.events.push(SimEvent::Spawn {
@@ -1581,14 +1789,35 @@ impl World {
         let mut flee_events: Vec<u32> = Vec::new();
         let wind = self.config.wind_mps2();
         let oxygen = self.config.oxygen;
+        let weather = self.config.weather;
+        // Temperature-scaled ignition radius: 0 at the 20 C Earth baseline (keeps old tapes stable).
+        let ignite_boost =
+            (((self.config.temperature_c - 20.0) / 40.0).clamp(-0.5, 0.8) * 0.3).max(-0.15);
         for i in 0..n {
             let (word_id, burning, radius, pos, traits) = {
                 let e = &self.entities[i];
                 (e.word_id.clone(), e.burning, e.radius, e.pos, e.traits)
             };
-            if wind != 0.0 {
-                let force = wind * self.config.air_density;
+            // Oscillating gust: a per-tick impulse proportional to mass * DT (m/s^2 scale).
+            let gust = weather.wind_gust
+                * (self.tick as f32 * 0.07 + self.seed as f32).sin()
+                * self.config.air_density
+                * traits.mass
+                * DT;
+            if wind != 0.0 || gust != 0.0 {
+                let force = wind * self.config.air_density + gust;
                 impulses.push((i, force, 0.0));
+            }
+            if weather.thermal_updraft > 0.0 {
+                impulses.push((i, 0.0, -weather.thermal_updraft * traits.mass * DT));
+            }
+            // NSTY-402: returning boomerang flips its X-velocity on the way out.
+            if traits.boomerang
+                && self.tick.wrapping_sub(self.entities[i].spawn_tick) == 30
+                && self.entities[i].vel[0] > 0.05
+            {
+                let vx = self.entities[i].vel[0];
+                impulses.push((i, -3.2 * traits.mass * vx, 0.0));
             }
             // Buoyancy in water zone and balloon lift.
             if traits.buoyant && pos[1] > WATER_Y - radius * 0.25 {
@@ -1853,7 +2082,7 @@ impl World {
                     if o.traits.flammable && o.burning == 0 && o.word_id != "core.ice" {
                         let dx = o.pos[0] - pos[0];
                         let dy = o.pos[1] - pos[1];
-                        if (dx * dx + dy * dy).sqrt() < radius + o.radius + 0.35 {
+                        if (dx * dx + dy * dy).sqrt() < radius + o.radius + 0.35 + ignite_boost {
                             ignite.push(j);
                         }
                     }
@@ -1967,9 +2196,16 @@ impl World {
         let n = self.entities.len();
         let air = self.config.air_density.max(0.0);
         for i in 0..n {
-            let (word_id, pos, vel, burning, radius) = {
+            let (word_id, pos, vel, burning, radius, liquid) = {
                 let e = &self.entities[i];
-                (e.word_id.clone(), e.pos, e.vel, e.burning, e.radius)
+                (
+                    e.word_id.clone(),
+                    e.pos,
+                    e.vel,
+                    e.burning,
+                    e.radius,
+                    e.traits.liquid,
+                )
             };
             // Fan injects directional wind cells into a cone to its right (every overlapped cell).
             if word_id == "core.fan" {
@@ -1990,6 +2226,28 @@ impl World {
                             let falloff = 1.0 - (wx.max(0.0) / 2.6).min(1.0);
                             self.grid.add_wind(cx, cy, 0.025 * (0.5 + falloff) * air);
                         }
+                    }
+                }
+            }
+            // NSTY-402/404: cold sources (ice/snow/water/rain) chill overlapped grid cells in
+            // climate-active worlds; drives weather chemistry and ``temp_below`` situations.
+            if self.config.climate_active() {
+                let wid = word_id.to_lowercase();
+                let cold = wid.contains("ice")
+                    || wid.contains("snow")
+                    || wid.contains("water")
+                    || wid.contains("rain")
+                    || liquid;
+                if cold {
+                    let offs = [
+                        (0.0, 0.0),
+                        (radius * 0.5, 0.0),
+                        (-radius * 0.5, 0.0),
+                        (0.0, radius * 0.5),
+                        (0.0, -radius * 0.5),
+                    ];
+                    for (ox, oy) in offs {
+                        self.grid.add_temp_at_world(pos[0] + ox, pos[1] + oy, -6.0);
                     }
                 }
             }
@@ -2169,6 +2427,8 @@ impl World {
         }
         // Quarantine bad states before they enter the solver.
         self.quarantine_check();
+        // NSTY-402: deterministic weather emitters (rain, lightning) driven only by WorldConfig.
+        self.apply_weather();
         // NSTY-202: rigid -> grid injection, then advance the cellular grid.
         self.coupling_rigid_to_grid();
         self.grid.step(DT, &self.config, self.tick);
@@ -2264,6 +2524,73 @@ impl World {
         std::mem::take(&mut self.events)
     }
 
+    /// NSTY-402: deterministic terrain hash from WorldConfig.terrainProfile.
+    pub fn terrain_hash(&self) -> &str {
+        &self.terrain.hash
+    }
+
+    /// NSTY-404: evaluate a situation's physics predicates on the current world (stateless).
+    pub fn evaluate_situation(&self, sit: &situation::Situation) -> situation::SituationEval {
+        situation::evaluate(self, sit)
+    }
+
+    fn hash_tick(seed: u64, tick: u64, k: u64) -> u64 {
+        let mut h =
+            seed ^ tick.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ k.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        h ^= h >> 30;
+        h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        h ^= h >> 27;
+        h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
+        h ^ (h >> 31)
+    }
+
+    /// NSTY-402: weather emitters. Rain falls from the top row; lightning ignites one
+    /// deterministic column on a fixed cadence. Zero weather config = no-op.
+    fn apply_weather(&mut self) {
+        let weather = self.config.weather;
+        if weather.rain_rate > 0.0 {
+            let n = if weather.rain_rate >= 1.0 {
+                weather.rain_rate.round() as usize
+            } else {
+                let period = ((1.0 / weather.rain_rate).round() as u64).max(1);
+                if self.tick.is_multiple_of(period) {
+                    1
+                } else {
+                    0
+                }
+            };
+            for k in 0..n.min(64) {
+                let x = (Self::hash_tick(self.seed, self.tick, k as u64) as usize) % grid::GRID_W;
+                self.grid.set_cell(x, 0, grid::RAIN);
+            }
+        }
+        if weather.ambient_lightning > 0.0 {
+            let period = ((180.0 / weather.ambient_lightning).round() as u64).max(1);
+            if self.tick.is_multiple_of(period) {
+                let col =
+                    (Self::hash_tick(self.seed, self.tick / period, 7) as usize) % grid::GRID_W;
+                let target_x = (col as f32 + 0.5) / grid::GRID_W as f32 * WORLD_W;
+                let mut struck: Vec<u32> = Vec::new();
+                for e in &mut self.entities {
+                    if !e.dead
+                        && e.traits.flammable
+                        && e.burning == 0
+                        && (e.pos[0] - target_x).abs() < 0.6
+                    {
+                        e.burning = 180;
+                        e.electrified = 3;
+                        struck.push(e.id);
+                    }
+                }
+                for id in struck {
+                    self.events.push(SimEvent::Ignition { body: id });
+                }
+                self.grid
+                    .set_cell(col, grid::GRID_H.saturating_sub(1), grid::FIRE);
+            }
+        }
+    }
+
     pub fn state_flags(&self, e: &Entity) -> u32 {
         let mut f = 0u32;
         if e.burning > 0 {
@@ -2352,6 +2679,9 @@ impl World {
         mix(self.config.wind.to_bits() as u64);
         mix(self.config.air_density.to_bits() as u64);
         mix(self.config.oxygen.to_bits() as u64);
+        if self.config.climate_active() {
+            mix(hash_str(&self.terrain.hash));
+        }
         // Grid state only enters the hash when the grid is active, so v0.1 tapes
         // that never touch the grid keep their exact snapshot hashes.
         if self.grid.active() {
@@ -3348,5 +3678,284 @@ mod tests {
                 > pack_precedence("country:jp", Some("in"), Some("asia"))
         );
         assert!(pack_precedence("core", None, None) > pack_precedence("guest", None, None));
+    }
+
+    // ---- NSTY-402: deterministic terrain, weather physics and native archetypes ----
+
+    fn regional_config(
+        temp: f32,
+        rain: f32,
+        gust: f32,
+        updraft: f32,
+        seed: u32,
+        mat: SurfaceMaterial,
+    ) -> WorldConfig {
+        WorldConfig {
+            temperature_c: temp,
+            terrain_profile: TerrainProfile {
+                seed,
+                roughness: 0.5,
+                water_level: 0.0,
+                surface_material: mat,
+            },
+            weather: Weather {
+                rain_rate: rain,
+                wind_gust: gust,
+                ambient_lightning: 0.0,
+                thermal_updraft: updraft,
+            },
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn terrain_hash_is_deterministic_across_reloads_and_config_driven() {
+        let cfg = regional_config(28.0, 2.0, 0.5, 0.0, 101, SurfaceMaterial::Soil);
+        let a = World::new(7, cfg);
+        let b = World::new(7, cfg);
+        assert_eq!(
+            a.terrain_hash(),
+            b.terrain_hash(),
+            "same terrain profile -> same terrain hash"
+        );
+        assert_eq!(a.terrain.height_at(2.0), b.terrain.height_at(2.0));
+        assert_eq!(
+            a.snapshot().step_hash,
+            b.snapshot().step_hash,
+            "reload reproduces the snapshot hash"
+        );
+        let other_seed = World::new(
+            7,
+            regional_config(28.0, 2.0, 0.5, 0.0, 102, SurfaceMaterial::Soil),
+        );
+        assert_ne!(
+            a.terrain_hash(),
+            other_seed.terrain_hash(),
+            "seed changes the terrain hash"
+        );
+        let other_mat = World::new(
+            7,
+            regional_config(28.0, 2.0, 0.5, 0.0, 101, SurfaceMaterial::Ice),
+        );
+        assert_ne!(
+            a.terrain_hash(),
+            other_mat.terrain_hash(),
+            "surface material changes the terrain hash"
+        );
+        // Default profile must stay inert for v0.1-v0.3 tapes.
+        let earth = World::new(7, WorldConfig::default());
+        assert!(!earth.config.climate_active());
+        assert_eq!(earth.terrain.height_at(4.0), 0.0);
+    }
+
+    #[test]
+    fn africa_wood_ignites_faster_than_europe() {
+        let run = |cfg: WorldConfig| {
+            let mut w = World::new(11, cfg);
+            w.spawn_entity("fire", Some([2.0, 2.0]));
+            let wood = w.spawn_entity("wood", Some([2.8, 2.0]));
+            run_ticks(&mut w, 30);
+            entity_by_id(&w, wood).burning > 0
+        };
+        let africa_cfg = WorldConfig {
+            gravity: 0.0,
+            ..regional_config(42.0, 0.0, 1.0, 0.0, 202, SurfaceMaterial::Sand)
+        };
+        let europe_cfg = WorldConfig {
+            gravity: 0.0,
+            ..regional_config(8.0, 0.5, 0.3, 0.0, 303, SurfaceMaterial::Stone)
+        };
+        assert!(run(africa_cfg), "wood 0.8 m from fire ignites at 42 C");
+        assert!(!run(europe_cfg), "the same gap does not ignite at 8 C");
+    }
+
+    #[test]
+    fn asia_monsoon_rain_extinguishes_fire_while_europe_keeps_burning() {
+        let run = |cfg: WorldConfig| {
+            let mut w = World::new(21, cfg);
+            let wood = w.spawn_entity("flaming wood", Some([4.0, 4.2]));
+            run_ticks(&mut w, 180);
+            (
+                entity_by_id(&w, wood).burning,
+                w.grid.count_cell(grid::WATER),
+            )
+        };
+        let (asia_burn, asia_water) = run(regional_config(
+            28.0,
+            12.0,
+            0.6,
+            0.0,
+            101,
+            SurfaceMaterial::Soil,
+        ));
+        assert!(asia_water > 0, "monsoon rain accumulates water cells");
+        assert_eq!(asia_burn, 0, "monsoon rain extinguishes burning wood");
+        let (europe_burn, _) = run(regional_config(
+            8.0,
+            0.0,
+            0.2,
+            0.0,
+            303,
+            SurfaceMaterial::Stone,
+        ));
+        assert!(europe_burn > 0, "without rain the same wood keeps burning");
+    }
+
+    #[test]
+    fn antarctica_water_freezes_within_180_ticks_and_ice_slides_further() {
+        let mut w = World::new(
+            25,
+            regional_config(-25.0, 0.0, 0.0, 0.0, 707, SurfaceMaterial::Ice),
+        );
+        for x in 60..140 {
+            for y in 40..100 {
+                w.grid.set_cell(x, y, grid::WATER);
+            }
+        }
+        run_ticks(&mut w, 180);
+        assert_eq!(
+            w.grid.count_cell(grid::WATER),
+            0,
+            "Antarctica water freezes within 180 ticks"
+        );
+        assert!(w.grid.count_cell(grid::ICE) > 0);
+        // Ultra-low friction ice: a thrown stone travels further than on stone ground.
+        let slide = |mat: SurfaceMaterial| {
+            let mut sw = World::new(
+                3,
+                WorldConfig {
+                    gravity: 900.0,
+                    ..regional_config(-25.0, 0.0, 0.0, 0.0, 707, mat)
+                },
+            );
+            let id = sw.spawn_entity("stone", Some([1.0, 4.0]));
+            run_ticks(&mut sw, 5);
+            sw.impulse_body(id, 6.0, 0.0);
+            run_ticks(&mut sw, 90);
+            entity_by_id(&sw, id).pos[0]
+        };
+        let ice_x = slide(SurfaceMaterial::Ice);
+        let stone_x = slide(SurfaceMaterial::Stone);
+        assert!(
+            SurfaceMaterial::Ice.friction() < SurfaceMaterial::Stone.friction(),
+            "ice has lower ground friction than stone"
+        );
+        assert!(
+            ice_x > stone_x + 0.05,
+            "ice slide {ice_x} should beat stone {stone_x}"
+        );
+    }
+
+    #[test]
+    fn boomerang_reverses_x_velocity_in_30_ticks() {
+        let mut w = World::new(
+            5,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        let id = w.spawn_entity("boomerang", Some([1.0, 2.0]));
+        w.impulse_body(id, 10.0, 0.0);
+        run_ticks(&mut w, 20);
+        let vx_before = entity_by_id(&w, id).vel[0];
+        assert!(vx_before > 0.5, "boomerang flies out fast (vx={vx_before})");
+        run_ticks(&mut w, 12);
+        let vx_after = entity_by_id(&w, id).vel[0];
+        assert!(
+            vx_after < -0.5 * vx_before,
+            "boomerang reverses X-velocity (before={vx_before}, after={vx_after})"
+        );
+    }
+
+    #[test]
+    fn regional_weather_changes_world_hash_and_updraft_lifts_bodies() {
+        let calm = World::new(9, WorldConfig::default());
+        let windy = World::new(
+            9,
+            regional_config(20.0, 0.0, 1.5, 1.0, 404, SurfaceMaterial::Stone),
+        );
+        assert_ne!(
+            calm.snapshot().step_hash,
+            windy.snapshot().step_hash,
+            "terrain/weather enters the snapshot hash"
+        );
+        let mut w = World::new(
+            9,
+            regional_config(20.0, 0.0, 0.0, 12.0, 404, SurfaceMaterial::Stone),
+        );
+        let id = w.spawn_entity("stone", Some([4.0, 3.0]));
+        let y0 = entity_by_id(&w, id).pos[1];
+        run_ticks(&mut w, 30);
+        assert!(
+            entity_by_id(&w, id).pos[1] < y0,
+            "thermal updraft lifts the body"
+        );
+    }
+
+    #[test]
+    fn ambient_lightning_ignites_a_flameable_body_on_its_cadence() {
+        let mut w = World::new(
+            404,
+            regional_config(18.0, 0.0, 0.6, 0.0, 404, SurfaceMaterial::Stone),
+        );
+        w.config.weather.ambient_lightning = 0.6;
+        let period = 300u64;
+        let col = (World::hash_tick(404, 300 / period, 7) as usize) % grid::GRID_W;
+        let target_x = (col as f32 + 0.5) / grid::GRID_W as f32 * WORLD_W;
+        let wood = w.spawn_entity("wood", Some([target_x, 4.0]));
+        run_ticks(&mut w, 300);
+        assert!(
+            entity_by_id(&w, wood).burning > 0,
+            "lightning at tick 300 ignites flammable wood at x={target_x} (col={col})"
+        );
+        assert!(
+            w.grid.cell_at_world(target_x, WORLD_H - 0.02) == grid::FIRE
+                || w.grid.count_cell(grid::FIRE) > 0,
+            "lightning leaves a fire cell"
+        );
+    }
+
+    #[test]
+    fn situation_predicates_are_stateless_and_physics_based() {
+        use situation::{evaluate, Predicate, Situation};
+        let sit = Situation {
+            id: "test.zone".into(),
+            name: "Reach the zone".into(),
+            description: String::new(),
+            target_noun: None,
+            predicates: vec![
+                Predicate::EntityInZone {
+                    zone: [6.0, 3.0, 8.0, 4.5],
+                    word: None,
+                },
+                Predicate::EntityAlive { word: "cat".into() },
+            ],
+        };
+        let mut w = World::new(1, WorldConfig::default());
+        w.spawn_entity("cat", Some([2.0, 3.0]));
+        let before = evaluate(&w, &sit);
+        assert!(!before.won && before.status == "playing");
+        w.entities[0].pos = [7.0, 4.0];
+        let after = evaluate(&w, &sit);
+        assert!(
+            after.won && after.status == "won",
+            "predicate flips when the cat reaches the zone"
+        );
+        // fire_count_eq counts burning entities.
+        let fire_sit = Situation {
+            id: "test.fire".into(),
+            name: "Lit".into(),
+            description: String::new(),
+            target_noun: None,
+            predicates: vec![Predicate::FireCountEq {
+                op: "gte".into(),
+                value: 1,
+                word: None,
+            }],
+        };
+        assert!(!evaluate(&w, &fire_sit).won);
+        w.spawn_entity("flaming wood", Some([4.0, 3.0]));
+        assert!(evaluate(&w, &fire_sit).won);
     }
 }

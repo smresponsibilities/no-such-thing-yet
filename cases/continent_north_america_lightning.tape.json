@@ -1,0 +1,150 @@
+{
+  "name": "continent_north_america_lightning",
+  "seed": 404,
+  "steps": 320,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 18,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 404,
+      "roughness": 0.7,
+      "waterLevel": 0,
+      "surfaceMaterial": "stone"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 0.6,
+      "ambientLightning": 0.6,
+      "thermalUpdraft": 6
+    }
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 40,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 80,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 120,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 160,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 200,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 240,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 280,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 320,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 360,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 400,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 440,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 480,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 520,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 560,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 600,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 640,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 680,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 720,
+      "y": 420
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 760,
+      "y": 420
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "ignitions",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "terrain_reload_equal"
+    }
+  ]
+}

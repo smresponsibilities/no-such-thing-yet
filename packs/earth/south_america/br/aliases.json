@@ -1,0 +1,26 @@
+{
+  "aliases": {
+    "futebol": "br.football",
+    "bola": "br.football",
+    "soccer ball": "br.football",
+    "surdo": "br.carnival-drum",
+    "tambor": "br.carnival-drum",
+    "coqueiro": "br.palm-tree",
+    "palmeira": "br.palm-tree",
+    "acai": "br.acai-bowl",
+    "açaí": "br.acai-bowl",
+    "asa delta": "br.hang-glider",
+    "delta wing": "br.hang-glider",
+    "mascara tucano": "br.toucan-mask",
+    "bico": "br.toucan-mask",
+    "hammock": "br.rede-hammock",
+    "rede": "br.rede-hammock",
+    "rede de dormir": "br.rede-hammock",
+    "berimbau de boca": "br.berimbau",
+    "chinelo": "br.flip-flop",
+    "sandal": "br.flip-flop",
+    "surfboard rio": "br.rio-surfboard",
+    "prancha": "br.rio-surfboard",
+    "surfboard": "br.rio-surfboard"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "continent_africa_heat",
+  "seed": 202,
+  "steps": 120,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 42,
+    "wind": 1,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 202,
+      "roughness": 0.5,
+      "waterLevel": 0,
+      "surfaceMaterial": "sand"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 1.6,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0.8
+    }
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "fire",
+      "x": 200,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 280,
+      "y": 300
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "ignitions",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "body_burning",
+      "body": 2,
+      "burning": true
+    },
+    {
+      "kind": "terrain_reload_equal"
+    }
+  ]
+}

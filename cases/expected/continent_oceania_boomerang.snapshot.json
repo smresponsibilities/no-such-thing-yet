@@ -1,0 +1,20 @@
+{
+  "name": "continent_oceania_boomerang",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 606,
+    "tick": 80,
+    "rngDraws": 0,
+    "stepHash": "efca8f1e15f5f834",
+    "entityCount": 1,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 1,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 2
+}

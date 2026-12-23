@@ -1,0 +1,49 @@
+{
+  "name": "continent_antarctica_freeze",
+  "seed": 707,
+  "steps": 180,
+  "config": {
+    "gravity": 900,
+    "temperatureC": -25,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 707,
+      "roughness": 0.8,
+      "waterLevel": 0,
+      "surfaceMaterial": "ice"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 1.2,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "gridFills": [
+    {
+      "x": 60,
+      "y": 40,
+      "width": 80,
+      "height": 60,
+      "cell": "water"
+    }
+  ],
+  "spawns": [
+    {
+      "tick": 10,
+      "prompt": "glacier block",
+      "x": 400,
+      "y": 300
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "water_frozen"
+    },
+    {
+      "kind": "terrain_reload_equal"
+    }
+  ]
+}

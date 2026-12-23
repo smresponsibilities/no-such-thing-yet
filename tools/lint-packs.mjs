@@ -409,7 +409,7 @@ export function validateEarthPacks(paths, errs, warnings = []) {
     }
     checkDenylist(String(m.name ?? ''), where, errs, file, 'name');
     // Objects + ids.
-    const ns = pack.kind === 'country' ? pack.iso2 : pack.continent;
+    const ns = pack.kind === 'country' ? pack.iso2 : pack.continent.replace(/_/g, '-');
     const byId = new Map();
     const primaryByWord = new Map();
     for (const obj of pack.objects) {

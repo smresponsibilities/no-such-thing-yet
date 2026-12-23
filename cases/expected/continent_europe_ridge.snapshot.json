@@ -1,0 +1,19 @@
+{
+  "name": "continent_europe_ridge",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 303,
+    "tick": 120,
+    "rngDraws": 0,
+    "stepHash": "2a56adb638c34f4b",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 2
+  },
+  "eventsTotal": 2
+}

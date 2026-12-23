@@ -1,0 +1,52 @@
+{
+  "name": "continent_asia_monsoon",
+  "seed": 101,
+  "steps": 300,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 28,
+    "wind": 2,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 101,
+      "roughness": 0.35,
+      "waterLevel": 0,
+      "surfaceMaterial": "soil"
+    },
+    "weather": {
+      "rainRate": 3,
+      "windGust": 0.8,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "flaming wood",
+      "x": 400,
+      "y": 420
+    },
+    {
+      "tick": 2,
+      "prompt": "banyan",
+      "x": 650,
+      "y": 420
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "extinguishments",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "water_at_least",
+      "value": 1
+    },
+    {
+      "kind": "terrain_reload_equal"
+    }
+  ]
+}

@@ -1,0 +1,453 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "oceania.kangaroo",
+    "name": "Kangaroo",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "creature"
+    ],
+    "material": "organic",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.container-tank",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 0.9,
+        "z": 0,
+        "color": "fur_primary",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.head-cat",
+        "pos": [
+          0,
+          -12
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "fur_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.leg-fur-a",
+        "pos": [
+          -6,
+          12
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "fur_primary",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.leg-fur-b",
+        "pos": [
+          6,
+          12
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "fur_primary",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.boomerang",
+    "name": "Boomerang",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "boomerang"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.blade-scythe",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "wood_primary",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-bolt",
+        "pos": [
+          10,
+          6
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "wood_dark",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.koala",
+    "name": "Koala",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "creature"
+    ],
+    "material": "organic",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.head-cat",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "stone_gray",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.leg-fur-a",
+        "pos": [
+          -8,
+          12
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "stone_gray",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.leg-fur-b",
+        "pos": [
+          8,
+          12
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "stone_gray",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.surfboard",
+    "name": "Surfboard",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.hull-sled",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "accent_cool",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-flag",
+        "pos": [
+          0,
+          -10
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.eucalyptus",
+    "name": "Eucalyptus",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "flammable"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.foliage-pine",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "foliage_green",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.leg-wood-b",
+        "pos": [
+          0,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.coral",
+    "name": "Coral",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "organic",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.foliage-flower",
+        "pos": [
+          0,
+          -2
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "meat_pink",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.foliage-cactus",
+        "pos": [
+          10,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.didgeridoo",
+    "name": "Didgeridoo",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "flammable"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.leg-wood-a",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 20,
+        "scale": 1.4,
+        "z": 0,
+        "color": "wood_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.container-jar",
+        "pos": [
+          0,
+          14
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "wood_primary",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.sail-boat",
+    "name": "Sail Boat",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.hull-sailboat",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "wood_primary",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wing-plane-a",
+        "pos": [
+          0,
+          -14
+        ],
+        "rot": 15,
+        "scale": 0.9,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.red-rock",
+    "name": "Red Rock",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [],
+    "material": "stone",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.container-tank",
+        "pos": [
+          0,
+          4
+        ],
+        "rot": 0,
+        "scale": 1.1,
+        "z": 0,
+        "color": "flame_outer",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wheel-stone",
+        "pos": [
+          10,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "stone_gray",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "oceania.pelican",
+    "name": "Pelican",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "creature",
+      "buoyant"
+    ],
+    "material": "organic",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.head-bird",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wing-bird-a",
+        "pos": [
+          10,
+          0
+        ],
+        "rot": 0,
+        "scale": 0.8,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.container-basket",
+        "pos": [
+          8,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "beak_yellow",
+        "material": null,
+        "joint": null
+      }
+    ]
+  }
+]

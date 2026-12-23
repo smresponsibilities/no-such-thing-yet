@@ -1,0 +1,20 @@
+{
+  "name": "continent_antarctica_freeze",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 707,
+    "tick": 180,
+    "rngDraws": 0,
+    "stepHash": "020c56e5ad55615c",
+    "entityCount": 1,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 1,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 2
+}
