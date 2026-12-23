@@ -301,10 +301,13 @@ try {
     assert.ok(pinch > 1.05, `two-finger pinch zooms (${pinch.toFixed(2)})`);
     await page.locator('#zoom-reset').tap();
 
-    // Tap India on the map -> navigates to the India pack.
+    // Tap India on the map -> navigates to the India pack. Use raw touchscreen coordinates so a
+    // scrolled mobile layout can never trip Playwright's "outside of the viewport" locator check.
     await page.locator('#map').scrollIntoViewIfNeeded();
     await page.waitForTimeout(60);
-    await page.locator('path.country[data-iso2="in"]').tap({ force: true });
+    const inBox = await page.locator('path.country[data-iso2="in"]').boundingBox();
+    assert.ok(inBox, 'India path has a bounding box');
+    await page.touchscreen.tap(inBox.x + inBox.width / 2, inBox.y + inBox.height / 2);
     await page.waitForURL(/\/index\.html\?engine=wasm&country=in$/, { timeout: 10000 });
     await waitWasmReady(page);
     await waitRegionReady(page, 'earth/asia/in');
