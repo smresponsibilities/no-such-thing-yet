@@ -1,0 +1,2886 @@
+{
+  "schemaVersion": 1,
+  "license": "CC0-1.0",
+  "parts": [
+    {
+      "id": "core.wheel-wood",
+      "file": "parts/wheels/wheel-wood.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.wheel-stone",
+      "file": "parts/wheels/wheel-stone.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.wheel-iron",
+      "file": "parts/wheels/wheel-iron.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.wheel-rubber",
+      "file": "parts/wheels/wheel-rubber.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.wheel-spoked",
+      "file": "parts/wheels/wheel-spoked.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.wheel-cart",
+      "file": "parts/wheels/wheel-cart.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.wheel-gear",
+      "file": "parts/wheels/wheel-gear.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.wheel-balloon",
+      "file": "parts/wheels/wheel-balloon.svg",
+      "category": "wheels",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 6,
+        "w": 52,
+        "h": 52
+      },
+      "sockets": {
+        "socket_wheel_front": [
+          0,
+          -26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.leg-wood-a",
+      "file": "parts/limbs/leg-wood-a.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.leg-wood-b",
+      "file": "parts/limbs/leg-wood-b.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.arm-iron-a",
+      "file": "parts/limbs/arm-iron-a.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.arm-iron-b",
+      "file": "parts/limbs/arm-iron-b.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 24,
+        "w": 50,
+        "h": 34
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -17
+        ],
+        "socket_base": [
+          0,
+          17
+        ]
+      }
+    },
+    {
+      "id": "core.leg-fur-a",
+      "file": "parts/limbs/leg-fur-a.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.leg-fur-b",
+      "file": "parts/limbs/leg-fur-b.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.arm-fabric-a",
+      "file": "parts/limbs/arm-fabric-a.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 24,
+        "w": 50,
+        "h": 34
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -17
+        ],
+        "socket_base": [
+          0,
+          17
+        ]
+      }
+    },
+    {
+      "id": "core.arm-fabric-b",
+      "file": "parts/limbs/arm-fabric-b.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.leg-bird-a",
+      "file": "parts/limbs/leg-bird-a.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.leg-bird-b",
+      "file": "parts/limbs/leg-bird-b.svg",
+      "category": "limbs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 28,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_base": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.wing-bird-a",
+      "file": "parts/wings/wing-bird-a.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 14,
+        "w": 54,
+        "h": 44
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -22
+        ],
+        "socket_base": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.wing-bird-b",
+      "file": "parts/wings/wing-bird-b.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 14,
+        "w": 54,
+        "h": 44
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -22
+        ],
+        "socket_base": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.wing-bat-a",
+      "file": "parts/wings/wing-bat-a.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 14,
+        "w": 54,
+        "h": 44
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -22
+        ],
+        "socket_base": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.wing-bat-b",
+      "file": "parts/wings/wing-bat-b.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 14,
+        "w": 54,
+        "h": 44
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -22
+        ],
+        "socket_base": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.wing-butterfly-a",
+      "file": "parts/wings/wing-butterfly-a.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 10,
+        "w": 52,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.wing-butterfly-b",
+      "file": "parts/wings/wing-butterfly-b.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 10,
+        "w": 52,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.wing-plane-a",
+      "file": "parts/wings/wing-plane-a.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 14,
+        "w": 54,
+        "h": 44
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -22
+        ],
+        "socket_base": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.wing-plane-b",
+      "file": "parts/wings/wing-plane-b.svg",
+      "category": "wings",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 14,
+        "w": 54,
+        "h": 44
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -22
+        ],
+        "socket_base": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.hull-boat",
+      "file": "parts/hulls/hull-boat.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 10,
+        "w": 52,
+        "h": 48
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -24
+        ],
+        "socket_wheel_front": [
+          0,
+          24
+        ],
+        "socket_wheel_rear": [
+          0,
+          24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.hull-sailboat",
+      "file": "parts/hulls/hull-sailboat.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 10,
+        "w": 52,
+        "h": 48
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -24
+        ],
+        "socket_wheel_front": [
+          0,
+          24
+        ],
+        "socket_wheel_rear": [
+          0,
+          24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.hull-canoe",
+      "file": "parts/hulls/hull-canoe.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 10,
+        "w": 52,
+        "h": 48
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -24
+        ],
+        "socket_wheel_front": [
+          0,
+          24
+        ],
+        "socket_wheel_rear": [
+          0,
+          24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.hull-barge",
+      "file": "parts/hulls/hull-barge.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 10,
+        "w": 52,
+        "h": 48
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -24
+        ],
+        "socket_wheel_front": [
+          0,
+          24
+        ],
+        "socket_wheel_rear": [
+          0,
+          24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.hull-raft",
+      "file": "parts/hulls/hull-raft.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 10,
+        "w": 52,
+        "h": 48
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -24
+        ],
+        "socket_wheel_front": [
+          0,
+          24
+        ],
+        "socket_wheel_rear": [
+          0,
+          24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.hull-sled",
+      "file": "parts/hulls/hull-sled.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 24,
+        "w": 48,
+        "h": 34
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -17
+        ],
+        "socket_wheel_front": [
+          0,
+          17
+        ],
+        "socket_wheel_rear": [
+          0,
+          17
+        ],
+        "socket_base": [
+          0,
+          17
+        ]
+      }
+    },
+    {
+      "id": "core.hull-cart",
+      "file": "parts/hulls/hull-cart.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 24,
+        "w": 48,
+        "h": 34
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -17
+        ],
+        "socket_wheel_front": [
+          0,
+          17
+        ],
+        "socket_wheel_rear": [
+          0,
+          17
+        ],
+        "socket_base": [
+          0,
+          17
+        ]
+      }
+    },
+    {
+      "id": "core.hull-wagon",
+      "file": "parts/hulls/hull-wagon.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 24,
+        "w": 48,
+        "h": 34
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -17
+        ],
+        "socket_wheel_front": [
+          0,
+          17
+        ],
+        "socket_wheel_rear": [
+          0,
+          17
+        ],
+        "socket_base": [
+          0,
+          17
+        ]
+      }
+    },
+    {
+      "id": "core.hull-plane",
+      "file": "parts/hulls/hull-plane.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 24,
+        "w": 48,
+        "h": 34
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -17
+        ],
+        "socket_wheel_front": [
+          0,
+          17
+        ],
+        "socket_wheel_rear": [
+          0,
+          17
+        ],
+        "socket_base": [
+          0,
+          17
+        ]
+      }
+    },
+    {
+      "id": "core.hull-rocket",
+      "file": "parts/hulls/hull-rocket.svg",
+      "category": "hulls",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 6,
+        "w": 28,
+        "h": 52
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -26
+        ],
+        "socket_wheel_front": [
+          0,
+          26
+        ],
+        "socket_wheel_rear": [
+          0,
+          26
+        ],
+        "socket_base": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.roof-pitched",
+      "file": "parts/roofs/roof-pitched.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.roof-flat",
+      "file": "parts/roofs/roof-flat.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.roof-cone",
+      "file": "parts/roofs/roof-cone.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.roof-dome",
+      "file": "parts/roofs/roof-dome.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.roof-canopy",
+      "file": "parts/roofs/roof-canopy.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.roof-tent",
+      "file": "parts/roofs/roof-tent.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.roof-shed",
+      "file": "parts/roofs/roof-shed.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.roof-tile",
+      "file": "parts/roofs/roof-tile.svg",
+      "category": "roofs",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 10,
+        "w": 56,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.tool-hammer",
+      "file": "parts/tools/tool-hammer.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-wrench",
+      "file": "parts/tools/tool-wrench.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-saw",
+      "file": "parts/tools/tool-saw.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-shovel",
+      "file": "parts/tools/tool-shovel.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-pick",
+      "file": "parts/tools/tool-pick.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-ladle",
+      "file": "parts/tools/tool-ladle.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-spoon",
+      "file": "parts/tools/tool-spoon.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-pitchfork",
+      "file": "parts/tools/tool-pitchfork.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-mallet",
+      "file": "parts/tools/tool-mallet.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.tool-hook",
+      "file": "parts/tools/tool-hook.svg",
+      "category": "tools",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 8,
+        "w": 32,
+        "h": 50
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -25
+        ],
+        "socket_top": [
+          0,
+          25
+        ]
+      }
+    },
+    {
+      "id": "core.blade-sword",
+      "file": "parts/blades/blade-sword.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.blade-axe",
+      "file": "parts/blades/blade-axe.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.blade-knife",
+      "file": "parts/blades/blade-knife.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.blade-propeller",
+      "file": "parts/blades/blade-propeller.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.blade-saw",
+      "file": "parts/blades/blade-saw.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.blade-scythe",
+      "file": "parts/blades/blade-scythe.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.blade-spear",
+      "file": "parts/blades/blade-spear.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.blade-fan",
+      "file": "parts/blades/blade-fan.svg",
+      "category": "blades",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 28,
+        "h": 56
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -28
+        ],
+        "socket_top": [
+          0,
+          28
+        ]
+      }
+    },
+    {
+      "id": "core.container-barrel",
+      "file": "parts/containers/container-barrel.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-bucket",
+      "file": "parts/containers/container-bucket.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-basket",
+      "file": "parts/containers/container-basket.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-bottle",
+      "file": "parts/containers/container-bottle.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-jar",
+      "file": "parts/containers/container-jar.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-pot",
+      "file": "parts/containers/container-pot.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-kettle",
+      "file": "parts/containers/container-kettle.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-crate",
+      "file": "parts/containers/container-crate.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-chest",
+      "file": "parts/containers/container-chest.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.container-tank",
+      "file": "parts/containers/container-tank.svg",
+      "category": "containers",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 10,
+        "w": 36,
+        "h": 48
+      },
+      "sockets": {
+        "socket_top": [
+          0,
+          -24
+        ],
+        "socket_base": [
+          0,
+          24
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-bush",
+      "file": "parts/foliage/foliage-bush.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-pine",
+      "file": "parts/foliage/foliage-pine.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-oak",
+      "file": "parts/foliage/foliage-oak.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-palm",
+      "file": "parts/foliage/foliage-palm.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-fern",
+      "file": "parts/foliage/foliage-fern.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-grass",
+      "file": "parts/foliage/foliage-grass.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-vine",
+      "file": "parts/foliage/foliage-vine.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-flower",
+      "file": "parts/foliage/foliage-flower.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-cactus",
+      "file": "parts/foliage/foliage-cactus.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.foliage-reed",
+      "file": "parts/foliage/foliage-reed.svg",
+      "category": "foliage",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.structure-house",
+      "file": "parts/structures/structure-house.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 6,
+        "w": 36,
+        "h": 52
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -26
+        ],
+        "socket_top": [
+          0,
+          26
+        ],
+        "socket_rider": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.structure-tower",
+      "file": "parts/structures/structure-tower.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 6,
+        "w": 36,
+        "h": 52
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -26
+        ],
+        "socket_top": [
+          0,
+          26
+        ],
+        "socket_rider": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.structure-fence",
+      "file": "parts/structures/structure-fence.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 12,
+        "y": 14,
+        "w": 40,
+        "h": 44
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ],
+        "socket_rider": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.structure-bridge",
+      "file": "parts/structures/structure-bridge.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 4,
+        "y": 26,
+        "w": 56,
+        "h": 32
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -16
+        ],
+        "socket_top": [
+          0,
+          16
+        ],
+        "socket_rider": [
+          0,
+          16
+        ]
+      }
+    },
+    {
+      "id": "core.structure-tent",
+      "file": "parts/structures/structure-tent.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 12,
+        "y": 14,
+        "w": 40,
+        "h": 44
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ],
+        "socket_rider": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.structure-campfire",
+      "file": "parts/structures/structure-campfire.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 12,
+        "y": 14,
+        "w": 40,
+        "h": 44
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ],
+        "socket_rider": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.structure-well",
+      "file": "parts/structures/structure-well.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 6,
+        "w": 36,
+        "h": 52
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -26
+        ],
+        "socket_top": [
+          0,
+          26
+        ],
+        "socket_rider": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.structure-signpost",
+      "file": "parts/structures/structure-signpost.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 12,
+        "y": 14,
+        "w": 40,
+        "h": 44
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ],
+        "socket_rider": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.structure-lamp-post",
+      "file": "parts/structures/structure-lamp-post.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 6,
+        "w": 36,
+        "h": 52
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -26
+        ],
+        "socket_top": [
+          0,
+          26
+        ],
+        "socket_rider": [
+          0,
+          26
+        ]
+      }
+    },
+    {
+      "id": "core.structure-scaffold",
+      "file": "parts/structures/structure-scaffold.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 12,
+        "y": 14,
+        "w": 40,
+        "h": 44
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ],
+        "socket_rider": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-wood",
+      "file": "parts/heads/head-wood.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-iron",
+      "file": "parts/heads/head-iron.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-stone",
+      "file": "parts/heads/head-stone.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-cat",
+      "file": "parts/heads/head-cat.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-duck",
+      "file": "parts/heads/head-duck.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-bird",
+      "file": "parts/heads/head-bird.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-fish",
+      "file": "parts/heads/head-fish.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-robot",
+      "file": "parts/heads/head-robot.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-snowman",
+      "file": "parts/heads/head-snowman.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.head-scarecrow",
+      "file": "parts/heads/head-scarecrow.svg",
+      "category": "heads",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -22
+        ],
+        "socket_top": [
+          0,
+          22
+        ]
+      }
+    },
+    {
+      "id": "core.eye-round",
+      "file": "parts/eyes/eye-round.svg",
+      "category": "eyes",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 8,
+        "w": 48,
+        "h": 50
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -25
+        ]
+      }
+    },
+    {
+      "id": "core.eye-narrow",
+      "file": "parts/eyes/eye-narrow.svg",
+      "category": "eyes",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 8,
+        "w": 48,
+        "h": 50
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -25
+        ]
+      }
+    },
+    {
+      "id": "core.eye-happy",
+      "file": "parts/eyes/eye-happy.svg",
+      "category": "eyes",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 8,
+        "w": 48,
+        "h": 50
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -25
+        ]
+      }
+    },
+    {
+      "id": "core.eye-wide",
+      "file": "parts/eyes/eye-wide.svg",
+      "category": "eyes",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 8,
+        "w": 48,
+        "h": 50
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -25
+        ]
+      }
+    },
+    {
+      "id": "core.eye-sleepy",
+      "file": "parts/eyes/eye-sleepy.svg",
+      "category": "eyes",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 8,
+        "w": 48,
+        "h": 50
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -25
+        ]
+      }
+    },
+    {
+      "id": "core.eye-star",
+      "file": "parts/eyes/eye-star.svg",
+      "category": "eyes",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 8,
+        "y": 8,
+        "w": 48,
+        "h": 50
+      },
+      "sockets": {
+        "socket_rider": [
+          0,
+          -25
+        ]
+      }
+    },
+    {
+      "id": "core.flame-small",
+      "file": "parts/flames/flame-small.svg",
+      "category": "flames",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 34,
+        "h": 54
+      },
+      "sockets": {
+        "socket_flame": [
+          0,
+          -27
+        ],
+        "socket_top": [
+          0,
+          27
+        ]
+      }
+    },
+    {
+      "id": "core.flame-big",
+      "file": "parts/flames/flame-big.svg",
+      "category": "flames",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 34,
+        "h": 54
+      },
+      "sockets": {
+        "socket_flame": [
+          0,
+          -27
+        ],
+        "socket_top": [
+          0,
+          27
+        ]
+      }
+    },
+    {
+      "id": "core.flame-tongue",
+      "file": "parts/flames/flame-tongue.svg",
+      "category": "flames",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 34,
+        "h": 54
+      },
+      "sockets": {
+        "socket_flame": [
+          0,
+          -27
+        ],
+        "socket_top": [
+          0,
+          27
+        ]
+      }
+    },
+    {
+      "id": "core.flame-core",
+      "file": "parts/flames/flame-core.svg",
+      "category": "flames",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 34,
+        "h": 54
+      },
+      "sockets": {
+        "socket_flame": [
+          0,
+          -27
+        ],
+        "socket_top": [
+          0,
+          27
+        ]
+      }
+    },
+    {
+      "id": "core.flame-ring",
+      "file": "parts/flames/flame-ring.svg",
+      "category": "flames",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 34,
+        "h": 54
+      },
+      "sockets": {
+        "socket_flame": [
+          0,
+          -27
+        ],
+        "socket_top": [
+          0,
+          27
+        ]
+      }
+    },
+    {
+      "id": "core.flame-wisp",
+      "file": "parts/flames/flame-wisp.svg",
+      "category": "flames",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 4,
+        "w": 34,
+        "h": 54
+      },
+      "sockets": {
+        "socket_flame": [
+          0,
+          -27
+        ],
+        "socket_top": [
+          0,
+          27
+        ]
+      }
+    },
+    {
+      "id": "core.prop-flag",
+      "file": "parts/props/prop-flag.svg",
+      "category": "props",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -23
+        ],
+        "socket_base": [
+          0,
+          23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.prop-umbrella",
+      "file": "parts/props/prop-umbrella.svg",
+      "category": "props",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -23
+        ],
+        "socket_base": [
+          0,
+          23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.prop-kite",
+      "file": "parts/props/prop-kite.svg",
+      "category": "props",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -23
+        ],
+        "socket_base": [
+          0,
+          23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.prop-balloon",
+      "file": "parts/props/prop-balloon.svg",
+      "category": "props",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -23
+        ],
+        "socket_base": [
+          0,
+          23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.prop-wheel-small",
+      "file": "parts/props/prop-wheel-small.svg",
+      "category": "props",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -23
+        ],
+        "socket_base": [
+          0,
+          23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    },
+    {
+      "id": "core.prop-bolt",
+      "file": "parts/props/prop-bolt.svg",
+      "category": "props",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 14,
+        "y": 12,
+        "w": 44,
+        "h": 46
+      },
+      "sockets": {
+        "socket_grip": [
+          0,
+          -23
+        ],
+        "socket_base": [
+          0,
+          23
+        ],
+        "socket_top": [
+          0,
+          23
+        ]
+      }
+    }
+  ]
+}

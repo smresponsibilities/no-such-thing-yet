@@ -6,11 +6,12 @@
   "license": "MIT",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node test/core.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts",
+    "test": "npm run build && node test/core.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts && npm run build:packs && node test/parts.test.ts && node test/geometry.test.ts",
     "lint:packs": "node tools/lint-packs.mjs",
     "build:itch": "npm run build && node tools/build-itch.mjs",
     "cover:gif": "npm run build && node tools/record-cover-gif.mjs",
-    "test:browser": "npm run build && node test/browser.test.mjs"
+    "test:browser": "npm run build && node test/browser.test.mjs",
+    "build:packs": "node tools/pack-compiler.mjs"
   },
   "devDependencies": {
     "omggif": "^1.0.10",

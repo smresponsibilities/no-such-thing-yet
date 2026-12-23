@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "core.kettle",
+  "id": "core.kettle-example",
   "license": "CC0-1.0",
   "rig": "rigid",
   "material": "iron",
@@ -9,35 +9,30 @@
   ],
   "parts": [
     {
-      "part": "core.body-round",
-      "pos": [
-        0,
-        0
-      ],
-      "color": "steel",
+      "part": "core.container-kettle",
+      "pos": [0, 0],
+      "color": "metal_light",
+      "material": "iron",
+      "socket": "socket_base",
       "joint": null
     },
     {
-      "part": "core.spout",
-      "pos": [
-        18,
-        -6
-      ],
+      "part": "core.container-pot",
+      "pos": [18, -6],
       "rot": 0,
       "scale": 1,
       "z": 1,
-      "color": "steel",
+      "color": "metal_dark",
+      "socket": "socket_top",
       "joint": "weld"
     },
     {
-      "part": "core.handle",
-      "pos": [
-        -16,
-        -10
-      ],
+      "part": "core.arm-iron-a",
+      "pos": [-16, -10],
       "z": 1,
-      "color": "wood",
+      "color": "wood_dark",
       "material": "wood",
+      "socket": "socket_grip",
       "joint": "weld"
     }
   ]

@@ -11,7 +11,7 @@ assert.deepEqual(repoErrors, [], 'packs/ is clean: ' + JSON.stringify(repoErrors
 // Namespaced starter objects cover all 20 launch objects.
 import fs from 'node:fs';
 const starter = JSON.parse(fs.readFileSync('packs/core/objects.json', 'utf8'));
-assert.equal(starter.length, 20, '20 starter objects in packs/core/objects.json');
+assert.equal(starter.length, 50, '50 core objects in packs/core/objects.json (20 original + 30 new)');
 for (const id of Object.keys(OBJECTS)) {
   assert.ok(starter.some((o: any) => o.id === id), `pack entry exists for ${id}`);
   assert.ok(starter.some((o: any) => o.id === id && o.license === 'CC0-1.0' && o.schemaVersion === 1));
@@ -35,4 +35,4 @@ for (const [file, code] of cases) {
 }
 const okCli = spawnSync(process.execPath, ['tools/lint-packs.mjs'], { encoding: 'utf8' });
 assert.equal(okCli.status, 0, 'cli exits 0 on packs/: ' + okCli.stdout + okCli.stderr);
-console.log('ok packs: 20 namespaced objects + 4 negative fixtures rejected with exact codes');
+console.log('ok packs: 50 namespaced objects + 4 negative fixtures rejected with exact codes');

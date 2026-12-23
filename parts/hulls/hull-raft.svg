@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.hull-raft" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+  <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="6,32 58,32 46,52 18,52" fill="#f7f7f7"/>
+    <rect x="28" y="10" width="8" height="22" fill="#b07a4b"/>
+    <polygon points="18,46 34,46 28,58 14,56" fill="#b07a4b"/>
+  </g>
+</svg>

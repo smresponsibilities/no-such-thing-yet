@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.blade-spear" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+  <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <polygon points="32,4 42,26 36,52 28,52 22,26" fill="#2a6f97"/>
+    <rect x="26" y="52" width="12" height="8" fill="#e5989b"/>
+    <polygon points="18,46 34,46 28,58 14,56" fill="#e5989b"/>
+  </g>
+</svg>
