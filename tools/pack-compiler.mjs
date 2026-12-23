@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { PALETTE, PALETTE_NAMES } from './generate-parts.mjs';
-import { discoverEarthPacks, packEntries, buildEarthRegistry, collectSituations, readJsonSafe } from './earth-packs.mjs';
+import { discoverEarthPacks, packEntries, buildEarthRegistry, buildEarthCoverage, collectSituations, readJsonSafe } from './earth-packs.mjs';
 
 const INK = '#1b1b1b';
 const TILE = 64;
@@ -547,9 +547,12 @@ export function compileEarthPacks({ root = '.', outDir = 'dist/packs' } = {}) {
   }
   const registry = buildEarthRegistry(root, packs);
   fs.writeFileSync(path.join(outDir, 'earth-registry.json'), JSON.stringify(registry, null, 2) + '\n');
+  // NSTY-504: build-time Earth Coverage board + contributor attribution (no runtime GitHub API).
+  const coverage = buildEarthCoverage(root, packs);
+  fs.writeFileSync(path.join(outDir, 'earth-coverage.json'), JSON.stringify(coverage, null, 2) + '\n');
   const situations = collectSituations(packs);
   fs.writeFileSync(path.join(outDir, 'situations.json'), JSON.stringify({ schemaVersion: 1, situations }) + '\n');
-  return { packs: results, registry, situations: situations.length };
+  return { packs: results, registry, coverage, situations: situations.length };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
@@ -565,4 +568,5 @@ if (isMain) {
   );
   for (const p of e.packs) console.log(`  ${p.packId}: ${p.objects} objects, atlas ${p.atlas} -> dist/packs/earth/${p.continent}/${p.iso2 ?? ''}`);
   console.log(`  earth-registry -> ${path.join(outDir, 'earth-registry.json')}`);
+  console.log(`  earth-coverage -> ${path.join(outDir, 'earth-coverage.json')} (${e.coverage.totalObjects} objects, ${e.coverage.contributorLeaderboard.length} contributor(s))`);
 }

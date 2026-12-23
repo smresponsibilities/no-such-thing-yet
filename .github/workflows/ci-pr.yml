@@ -171,6 +171,20 @@ jobs:
         run: npm run test:browser:v03
       - name: v0.4 Earth Atlas + India pack + situation browser E2E
         run: npm run test:browser:v04
+      - name: v0.5 growth E2E (#r= replay, 8s clip recorder + PNG fallback, Earth Coverage board)
+        run: npm run test:browser:v05
+      - name: Upload v0.5 growth artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v05-growth-artifacts
+          path: |
+            artifacts/v05-earth-coverage.png
+            artifacts/no-such-thing-yet-clip.webm
+            artifacts/no-such-thing-yet-clip.mp4
+            artifacts/v05-clip-fallback.png
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload v0.4 Earth/India screenshots
         if: always()
         uses: actions/upload-artifact@v4

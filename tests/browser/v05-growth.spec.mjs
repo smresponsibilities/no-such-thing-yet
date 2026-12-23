@@ -229,6 +229,78 @@ try {
     await ctx.close();
   }
 
+  // ================= 4. NSTY-504: Earth Coverage board + contributor attribution =================
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    const page = await ctx.newPage();
+    const errors = [];
+    watch(page, errors);
+    const external = [];
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (u.hostname !== '127.0.0.1') external.push(r.url());
+    });
+    await page.goto(`${base}/earth/index.html`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__earthAtlas && window.__earthAtlas.state.loaded === true && window.__earthAtlas.coverage(), null, { timeout: 20000 });
+
+    // Progress bar + headline stats.
+    assert.equal(await page.locator('#coverage-stats').innerText(), 'Countries Mapped: 5 / 195');
+    const meta = await page.locator('#coverage-meta').innerText();
+    assert.ok(meta.includes('Total Objects: 202'), meta);
+    const totalMatch = /Total Objects: (\d+)/.exec(meta);
+    assert.ok(totalMatch && Number(totalMatch[1]) >= 202, `Total Objects is 202+ (${meta})`);
+    assert.ok(meta.includes('Active Languages: ar, en, hi, ja, pt'), meta);
+    const progress = await page.evaluate(() => {
+      const p = document.getElementById('coverage-progress');
+      const fill = document.getElementById('coverage-fill');
+      return { now: p.getAttribute('aria-valuenow'), max: p.getAttribute('aria-valuemax'), width: fill.style.width };
+    });
+    assert.equal(progress.now, '5');
+    assert.equal(progress.max, '195');
+    assert.ok(parseFloat(progress.width) > 2 && parseFloat(progress.width) < 3, `progress fill ${progress.width}`);
+
+    // Per-continent breakdown + contributor wall (deduped handles).
+    await page.locator('#coverage-breakdown summary').click();
+    const continentRows = await page.locator('#coverage-continents button').evaluateAll((els) => els.map((e) => e.innerText));
+    assert.equal(continentRows.length, 7, 'all 7 continents listed in the coverage breakdown');
+    assert.ok(continentRows.some((t) => t.startsWith('Asia') && t.includes('2 playable') && t.includes('6 seeded') && t.includes('@nsty-v0.4-pack-generator')), JSON.stringify(continentRows));
+    const handles = await page.locator('#coverage-contributors span').evaluateAll((els) => els.map((e) => e.dataset.handle));
+    assert.ok(handles.includes('nsty-v0.4-pack-generator'), JSON.stringify(handles));
+    assert.equal(new Set(handles).size, handles.length, 'contributor wall handles are deduplicated');
+
+    // Clicking a mapped playable country credits its pack contributors.
+    await page.evaluate(() => window.__earthAtlas.select('in'));
+    const infoIn = await page.locator('#info').innerText();
+    assert.ok(infoIn.includes('Contributors: @nsty-v0.4-pack-generator'), infoIn);
+    assert.equal(await page.locator('#info .credits').count(), 1);
+
+    // A continent-seeded country is credited to its continent pack.
+    await page.evaluate(() => window.__earthAtlas.select('pk'));
+    const infoPk = await page.locator('#info').innerText();
+    assert.ok(infoPk.includes('Contributors: @nsty-v0.4-pack-generator'), infoPk);
+
+    // An unmapped country (Australia -> oceania) offers the Forge claim CTA.
+    await page.evaluate(() => window.__earthAtlas.select('au'));
+    const forgeHrefs = await page.locator('#info a').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+    assert.ok(forgeHrefs.some((h) => h && h.includes('/forge/?country=au')), JSON.stringify(forgeHrefs));
+    assert.ok((await page.locator('#info').innerText()).includes('/forge/?country=au'));
+    const cov = await page.evaluate(() => ({
+      mapped: window.__earthAtlas.coverage().countriesMapped,
+      seeded: window.__earthAtlas.coverage().continentSeeded,
+      au: window.__earthAtlas.coverageFor('au'),
+    }));
+    assert.equal(cov.mapped, 5);
+    assert.equal(cov.seeded, 36);
+    assert.equal(cov.au.status, 'unmapped');
+    assert.equal(cov.au.continent, 'oceania');
+    assert.equal(cov.au.forgeUrl, '/forge/?country=au');
+    assert.deepEqual(external, [], 'Earth Atlas + coverage board make zero external/GitHub API requests');
+    assert.deepEqual(errors, []);
+    await page.screenshot({ path: 'artifacts/v05-earth-coverage.png' });
+    results.push('coverage: Countries Mapped: 5 / 195, Total Objects: 202, 7 continents, contributor credits, Forge CTA, zero external requests');
+    await ctx.close();
+  }
+
   for (const line of results) console.log('ok v05 ' + line);
   console.log(`ok v05 growth e2e: ${results.length} checks passed`);
 } finally {
