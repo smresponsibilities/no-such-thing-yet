@@ -1,0 +1,1839 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/pack-compiler.mjs",
+  "continentsTotal": 7,
+  "countriesTotal": 195,
+  "countriesMapped": 0,
+  "playableCountries": 0,
+  "continentSeededCountries": 0,
+  "totalObjects": 0,
+  "languages": [
+    "en"
+  ],
+  "atlas": "earth-atlas.json",
+  "regions": {
+    "continents": {
+      "africa": {
+        "continent": "africa",
+        "name": "Africa",
+        "status": "unmapped",
+        "packId": null,
+        "objects": 0,
+        "playableCountries": 0,
+        "seeds": []
+      },
+      "asia": {
+        "continent": "asia",
+        "name": "Asia",
+        "status": "unmapped",
+        "packId": null,
+        "objects": 0,
+        "playableCountries": 0,
+        "seeds": []
+      },
+      "europe": {
+        "continent": "europe",
+        "name": "Europe",
+        "status": "unmapped",
+        "packId": null,
+        "objects": 0,
+        "playableCountries": 0,
+        "seeds": []
+      },
+      "north_america": {
+        "continent": "north_america",
+        "name": "North America",
+        "status": "unmapped",
+        "packId": null,
+        "objects": 0,
+        "playableCountries": 0,
+        "seeds": []
+      },
+      "south_america": {
+        "continent": "south_america",
+        "name": "South America",
+        "status": "unmapped",
+        "packId": null,
+        "objects": 0,
+        "playableCountries": 0,
+        "seeds": []
+      },
+      "oceania": {
+        "continent": "oceania",
+        "name": "Oceania",
+        "status": "unmapped",
+        "packId": null,
+        "objects": 0,
+        "playableCountries": 0,
+        "seeds": []
+      },
+      "antarctica": {
+        "continent": "antarctica",
+        "name": "Antarctica",
+        "status": "unmapped",
+        "packId": null,
+        "objects": 0,
+        "playableCountries": 0,
+        "seeds": []
+      }
+    },
+    "countries": {
+      "ad": {
+        "iso2": "ad",
+        "name": "Andorra",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ae": {
+        "iso2": "ae",
+        "name": "United Arab Emirates",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "af": {
+        "iso2": "af",
+        "name": "Afghanistan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ag": {
+        "iso2": "ag",
+        "name": "Antigua and Barbuda",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "al": {
+        "iso2": "al",
+        "name": "Albania",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "am": {
+        "iso2": "am",
+        "name": "Armenia",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ao": {
+        "iso2": "ao",
+        "name": "Angola",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ar": {
+        "iso2": "ar",
+        "name": "Argentina",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "at": {
+        "iso2": "at",
+        "name": "Austria",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "au": {
+        "iso2": "au",
+        "name": "Australia",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "az": {
+        "iso2": "az",
+        "name": "Azerbaijan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ba": {
+        "iso2": "ba",
+        "name": "Bosnia and Herzegovina",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bb": {
+        "iso2": "bb",
+        "name": "Barbados",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bd": {
+        "iso2": "bd",
+        "name": "Bangladesh",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "be": {
+        "iso2": "be",
+        "name": "Belgium",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bf": {
+        "iso2": "bf",
+        "name": "Burkina Faso",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bg": {
+        "iso2": "bg",
+        "name": "Bulgaria",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bh": {
+        "iso2": "bh",
+        "name": "Bahrain",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bi": {
+        "iso2": "bi",
+        "name": "Burundi",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bj": {
+        "iso2": "bj",
+        "name": "Benin",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bn": {
+        "iso2": "bn",
+        "name": "Brunei",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bo": {
+        "iso2": "bo",
+        "name": "Bolivia",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "br": {
+        "iso2": "br",
+        "name": "Brazil",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bs": {
+        "iso2": "bs",
+        "name": "Bahamas",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bt": {
+        "iso2": "bt",
+        "name": "Bhutan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bw": {
+        "iso2": "bw",
+        "name": "Botswana",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "by": {
+        "iso2": "by",
+        "name": "Belarus",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "bz": {
+        "iso2": "bz",
+        "name": "Belize",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ca": {
+        "iso2": "ca",
+        "name": "Canada",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cd": {
+        "iso2": "cd",
+        "name": "DR Congo",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cf": {
+        "iso2": "cf",
+        "name": "Central African Republic",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cg": {
+        "iso2": "cg",
+        "name": "Republic of the Congo",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ch": {
+        "iso2": "ch",
+        "name": "Switzerland",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ci": {
+        "iso2": "ci",
+        "name": "Ivory Coast",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cl": {
+        "iso2": "cl",
+        "name": "Chile",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cm": {
+        "iso2": "cm",
+        "name": "Cameroon",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cn": {
+        "iso2": "cn",
+        "name": "China",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "co": {
+        "iso2": "co",
+        "name": "Colombia",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cr": {
+        "iso2": "cr",
+        "name": "Costa Rica",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cu": {
+        "iso2": "cu",
+        "name": "Cuba",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cv": {
+        "iso2": "cv",
+        "name": "Cape Verde",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cy": {
+        "iso2": "cy",
+        "name": "Cyprus",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "cz": {
+        "iso2": "cz",
+        "name": "Czechia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "de": {
+        "iso2": "de",
+        "name": "Germany",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "dj": {
+        "iso2": "dj",
+        "name": "Djibouti",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "dk": {
+        "iso2": "dk",
+        "name": "Denmark",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "dm": {
+        "iso2": "dm",
+        "name": "Dominica",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "do": {
+        "iso2": "do",
+        "name": "Dominican Republic",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "dz": {
+        "iso2": "dz",
+        "name": "Algeria",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ec": {
+        "iso2": "ec",
+        "name": "Ecuador",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ee": {
+        "iso2": "ee",
+        "name": "Estonia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "eg": {
+        "iso2": "eg",
+        "name": "Egypt",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "er": {
+        "iso2": "er",
+        "name": "Eritrea",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "es": {
+        "iso2": "es",
+        "name": "Spain",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "et": {
+        "iso2": "et",
+        "name": "Ethiopia",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "fi": {
+        "iso2": "fi",
+        "name": "Finland",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "fj": {
+        "iso2": "fj",
+        "name": "Fiji",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "fm": {
+        "iso2": "fm",
+        "name": "Micronesia",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "fr": {
+        "iso2": "fr",
+        "name": "France",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ga": {
+        "iso2": "ga",
+        "name": "Gabon",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gb": {
+        "iso2": "gb",
+        "name": "United Kingdom",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gd": {
+        "iso2": "gd",
+        "name": "Grenada",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ge": {
+        "iso2": "ge",
+        "name": "Georgia",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gh": {
+        "iso2": "gh",
+        "name": "Ghana",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gm": {
+        "iso2": "gm",
+        "name": "Gambia",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gn": {
+        "iso2": "gn",
+        "name": "Guinea",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gq": {
+        "iso2": "gq",
+        "name": "Equatorial Guinea",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gr": {
+        "iso2": "gr",
+        "name": "Greece",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gt": {
+        "iso2": "gt",
+        "name": "Guatemala",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gw": {
+        "iso2": "gw",
+        "name": "Guinea-Bissau",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "gy": {
+        "iso2": "gy",
+        "name": "Guyana",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "hn": {
+        "iso2": "hn",
+        "name": "Honduras",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "hr": {
+        "iso2": "hr",
+        "name": "Croatia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ht": {
+        "iso2": "ht",
+        "name": "Haiti",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "hu": {
+        "iso2": "hu",
+        "name": "Hungary",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "id": {
+        "iso2": "id",
+        "name": "Indonesia",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ie": {
+        "iso2": "ie",
+        "name": "Ireland",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "il": {
+        "iso2": "il",
+        "name": "Israel",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "in": {
+        "iso2": "in",
+        "name": "India",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "iq": {
+        "iso2": "iq",
+        "name": "Iraq",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ir": {
+        "iso2": "ir",
+        "name": "Iran",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "is": {
+        "iso2": "is",
+        "name": "Iceland",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "it": {
+        "iso2": "it",
+        "name": "Italy",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "jm": {
+        "iso2": "jm",
+        "name": "Jamaica",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "jo": {
+        "iso2": "jo",
+        "name": "Jordan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "jp": {
+        "iso2": "jp",
+        "name": "Japan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ke": {
+        "iso2": "ke",
+        "name": "Kenya",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "kg": {
+        "iso2": "kg",
+        "name": "Kyrgyzstan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "kh": {
+        "iso2": "kh",
+        "name": "Cambodia",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ki": {
+        "iso2": "ki",
+        "name": "Kiribati",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "km": {
+        "iso2": "km",
+        "name": "Comoros",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "kn": {
+        "iso2": "kn",
+        "name": "Saint Kitts and Nevis",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "kp": {
+        "iso2": "kp",
+        "name": "North Korea",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "kr": {
+        "iso2": "kr",
+        "name": "South Korea",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "kw": {
+        "iso2": "kw",
+        "name": "Kuwait",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "kz": {
+        "iso2": "kz",
+        "name": "Kazakhstan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "la": {
+        "iso2": "la",
+        "name": "Laos",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "lb": {
+        "iso2": "lb",
+        "name": "Lebanon",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "lc": {
+        "iso2": "lc",
+        "name": "Saint Lucia",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "li": {
+        "iso2": "li",
+        "name": "Liechtenstein",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "lk": {
+        "iso2": "lk",
+        "name": "Sri Lanka",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "lr": {
+        "iso2": "lr",
+        "name": "Liberia",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ls": {
+        "iso2": "ls",
+        "name": "Lesotho",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "lt": {
+        "iso2": "lt",
+        "name": "Lithuania",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "lu": {
+        "iso2": "lu",
+        "name": "Luxembourg",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "lv": {
+        "iso2": "lv",
+        "name": "Latvia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ly": {
+        "iso2": "ly",
+        "name": "Libya",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ma": {
+        "iso2": "ma",
+        "name": "Morocco",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mc": {
+        "iso2": "mc",
+        "name": "Monaco",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "md": {
+        "iso2": "md",
+        "name": "Moldova",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "me": {
+        "iso2": "me",
+        "name": "Montenegro",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mg": {
+        "iso2": "mg",
+        "name": "Madagascar",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mh": {
+        "iso2": "mh",
+        "name": "Marshall Islands",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mk": {
+        "iso2": "mk",
+        "name": "North Macedonia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ml": {
+        "iso2": "ml",
+        "name": "Mali",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mm": {
+        "iso2": "mm",
+        "name": "Myanmar",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mn": {
+        "iso2": "mn",
+        "name": "Mongolia",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mr": {
+        "iso2": "mr",
+        "name": "Mauritania",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mt": {
+        "iso2": "mt",
+        "name": "Malta",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mu": {
+        "iso2": "mu",
+        "name": "Mauritius",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mv": {
+        "iso2": "mv",
+        "name": "Maldives",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mw": {
+        "iso2": "mw",
+        "name": "Malawi",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mx": {
+        "iso2": "mx",
+        "name": "Mexico",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "my": {
+        "iso2": "my",
+        "name": "Malaysia",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "mz": {
+        "iso2": "mz",
+        "name": "Mozambique",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "na": {
+        "iso2": "na",
+        "name": "Namibia",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ne": {
+        "iso2": "ne",
+        "name": "Niger",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ng": {
+        "iso2": "ng",
+        "name": "Nigeria",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ni": {
+        "iso2": "ni",
+        "name": "Nicaragua",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "nl": {
+        "iso2": "nl",
+        "name": "Netherlands",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "no": {
+        "iso2": "no",
+        "name": "Norway",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "np": {
+        "iso2": "np",
+        "name": "Nepal",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "nr": {
+        "iso2": "nr",
+        "name": "Nauru",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "nz": {
+        "iso2": "nz",
+        "name": "New Zealand",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "om": {
+        "iso2": "om",
+        "name": "Oman",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "pa": {
+        "iso2": "pa",
+        "name": "Panama",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "pe": {
+        "iso2": "pe",
+        "name": "Peru",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "pg": {
+        "iso2": "pg",
+        "name": "Papua New Guinea",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ph": {
+        "iso2": "ph",
+        "name": "Philippines",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "pk": {
+        "iso2": "pk",
+        "name": "Pakistan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "pl": {
+        "iso2": "pl",
+        "name": "Poland",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ps": {
+        "iso2": "ps",
+        "name": "Palestine",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "pt": {
+        "iso2": "pt",
+        "name": "Portugal",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "pw": {
+        "iso2": "pw",
+        "name": "Palau",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "py": {
+        "iso2": "py",
+        "name": "Paraguay",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "qa": {
+        "iso2": "qa",
+        "name": "Qatar",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ro": {
+        "iso2": "ro",
+        "name": "Romania",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "rs": {
+        "iso2": "rs",
+        "name": "Serbia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ru": {
+        "iso2": "ru",
+        "name": "Russia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "rw": {
+        "iso2": "rw",
+        "name": "Rwanda",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sa": {
+        "iso2": "sa",
+        "name": "Saudi Arabia",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sb": {
+        "iso2": "sb",
+        "name": "Solomon Islands",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sc": {
+        "iso2": "sc",
+        "name": "Seychelles",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sd": {
+        "iso2": "sd",
+        "name": "Sudan",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "se": {
+        "iso2": "se",
+        "name": "Sweden",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sg": {
+        "iso2": "sg",
+        "name": "Singapore",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "si": {
+        "iso2": "si",
+        "name": "Slovenia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sk": {
+        "iso2": "sk",
+        "name": "Slovakia",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sl": {
+        "iso2": "sl",
+        "name": "Sierra Leone",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sm": {
+        "iso2": "sm",
+        "name": "San Marino",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sn": {
+        "iso2": "sn",
+        "name": "Senegal",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "so": {
+        "iso2": "so",
+        "name": "Somalia",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sr": {
+        "iso2": "sr",
+        "name": "Suriname",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ss": {
+        "iso2": "ss",
+        "name": "South Sudan",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "st": {
+        "iso2": "st",
+        "name": "São Tomé and Príncipe",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sv": {
+        "iso2": "sv",
+        "name": "El Salvador",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sy": {
+        "iso2": "sy",
+        "name": "Syria",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "sz": {
+        "iso2": "sz",
+        "name": "Eswatini",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "td": {
+        "iso2": "td",
+        "name": "Chad",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tg": {
+        "iso2": "tg",
+        "name": "Togo",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "th": {
+        "iso2": "th",
+        "name": "Thailand",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tj": {
+        "iso2": "tj",
+        "name": "Tajikistan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tl": {
+        "iso2": "tl",
+        "name": "Timor-Leste",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tm": {
+        "iso2": "tm",
+        "name": "Turkmenistan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tn": {
+        "iso2": "tn",
+        "name": "Tunisia",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "to": {
+        "iso2": "to",
+        "name": "Tonga",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tr": {
+        "iso2": "tr",
+        "name": "Türkiye",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tt": {
+        "iso2": "tt",
+        "name": "Trinidad and Tobago",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tv": {
+        "iso2": "tv",
+        "name": "Tuvalu",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "tz": {
+        "iso2": "tz",
+        "name": "Tanzania",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ua": {
+        "iso2": "ua",
+        "name": "Ukraine",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ug": {
+        "iso2": "ug",
+        "name": "Uganda",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "us": {
+        "iso2": "us",
+        "name": "United States",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "uy": {
+        "iso2": "uy",
+        "name": "Uruguay",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "uz": {
+        "iso2": "uz",
+        "name": "Uzbekistan",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "va": {
+        "iso2": "va",
+        "name": "Vatican City",
+        "continent": "europe",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "vc": {
+        "iso2": "vc",
+        "name": "Saint Vincent and the Grenadines",
+        "continent": "north_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ve": {
+        "iso2": "ve",
+        "name": "Venezuela",
+        "continent": "south_america",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "vn": {
+        "iso2": "vn",
+        "name": "Vietnam",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "vu": {
+        "iso2": "vu",
+        "name": "Vanuatu",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ws": {
+        "iso2": "ws",
+        "name": "Samoa",
+        "continent": "oceania",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "ye": {
+        "iso2": "ye",
+        "name": "Yemen",
+        "continent": "asia",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "za": {
+        "iso2": "za",
+        "name": "South Africa",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "zm": {
+        "iso2": "zm",
+        "name": "Zambia",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      },
+      "zw": {
+        "iso2": "zw",
+        "name": "Zimbabwe",
+        "continent": "africa",
+        "status": "unmapped",
+        "objects": 0,
+        "packId": null,
+        "continentPackId": null
+      }
+    }
+  },
+  "countriesAtlas": null
+}

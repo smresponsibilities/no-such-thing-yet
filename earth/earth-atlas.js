@@ -1,0 +1,318 @@
+// NSTY-401: lightweight interactive vector Earth Atlas selector.
+// Loads only the lazy atlas assets (never part of the main boot budget).
+const REGISTRY_URL = new URL('../dist/packs/earth-registry.json', import.meta.url).href;
+const ATLAS_URL = new URL('../dist/packs/earth-atlas.json', import.meta.url).href;
+const STATUS_LABEL = {
+  playable: 'Playable (Country Pack)',
+  'continent-seeded': 'Continent-Seeded',
+  unmapped: 'Unmapped — Claim on GitHub!',
+};
+const CONTINENT_ORDER = ['africa', 'asia', 'europe', 'north_america', 'south_america', 'oceania', 'antarctica'];
+const CONTINENT_NAMES = {
+  africa: 'Africa', asia: 'Asia', europe: 'Europe', north_america: 'North America',
+  south_america: 'South America', oceania: 'Oceania', antarctica: 'Antarctica',
+};
+
+const svg = document.getElementById('map');
+const viewport = document.getElementById('viewport');
+const info = document.getElementById('info');
+const continentBar = document.getElementById('continent-bar');
+const statsEl = document.getElementById('atlas-stats');
+
+const state = {
+  selected: null,
+  selectedContinent: null,
+  lastAction: null,
+  zoom: 1,
+  tx: 0,
+  ty: 0,
+  countries: {},
+  continents: {},
+  loaded: false,
+};
+
+const ready = (async () => {
+  const [registry, atlas] = await Promise.all([
+    fetch(REGISTRY_URL).then((r) => { if (!r.ok) throw new Error(`registry ${r.status}`); return r.json(); }),
+    fetch(ATLAS_URL).then((r) => { if (!r.ok) throw new Error(`atlas ${r.status}`); return r.json(); }),
+  ]);
+  state.countries = registry.regions.countries;
+  state.continents = registry.regions.continents;
+  renderAtlas(atlas, registry);
+  renderContinentBar();
+  statsEl.textContent =
+    `${registry.countriesMapped}/${registry.countriesTotal} countries mapped · ` +
+    `${registry.playableCountries} playable packs · ${registry.totalObjects} earth objects · ` +
+    `${registry.languages.join(', ')}`;
+  state.loaded = true;
+  return true;
+})();
+
+function ringsToPath(rings) {
+  let d = '';
+  for (const ring of rings) {
+    for (let i = 0; i + 1 < ring.length; i += 2) {
+      d += `${i === 0 ? 'M' : 'L'}${ring[i]} ${ring[i + 1]}`;
+    }
+    d += 'Z';
+  }
+  return d;
+}
+
+function renderAtlas(atlas, registry) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const frag = document.createDocumentFragment();
+  // Antarctica landmass (continent-level, not one of the 195 countries).
+  for (const ring of atlas.continents?.antarctica ?? []) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', ringsToPath([ring]));
+    p.setAttribute('class', 'landmass');
+    frag.appendChild(p);
+  }
+  for (const [iso2, continent, rings] of atlas.countries) {
+    const meta = state.countries[iso2] ?? registry.regions.countries[iso2] ?? { status: 'unmapped', name: iso2.toUpperCase(), continent };
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', ringsToPath(rings));
+    p.setAttribute('class', `country status-${meta.status}`);
+    p.setAttribute('data-iso2', iso2);
+    p.setAttribute('data-continent', continent);
+    p.setAttribute('data-name', meta.name);
+    p.setAttribute('role', 'button');
+    p.setAttribute('aria-label', `${meta.name}: ${STATUS_LABEL[meta.status] ?? meta.status}`);
+    const title = document.createElementNS(ns, 'title');
+    title.textContent = `${meta.name} — ${STATUS_LABEL[meta.status] ?? meta.status}`;
+    p.appendChild(title);
+    frag.appendChild(p);
+  }
+  viewport.replaceChildren(frag);
+  applyTransform();
+}
+
+function renderContinentBar() {
+  continentBar.replaceChildren();
+  for (const continent of CONTINENT_ORDER) {
+    const c = state.continents[continent] ?? { status: 'unmapped', objects: 0 };
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = `continent-${continent}`;
+    btn.dataset.continent = continent;
+    btn.setAttribute('aria-pressed', state.selectedContinent === continent ? 'true' : 'false');
+    const playable = c.playableCountries ?? 0;
+    btn.innerHTML = `${CONTINENT_NAMES[continent]}<small>${c.status === 'unmapped' ? 'Unmapped' : `${c.objects} objects · ${playable} playable`}</small>`;
+    btn.addEventListener('click', (ev) => { ev.stopPropagation(); selectContinent(continent); });
+    continentBar.appendChild(btn);
+  }
+}
+
+function updatePressed() {
+  for (const btn of continentBar.querySelectorAll('button')) {
+    btn.setAttribute('aria-pressed', btn.dataset.continent === state.selectedContinent ? 'true' : 'false');
+  }
+  for (const p of viewport.querySelectorAll('path.country')) {
+    p.classList.toggle('selected', p.dataset.iso2 === state.selected?.iso2);
+  }
+}
+
+function playCountryUrl(iso2) {
+  const meta = state.countries[iso2];
+  if (!meta) return `../index.html?engine=wasm&country=${encodeURIComponent(iso2)}`;
+  if (meta.status === 'playable') return `../index.html?engine=wasm&country=${encodeURIComponent(iso2)}`;
+  if (meta.status === 'continent-seeded') return `../index.html?engine=wasm&continent=${encodeURIComponent(meta.continent)}&country=${encodeURIComponent(iso2)}`;
+  return `../index.html?engine=wasm&continent=${encodeURIComponent(meta.continent)}`;
+}
+function continentPlayUrl(continent) {
+  return `../index.html?engine=wasm&continent=${encodeURIComponent(continent)}`;
+}
+
+function showInfo({ title, statusClass, statusText, lines, primary, secondary }) {
+  info.replaceChildren();
+  const st = document.createElement('div');
+  st.className = `status ${statusClass}`;
+  st.textContent = statusText;
+  info.appendChild(st);
+  const h = document.createElement('h3');
+  h.textContent = title;
+  info.appendChild(h);
+  for (const line of lines) {
+    const p = document.createElement('p');
+    p.textContent = line;
+    info.appendChild(p);
+  }
+  const mk = (label, href, cls) => {
+    const a = document.createElement('a');
+    a.className = `btn${cls ? ' ' + cls : ''}`;
+    a.textContent = label;
+    a.href = href;
+    return a;
+  };
+  if (primary) info.appendChild(mk(primary.label, primary.href, ''));
+  if (secondary) info.appendChild(mk(secondary.label, secondary.href, 'secondary'));
+}
+
+/** Select a country. Playable countries navigate straight into the game with their pack + terrain. */
+function select(iso2, { navigate = true } = {}) {
+  const meta = state.countries[iso2];
+  if (!meta) return null;
+  state.selected = { type: 'country', iso2, ...meta };
+  state.lastAction = { type: 'country', iso2 };
+  updatePressed();
+  const cont = state.continents[meta.continent] ?? {};
+  if (meta.status === 'playable') {
+    const href = playCountryUrl(iso2);
+    state.lastAction = { type: 'navigate', iso2, href };
+    showInfo({
+      title: meta.name,
+      statusClass: 'playable',
+      statusText: STATUS_LABEL.playable,
+      lines: [`${meta.objects} native objects · ${(meta.languages ?? ['en']).join(', ')}`, 'Opening the country pack and its terrain…'],
+      primary: { label: `Play ${meta.name}`, href },
+    });
+    if (navigate) setTimeout(() => { location.href = href; }, 0);
+    return state.lastAction;
+  }
+  if (meta.status === 'continent-seeded') {
+    const href = playCountryUrl(iso2);
+    state.lastAction = { type: 'navigate', iso2, href };
+    showInfo({
+      title: meta.name,
+      statusClass: 'continent-seeded',
+      statusText: STATUS_LABEL['continent-seeded'],
+      lines: [`Seeded by the ${CONTINENT_NAMES[meta.continent]} continent pack.`, 'Opens with continent terrain and native objects.'],
+      primary: { label: `Play with ${CONTINENT_NAMES[meta.continent]} Defaults`, href },
+      secondary: { label: `Claim ${meta.name} in the Forge (/forge/?country=${iso2})`, href: `../forge/?country=${encodeURIComponent(iso2)}` },
+    });
+    if (navigate) setTimeout(() => { location.href = href; }, 0);
+    return state.lastAction;
+  }
+  // Unmapped: offer continent defaults + the Forge claim link (never navigate away automatically).
+  const hasContinent = cont.status !== 'unmapped';
+  const forgeHref = `../forge/?country=${encodeURIComponent(iso2)}`;
+  showInfo({
+    title: meta.name,
+    statusClass: 'unmapped',
+    statusText: STATUS_LABEL.unmapped,
+    lines: [
+      hasContinent
+        ? `No ${meta.name} country pack yet. You can still play with ${CONTINENT_NAMES[meta.continent]} continent defaults.`
+        : `No ${meta.name} pack or continent pack yet. Claim it in the Forge on GitHub.`,
+      'Every country pack is CC0-1.0 and needs no engine code — drop a folder in packs/earth/ and open a PR.',
+    ],
+    primary: hasContinent ? { label: `Play with ${CONTINENT_NAMES[meta.continent]} Defaults`, href: continentPlayUrl(meta.continent) } : null,
+    secondary: { label: `Claim on GitHub — open /forge/?country=${iso2}`, href: forgeHref },
+  });
+  state.lastAction = { type: 'unmapped', iso2, forgeHref, continentPlayHref: hasContinent ? continentPlayUrl(meta.continent) : null };
+  return state.lastAction;
+}
+
+function selectContinent(continent) {
+  if (!CONTINENT_ORDER.includes(continent)) return null;
+  const c = state.continents[continent] ?? { status: 'unmapped', objects: 0 };
+  state.selectedContinent = continent;
+  state.selected = { type: 'continent', continent };
+  state.lastAction = { type: 'continent', continent, href: continentPlayUrl(continent) };
+  updatePressed();
+  const seeded = Object.values(state.countries).filter((x) => x.continent === continent && x.status === 'continent-seeded').length;
+  const playable = Object.values(state.countries).filter((x) => x.continent === continent && x.status === 'playable').length;
+  showInfo({
+    title: CONTINENT_NAMES[continent],
+    statusClass: c.status,
+    statusText: c.status === 'unmapped' ? STATUS_LABEL.unmapped : 'Continent-Seeded',
+    lines: c.status === 'unmapped'
+      ? ['No continent pack yet. Claim it on GitHub.']
+      : [`${c.objects} native objects · ${playable} playable country pack(s) · ${seeded} seeded countries.`, `WorldConfig: ${JSON.stringify(c.worldConfig ?? {})}`],
+    primary: c.status === 'unmapped' ? null : { label: `Play ${CONTINENT_NAMES[continent]} with continent defaults`, href: continentPlayUrl(continent) },
+  });
+  return state.lastAction;
+}
+
+function applyTransform() {
+  viewport.setAttribute('transform', `translate(${state.tx} ${state.ty}) scale(${state.zoom})`);
+}
+function screenToViewBox(ev) {
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  return {
+    x: ((ev.clientX - r.left) / r.width) * vb.width,
+    y: ((ev.clientY - r.top) / r.height) * vb.height,
+  };
+}
+function zoomAt(factor, cx = 1800, cy = 900) {
+  const k0 = state.zoom;
+  const k1 = Math.max(1, Math.min(12, k0 * factor));
+  const ratio = k1 / k0;
+  state.tx = cx - (cx - state.tx) * ratio;
+  state.ty = cy - (cy - state.ty) * ratio;
+  state.zoom = k1;
+  applyTransform();
+}
+
+// Pointer pan / pinch-zoom / tap-to-select (mouse + touch).
+const pointers = new Map();
+let dragMoved = 0;
+let pinchDist = 0;
+let downTarget = null;
+svg.addEventListener('pointerdown', (ev) => {
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  svg.setPointerCapture?.(ev.pointerId);
+  dragMoved = 0;
+  downTarget = ev.target;
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  svg.classList.add('dragging');
+});
+svg.addEventListener('pointermove', (ev) => {
+  const prev = pointers.get(ev.pointerId);
+  if (!prev) return;
+  const cur = { x: ev.clientX, y: ev.clientY };
+  if (pointers.size === 2) {
+    pointers.set(ev.pointerId, cur);
+    const [a, b] = [...pointers.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchDist > 0) zoomAt(dist / pinchDist);
+    pinchDist = dist;
+    dragMoved += 10;
+    return;
+  }
+  const r = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  const dx = ((cur.x - prev.x) / r.width) * vb.width;
+  const dy = ((cur.y - prev.y) / r.height) * vb.height;
+  pointers.set(ev.pointerId, cur);
+  dragMoved += Math.hypot(cur.x - prev.x, cur.y - prev.y);
+  state.tx += dx;
+  state.ty += dy;
+  applyTransform();
+});
+function endPointer(ev) {
+  pointers.delete(ev.pointerId);
+  if (pointers.size === 0) svg.classList.remove('dragging');
+  if (ev.type === 'pointerup' && dragMoved < 7 && downTarget) {
+    const target = downTarget.closest?.('path.country') ?? (downTarget.dataset?.iso2 ? downTarget : null);
+    downTarget = null;
+    if (target?.dataset?.iso2) select(target.dataset.iso2);
+  } else {
+    downTarget = null;
+  }
+}
+svg.addEventListener('pointerup', endPointer);
+svg.addEventListener('pointercancel', endPointer);
+svg.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  const p = screenToViewBox(ev);
+  zoomAt(ev.deltaY < 0 ? 1.18 : 1 / 1.18, p.x, p.y);
+}, { passive: false });
+document.getElementById('zoom-in').addEventListener('click', () => zoomAt(1.35));
+document.getElementById('zoom-out').addEventListener('click', () => zoomAt(1 / 1.35));
+document.getElementById('zoom-reset').addEventListener('click', () => { state.zoom = 1; state.tx = 0; state.ty = 0; applyTransform(); });
+
+window.__earthAtlas = {
+  state,
+  ready,
+  registry: () => ({ countries: state.countries, continents: state.continents }),
+  select: (iso2) => select(iso2, { navigate: false }),
+  selectContinent,
+  playCountryUrl,
+  list: () => Object.values(state.countries).map((c) => ({ iso2: c.iso2, name: c.name, status: c.status, continent: c.continent })),
+};
