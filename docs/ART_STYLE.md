@@ -52,3 +52,11 @@ Each entry in `parts/manifest.json` records `id`, `file`, `category`, `license: 
 ## Physics mapping
 - Compound colliders on one rigid body are the default for multi-part objects. Joints are reserved for articulated or moving parts.
 - Collider shape comes from the part's convex pieces in `dist/packs/core.colliders.json`.
+
+### Fixed-tick visual motion (v0.5 draft)
+Non-articulated bodies export a velocity-driven lean (up to 0.12 radians) and a short, damped
+compression of the **spacing between parts** on landing. This rotates the intact tiles and
+moves their sockets; it does not stretch the ink, change the palette, move a collider, or feed
+back into physics. Articulated rigs keep their existing poses. Pausing or capturing an extra
+frame does not advance the effect. The browser growth gate emits a six-frame strip of the
+real game canvas at 12-tick intervals; this is not a hardware frame-rate benchmark.

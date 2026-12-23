@@ -345,6 +345,10 @@ function ensureHandle() {
 function resetWorld() {
   if (state.handle) { try { state.handle.free?.(); } catch { /* ignore */ } state.handle = null; }
   state.frameCount = 0;
+  lastTs = 0;
+  stepAcc = 0;
+  delete els.status.dataset.bodies;
+  delete els.status.dataset.frame;
   const h = ensureHandle();
   if (h) {
     const pack = buildPack();
@@ -361,20 +365,24 @@ async function runTest(kind) {
     if (!h) return;
     try { h.spawn_object_at(currentId(), 4.0, 0.9); } catch (e) { els.status.textContent = 'Spawn failed: ' + e; return; }
     els.status.textContent = `Test Drop: spawned ${currentId()} at 4.0 m (real WASM step).`;
-    state.running = true;
-    animate();
+    startAnimation();
   } else {
     h = ensureHandle();
     if (!h) { els.status.textContent = 'Click Test Drop first to create a world.'; return; }
     if (kind === 'fire') { h.request_spawn_at('fire', 5.3, 3.8); els.status.textContent = 'Fire dropped at 5.3 m.'; }
     if (kind === 'water') { h.request_spawn_at('water', 2.4, 3.6); els.status.textContent = 'Water dropped at 2.4 m.'; }
-    state.running = true;
-    animate();
+    startAnimation();
   }
 }
 
 let lastTs = 0;
 let stepAcc = 0;
+function startAnimation() {
+  // Drop, Fire and Water may be clicked repeatedly. They share one RAF chain.
+  if (state.running) return;
+  state.running = true;
+  requestAnimationFrame(animate);
+}
 function animate(ts) {
   if (!state.running) return;
   if (!lastTs) lastTs = ts || 0;
@@ -389,7 +397,8 @@ function animate(ts) {
       state.frameCount += steps;
       const f = h.frame();
       drawFrame(f);
-      if (state.frameCount % 15 === 0) {
+      const lastPublished = Number(els.status.dataset.frame || 0);
+      if (!lastPublished || state.frameCount - lastPublished >= 15) {
         try {
           const st = JSON.parse(h.stats_json());
           els.status.dataset.bodies = String(st.bodies);

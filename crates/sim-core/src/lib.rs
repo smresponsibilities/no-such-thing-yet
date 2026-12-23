@@ -781,6 +781,38 @@ pub struct RigState {
     pub phase: f32,
 }
 
+/// Presentation channels only. Never feed these into Rapier, RNG, events or snapshots.
+#[derive(Clone, Copy, Debug, Default)]
+struct RenderPose {
+    lean: f32,
+    impact: f32,
+    impact_speed: f32,
+}
+
+impl RenderPose {
+    fn contact(&mut self, downward_speed: f32) {
+        if downward_speed.is_finite() && downward_speed > 1.0 {
+            self.impact_speed = self.impact_speed.max((downward_speed * 0.018).min(0.10));
+        }
+    }
+
+    // Called exactly once per simulation tick, never from export_frame/render callbacks.
+    fn advance(&mut self, vx: f32) {
+        let target = if vx.is_finite() {
+            (vx * 0.018).clamp(-0.12, 0.12)
+        } else {
+            0.0
+        };
+        self.lean += (target - self.lean) * 0.16;
+        self.impact_speed = (self.impact_speed - self.impact * 0.12) * 0.67;
+        self.impact = (self.impact + self.impact_speed).clamp(-0.08, 0.18);
+        if self.impact.abs() + self.impact_speed.abs() < 0.0001 {
+            self.impact = 0.0;
+            self.impact_speed = 0.0;
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Entity {
     pub id: u32,
@@ -812,6 +844,7 @@ pub struct Entity {
     pub vel: [f32; 2],
     pub angvel: f32,
     pub spawn_tick: u64,
+    render_pose: RenderPose,
 }
 
 #[derive(Clone, Debug)]
@@ -1361,6 +1394,7 @@ impl World {
             vel: [0.0, 0.0],
             angvel: 0.0,
             spawn_tick: self.tick,
+            render_pose: RenderPose::default(),
         });
         // Entities stay sorted by id (spawn order).
         self.events.push(SimEvent::Spawn {
@@ -2489,6 +2523,20 @@ impl World {
         for (ca, cb) in self.collector.take_sorted() {
             let ea = self.entities.iter().position(|e| e.collider == ca);
             let eb = self.entities.iter().position(|e| e.collider == cb);
+            // Fixed obstacles have no dynamic parent. Use incident downward speed only on
+            // contacts below the body, so a sideways wall scrape cannot trigger a landing.
+            for (idx, obstacle) in [(ea, cb), (eb, ca)] {
+                if let (Some(i), Some(surface)) = (idx, self.colliders.get(obstacle)) {
+                    let fixed = surface
+                        .parent()
+                        .and_then(|h| self.bodies.get(h))
+                        .is_none_or(|b| b.is_fixed());
+                    let e = &mut self.entities[i];
+                    if fixed && e.rig.is_none() && surface.compute_aabb().mins.y >= e.pos[1] {
+                        e.render_pose.contact(e.vel[1]);
+                    }
+                }
+            }
             if let (Some(ia), Some(ib)) = (ea, eb) {
                 let (ida, mat_a, va, ma) = {
                     let e = &self.entities[ia];
@@ -2534,6 +2582,11 @@ impl World {
         }
         self.quarantine_check();
         self.sync_from_physics();
+        for e in &mut self.entities {
+            if e.rig.is_none() {
+                e.render_pose.advance(e.vel[0]);
+            }
+        }
     }
 
     pub fn drain_events(&mut self) -> Vec<SimEvent> {
@@ -2640,12 +2693,16 @@ impl World {
         let mut out = Vec::with_capacity(self.entities.len() * 12);
         for e in &self.entities {
             let flags = self.state_flags(e);
-            let is_big = e.traits.size >= 1.8;
+            // Rotate the whole assembly, not each part about its own pivot. A brief
+            // impact compresses socket spacing only; never stretch an inked tile.
+            let visual_rot = e.rot + e.render_pose.lean;
+            let (sin_r, cos_r) = visual_rot.sin_cos();
             for (pi, part) in e.parts.iter().enumerate() {
                 let s = part.scale * e.radius * 2.0;
-                let (sin_r, cos_r) = e.rot.sin_cos();
-                let px = e.pos[0] + part.pos[0] * 0.01 * cos_r - part.pos[1] * 0.01 * sin_r;
-                let py = e.pos[1] + part.pos[0] * 0.01 * sin_r + part.pos[1] * 0.01 * cos_r;
+                let dx = part.pos[0] * 0.01 * (1.0 + e.render_pose.impact * 0.5);
+                let dy = part.pos[1] * 0.01 * (1.0 - e.render_pose.impact);
+                let px = e.pos[0] + dx * cos_r - dy * sin_r;
+                let py = e.pos[1] + dx * sin_r + dy * cos_r;
                 let tint = palette_color(&part.color);
                 let (u0, v0, u1, v1) = match atlas_uv(&part.part) {
                     Some(uv) => (uv[0], uv[1], uv[2], uv[3]),
@@ -2663,8 +2720,8 @@ impl World {
                 out.extend_from_slice(&[
                     px,
                     py,
-                    e.rot + part.rot,
-                    if is_big { s * 1.0 } else { s },
+                    visual_rot + part.rot,
+                    s,
                     s,
                     u0,
                     v0,
@@ -3167,6 +3224,51 @@ mod tests {
         assert_ne!(tint_bits, 0);
         assert_ne!(flags_bits & FLAG_FLAMING, 0);
         assert_ne!(flags_bits & FLAG_GIANT, 0);
+    }
+
+    #[test]
+    fn visual_pose_is_bounded_and_settles_without_frame_side_effects() {
+        let mut pose = RenderPose::default();
+        pose.contact(f32::NAN);
+        pose.advance(f32::INFINITY);
+        assert_eq!((pose.lean, pose.impact), (0.0, 0.0));
+        for i in 0..120 {
+            pose.contact(100.0);
+            let prior = pose.lean;
+            pose.advance(if i < 60 { 90.0 } else { -90.0 });
+            assert!(pose.lean.abs() <= 0.12 && (pose.lean - prior).abs() < 0.04);
+            assert!((-0.08..=0.18).contains(&pose.impact));
+        }
+        for _ in 0..120 {
+            pose.advance(0.0);
+        }
+        assert_eq!(pose.impact, 0.0);
+        assert!(pose.lean.abs() < 0.0001);
+        let mut w = World::new(42, WorldConfig::default());
+        w.request_spawn_at("wood", [3.0, 0.5]);
+        w.step();
+        let id = w.entities[0].id;
+        w.impulse_body(id, 3.0, 0.0);
+        let mut saw_lean = false;
+        let mut saw_impact = false;
+        for _ in 0..180 {
+            w.step();
+            let e = &w.entities[0];
+            saw_lean |= e.render_pose.lean.abs() > 0.005;
+            saw_impact |= e.render_pose.impact > 0.001;
+            let before = w.snapshot().step_hash;
+            let a = w.export_frame();
+            let b = w.export_frame();
+            assert!(a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits()));
+            assert!(a
+                .chunks_exact(12)
+                .all(|p| p[..9].iter().all(|v| v.is_finite()) && p[3] == p[4]));
+            assert_eq!(w.snapshot().step_hash, before);
+        }
+        assert!(
+            saw_lean && saw_impact,
+            "moving rigid assembly must lean and land"
+        );
     }
 
     #[test]

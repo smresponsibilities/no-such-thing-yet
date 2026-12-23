@@ -106,8 +106,32 @@ try {
     assert.equal(snapB.tick, recordedTick, 'replayed tick matches');
     assert.equal(stateB.inputs, 2, 'both inputs replayed');
     assert.equal(await pageB.locator('#replay-banner').isVisible(), false, 'no banner for a compatible replay');
+    // Re-share from the recipient's actual button, not the recording tab's buffer.
+    await pageB.click('#copy-replay');
+    await pageB.waitForFunction(() => typeof window.__nstyLastReplayUrl === 'string');
+    assert.equal(new URL(await pageB.evaluate(() => window.__nstyLastReplayUrl)).hash, recordedHash,
+      'a received replay re-shares the original actions, not an empty timeline');
+    await pageB.fill('#prompt', 'wood');
+    await pageB.click('#spawn');
+    await pageB.evaluate(() => window.__nstyStep(2));
+    const extended = await pageB.evaluate(() => window.__nstyReplay.build());
+    assert.equal(extended.totalTicks, 62);
+    assert.deepEqual(extended.inputs, [...decodedA.replay.inputs, { actionType: 'spawn', payload: 'wood', deltaTick: 40 }]);
     assert.deepEqual(errorsB, []);
     results.push('replay B: fresh context reproduced stepHash ' + snapB.stepHash + ' at tick ' + snapB.tick);
+    // An invalid-size recording must not masquerade as a valid clipboard receipt.
+    await pageB.fill('#prompt', 'x'.repeat(201));
+    await pageB.click('#spawn');
+    await pageB.click('#copy-replay');
+    assert.match(await pageB.locator('#replay-info').innerText(), /exceeds the replay link limit/);
+    assert.equal(await pageB.evaluate(() => window.__nstyLastReplayUrl), undefined);
+    await pageB.click('#clear');
+    await pageB.click('#copy-replay');
+    await pageB.waitForFunction(() => !!window.__nstyLastReplayUrl);
+    const cleared = decodeReplayCode(new URL(await pageB.evaluate(() => window.__nstyLastReplayUrl)).hash);
+    assert.deepEqual(cleared.replay.inputs, []);
+    assert.equal(cleared.replay.totalTicks, 0);
+    results.push('recipient re-share: same bytes; a subsequent spawn is recorded; oversize refused; Clear starts clean');
     await ctxB.close();
 
     // Mismatch: re-encode the same session as replayVersion 0 -> exact compatibility banner, playback still runs.
@@ -298,6 +322,60 @@ try {
     assert.deepEqual(errors, []);
     await page.screenshot({ path: 'artifacts/v05-earth-coverage.png' });
     results.push('coverage: Countries Mapped: 5 / 195, Total Objects: 202, 7 continents, contributor credits, Forge CTA, zero external requests');
+    await ctx.close();
+  }
+
+  // Record actual game canvases from a fixed-tick fall. Read back each render through
+  // a separate destination canvas (never replace or redraw the production frame).
+  {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(base + '/index.html?engine=wasm&pause=1');
+    await waitWasmReady(page);
+    await page.waitForFunction(() => window.__nstyDebugStats().atlas.loaded);
+    await page.fill('#prompt', 'giant anvil');
+    await page.click('#spawn');
+    const strip = await page.evaluate(async () => {
+      const c = document.getElementById('game'), sheet = document.createElement('canvas');
+      const w = 240, h = 135; sheet.width = w * 6; sheet.height = h * 2;
+      const g = sheet.getContext('2d'), thumbnails = [], hashes = [], full = document.createElement('canvas');
+      full.width = c.width; full.height = c.height;
+      const readback = full.getContext('2d', { willReadFrequently: true });
+      for (let t = 1; t <= 72; t++) {
+        window.__nstyBridge.drainEvents();
+        window.__nstyStep(1);
+        const snap = await window.__nstySnapshot();
+        if (t % 12) continue;
+        if (snap.tick !== t || snap.quarantineCount || window.__nstyDebugStats().glError) throw new Error('Invalid motion sample');
+        hashes.push(snap.stepHash);
+        const x = (t / 12 - 1) * w;
+        g.drawImage(c, x, 0, w, h);
+        const bytes = g.getImageData(x, 0, w, h).data;
+        // Constant-zoom detail row. Find actual ink against the flat empty arena,
+        // rather than guessing the object position from the time or a test seed.
+        readback.drawImage(c, 0, 0);
+        const raw = readback.getImageData(0, 0, c.width, c.height).data;
+        let left = c.width, right = -1, top = c.height, bottom = -1;
+        for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < c.width; xx++) {
+          const i = (yy * c.width + xx) * 4;
+          if (Math.abs(raw[i] - raw[0]) + Math.abs(raw[i+1] - raw[1]) + Math.abs(raw[i+2] - raw[2]) < 40) continue;
+          left = Math.min(left,xx); right = Math.max(right,xx); top = Math.min(top,yy); bottom = Math.max(bottom,yy);
+        }
+        if (right <= left || bottom <= top) throw new Error('No visible object in motion strip');
+        const cropW = 216, cropH = 122;
+        const sx = Math.max(0, Math.min(c.width-cropW, Math.floor((left+right-cropW)/2)));
+        const sy = Math.max(0, Math.min(c.height-cropH, Math.floor((top+bottom-cropH)/2)));
+        g.imageSmoothingEnabled = false;
+        g.drawImage(c, sx, sy, cropW, cropH, x, h, w, h);
+        thumbnails.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).join('.'));
+      }
+      return { png: sheet.toDataURL('image/png').split(',')[1], hashes, thumbnails };
+    });
+    assert.equal(strip.hashes.length, 6);
+    assert.ok(strip.hashes.every(v => /^[a-f0-9]{16}$/.test(v)));
+    assert.ok(new Set(strip.thumbnails).size >= 3, 'rendered filmstrip must move, not six copies of a blank/identical canvas');
+    fs.writeFileSync('artifacts/v05-motion-strip.png', Buffer.from(strip.png, 'base64'));
+    results.push('motion: six real canvas frames, 12 ticks apart; ' + new Set(strip.thumbnails).size + ' distinct thumbnails; no quarantine');
     await ctx.close();
   }
 

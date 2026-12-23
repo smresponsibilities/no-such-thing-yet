@@ -12,6 +12,7 @@ import {
   encodeReplay,
   parseReplayHash,
   REPLAY_VERSION,
+  REPLAY_LIMITS,
   CURRENT_RAPIER_VERSION,
   MISMATCH_BANNER,
   INVALID_BANNER,
@@ -277,13 +278,23 @@ if (!useWasmPipeline) {
   const replayLog: { tick: number; actionType: 'spawn' | 'clear'; payload: string }[] = [];
   let replayTick = 0;
   const replayState = { active: replayBoot !== null, status: replayBoot ? 'pending' : 'idle', stepHash: null as string | null, tick: 0, inputs: 0, error: '' };
+  // A share link must describe the *whole* run. Never silently publish a truncated timeline.
+  let replayTooLarge = false;
   const recordInput = (actionType: 'spawn' | 'clear', payload: string) => {
     if (replayState.active) return; // during playback the scripted inputs are already fixed
+    if (replayTooLarge) return;
+    if (replayLog.length >= REPLAY_LIMITS.MAX_INPUTS || payload.length > 200 ||
+        new TextEncoder().encode(payload).length > REPLAY_LIMITS.MAX_STRING_BYTES) {
+      replayTooLarge = true;
+      return;
+    }
     replayLog.push({ tick: replayTick, actionType, payload });
   };
   function spawn(): void {
+    if (replayState.active) return;
     const v = input.value.trim();
     if (!v) return;
+    if (replayState.status === 'done' && params.get('pause') !== '1') paused = false;
     const parsed = lexicon.parse(v, lexiconCtx);
     const prompt = parsed.canonicalPrompt || v;
     recordInput('spawn', prompt);
@@ -294,6 +305,9 @@ if (!useWasmPipeline) {
   document.getElementById('spawn')!.addEventListener('click', spawn);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') spawn(); });
   document.getElementById('clear')!.addEventListener('click', () => {
+    if (replayState.active) return;
+    if (params.get('pause') !== '1') paused = false;
+    replayTooLarge = false;
     // A clear restarts from the same seed, so the shareable timeline restarts too.
     replayLog.length = 0;
     replayTick = 0;
@@ -340,7 +354,13 @@ if (!useWasmPipeline) {
     };
   };
   document.getElementById('copy-replay')?.addEventListener('click', async () => {
-    const hash = encodeReplay(buildReplay());
+    if (replayState.active) return;
+    const hash = replayTooLarge ? '' : encodeReplay(buildReplay());
+    if (!hash || !parseReplayHash(hash).ok) {
+      if (replayInfo) replayInfo.textContent = 'This session exceeds the replay link limit. Clear to start a new recording.';
+      delete (window as any).__nstyLastReplayUrl;
+      return;
+    }
     const url = location.origin + location.pathname + location.search + hash;
     try {
       await navigator.clipboard.writeText(url);
@@ -358,40 +378,32 @@ if (!useWasmPipeline) {
   async function runReplay(replay: Replay): Promise<void> {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 4000 && !bridge.isReady; i++) await sleep(10);
-    if (!bridge.isReady) { replayState.status = 'error'; replayState.error = 'engine not ready'; return; }
     try {
-      let cursor = 0; // steps posted since the last clear
-      let epochLastTick = 0; // absolute tick of the last input in the current epoch
+      if (!bridge.isReady) throw new Error('engine not ready');
+      // Wire deltas and totalTicks share one absolute clock. A clear resets the
+      // physical world, not that clock. Preserve actions for re-share and continuation.
+      let elapsed = 0;
       for (const inp of replay.inputs) {
-        if (inp.actionType === 'clear') {
-          const target = epochLastTick + inp.deltaTick;
-          if (target > cursor) { bridge.step(target - cursor); cursor = target; replayTick = cursor; }
-          bridge.clear(seed);
-          cursor = 0;
-          epochLastTick = 0;
-          replayTick = 0;
-          replayState.inputs++;
-          continue;
-        }
-        const target = epochLastTick + inp.deltaTick;
-        if (target > cursor) { bridge.step(target - cursor); cursor = target; replayTick = cursor; }
-        bridge.spawn(inp.payload);
-        epochLastTick = target;
+        if (inp.deltaTick) bridge.step(inp.deltaTick);
+        elapsed += inp.deltaTick;
+        if (inp.actionType === 'clear') bridge.clear(seed);
+        else bridge.spawn(inp.payload);
+        replayLog.push({ tick: elapsed, actionType: inp.actionType, payload: inp.payload });
         replayState.inputs++;
       }
-      if (replay.totalTicks > cursor) {
-        bridge.step(replay.totalTicks - cursor);
-        cursor = replay.totalTicks;
-        replayTick = cursor;
-      }
+      if (replay.totalTicks > elapsed) bridge.step(replay.totalTicks - elapsed);
+      replayTick = replay.totalTicks;
       const snap = await bridge.snapshot();
       replayState.stepHash = typeof snap?.stepHash === 'string' ? snap.stepHash : null;
-      replayState.tick = typeof snap?.tick === 'number' ? snap.tick : cursor;
+      replayState.tick = typeof snap?.tick === 'number' ? snap.tick : replayTick;
       replayState.status = 'done';
       if (replayInfo) replayInfo.textContent = `Replayed ${replay.inputs.length} input(s) · ${replay.totalTicks} ticks`;
     } catch (e) {
       replayState.status = 'error';
       replayState.error = e instanceof Error ? e.message : String(e);
+      replayTooLarge = true; // a partial playback isn't a shareable recording
+    } finally {
+      replayState.active = false;
     }
   }
   (window as any).__nstyReplay = {
