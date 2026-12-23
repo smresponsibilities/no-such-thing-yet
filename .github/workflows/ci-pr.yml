@@ -109,6 +109,16 @@ jobs:
           npm run build:packs
       - name: Build Rust WASM bundle
         run: npm run build:wasm
+      - name: Install binaryen (wasm-opt, best effort)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq binaryen || true
+      - name: wasm-opt -Oz (if available)
+        run: |
+          if command -v wasm-opt >/dev/null 2>&1; then
+            wasm-opt -Oz dist/wasm/nsty_sim_bg.wasm -o dist/wasm/nsty_sim_bg.wasm
+            echo "wasm-opt -Oz applied: $(wc -c < dist/wasm/nsty_sim_bg.wasm) bytes"
+          else
+            echo "wasm-opt not available; keeping wasm-pack output"
+          fi
       - name: Bundle budget (< 450 KB gzipped boot payload)
         run: npm run check:bundle-budget
       - name: Cache Playwright browsers
@@ -121,6 +131,14 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       - name: v0.1 browser E2E (SwiftShader WebGL2, Canvas2D fallback, WebKit mobile, chaos bench)
         run: npm run test:browser:v01
+      - name: Upload v0.1 visual screenshot (8 named objects)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v01-visual-screenshot
+          path: artifacts/v01-visual.png
+          retention-days: 14
+          if-no-files-found: warn
       - name: v0.0.2 browser regression (WebKit mobile + itch iframe)
         run: npm run test:browser
       - name: Upload failure artifacts

@@ -80,6 +80,15 @@ try {
       if (process.env.CI) assert.equal(initial.adapter, 'wasm', 'CI build must run the compiled Rust/WASM adapter');
       assert.equal(initial.renderer, 'webgl2', 'Chromium SwiftShader selects the WebGL2 instanced renderer');
       const prompts = ['wood', 'stone', 'rubber ball', 'anvil', 'crate', 'cat', 'giant flaming wood', 'balloon'];
+      // Real atlas upload: the renderer must replace the 1x1 placeholder with the compiled core atlas.
+      await page.waitForFunction(() => {
+        const a = window.__nstyDebugStats().atlas;
+        return a && a.loaded && a.width >= 512;
+      }, null, { timeout: 15000 });
+      const atlasInfo = await page.evaluate(() => window.__nstyDebugStats().atlas);
+      assert.ok(atlasInfo.width >= 512 && atlasInfo.height >= 512, `core.atlas uploaded (${atlasInfo.width}x${atlasInfo.height})`);
+      assert.ok(atlasInfo.uploads >= 2, 'placeholder then real atlas upload (texImage2D x2)');
+      assert.ok(atlasInfo.parts >= 120, `core.atlas.json UV manifest loaded (${atlasInfo.parts} parts)`);
       await page.evaluate((list) => {
         for (let i = 0; i < 500; i++) window.__nstyBridge.spawn(list[i % list.length]);
         window.__nstyStep(120);
@@ -104,7 +113,41 @@ try {
       assert.ok(stats.latestMeta && stats.latestMeta.partCount > 0, 'frame metadata received');
       assert.deepEqual(errors, [], 'zero uncaught/console errors on ?engine=wasm');
       results.push(`chromium-swiftshader(wasm engine): renderer=${stats.renderer} bodies=${stats.activeBodies} parts=${stats.parts} drawCalls=${stats.drawCalls} glError=${stats.glError}`);
-      console.log(`ok e2e wasm: renderer=${stats.renderer} bodies=${stats.activeBodies} parts=${stats.parts} drawCalls=${stats.drawCalls} glError=${stats.glError}`);
+      console.log(`ok e2e wasm: renderer=${stats.renderer} bodies=${stats.activeBodies} parts=${stats.parts} drawCalls=${stats.drawCalls} glError=${stats.glError} atlas=${atlasInfo.width}x${atlasInfo.height} parts=${atlasInfo.parts}`);
+
+      // --- 1b. Visual art check: 8 named objects + state shader flags + screenshot artifact ---
+      const pageVisual = await browser.newPage({ viewport: { width: 1000, height: 640 } });
+      const errorsV = [];
+      watch(pageVisual, errorsV);
+      await pageVisual.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+      await waitForWasmReady(pageVisual);
+      await pageVisual.waitForFunction(() => { const a = window.__nstyDebugStats().atlas; return a && a.loaded && a.width >= 512; }, null, { timeout: 15000 });
+      const visualPrompts = ['giant flaming anvil', 'cat', 'duck', 'balloon', 'tree', 'fan', 'ice', 'chai'];
+      await pageVisual.evaluate((list) => {
+        for (const p of list) window.__nstyBridge.spawn(p);
+        window.__nstyStep(45);
+      }, visualPrompts);
+      await pageVisual.waitForFunction(() => {
+        const s = window.__nstyDebugStats();
+        return s.parts >= 16 && s.flags.flaming > 0 && s.flags.giant > 0 && s.framesRendered > 0;
+      }, null, { timeout: 20000 });
+      await pageVisual.waitForTimeout(250);
+      const vstats = await pageVisual.evaluate(() => window.__nstyDebugStats());
+      assert.ok(vstats.flags.flaming > 0, 'flaming shader flag present in frame');
+      assert.ok(vstats.flags.metallic > 0, 'metallic shader flag present in frame (anvil)');
+      assert.equal(vstats.atlas.loaded, true, 'atlas loaded for visual scene');
+      assert.equal(vstats.glError, 0, 'no GL error for visual scene');
+      // Re-apply the 8 prompts with a stable step count so objects rest on the ground,
+      // then screenshot the canvas for direct art inspection in CI artifacts.
+      fs.mkdirSync('artifacts', { recursive: true });
+      const shotPath = path.join('artifacts', 'v01-visual.png');
+      await pageVisual.locator('#game').screenshot({ path: shotPath });
+      assert.ok(fs.existsSync(shotPath) && fs.statSync(shotPath).size > 5000, `visual screenshot saved (${shotPath})`);
+      assert.equal(await canvasIsNonBlank(pageVisual), true, 'visual scene canvas is non-blank');
+      assert.deepEqual(errorsV, [], 'zero errors on visual scene');
+      console.log(`ok e2e visual: 8 objects, flags flaming=${vstats.flags.flaming} metallic=${vstats.flags.metallic} giant=${vstats.flags.giant}, screenshot ${shotPath} (${fs.statSync(shotPath).size} bytes)`);
+      results.push(`chromium(visual): 8 objects screenshot artifacts/v01-visual.png`);
+      await pageVisual.close();
 
       // --- 2a. Canvas2D fallback when getContext('webgl2') returns null ---
       const page2 = await browser.newPage({ viewport: { width: 900, height: 650 } });
@@ -165,6 +208,11 @@ try {
         assert.ok(Number.isFinite(bench.renderMs[k]), `renderMs.${k} finite`);
       }
       assert.ok(bench.drawCalls <= 2, `chaos drawCalls <= 2 (got ${bench.drawCalls})`);
+      // On-screen benchmark HUD is rendered and shows the live numbers for real-device testing.
+      const hudText = await page4.locator('#bench-hud').innerText();
+      for (const key of ['adapter', 'renderer', 'bodies', 'parts', 'drawCalls', 'step ms', 'render ms', 'NaN']) {
+        assert.ok(hudText.toLowerCase().includes(key.toLowerCase()), `bench HUD shows ${key}`);
+      }
       assert.deepEqual(errors4, [], 'zero uncaught errors in chaos bench');
       console.log(`ok e2e chaos: bodies=${bench.bodies} parts=${bench.parts} drawCalls=${bench.drawCalls} stepMs p50=${bench.stepMs.p50} p95=${bench.stepMs.p95} p99=${bench.stepMs.p99} renderMs p50=${bench.renderMs.p50}`);
       results.push(`chromium(bench=chaos): bodies=${bench.bodies} parts=${bench.parts} drawCalls=${bench.drawCalls} quarantined=0`);

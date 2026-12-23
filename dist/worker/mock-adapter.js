@@ -36,10 +36,13 @@ export class MockAdapter {
     seed;
     cfg;
     rngState;
-    constructor(seed = 42, config) {
+    /** Real atlas UV rects (from dist/packs/core.atlas.json) so the mock renders actual kit tiles. */
+    tiles;
+    constructor(seed = 42, config, tiles = []) {
         this.seed = seed >>> 0;
         this.rngState = (seed ^ 0x9e3779b9) >>> 0;
         this.cfg = { gravity: 900, temperatureC: 20, wind: 0, airDensity: 1, oxygen: 1, ...config };
+        this.tiles = tiles;
     }
     draw() {
         this.rngDraws++;
@@ -98,6 +101,13 @@ export class MockAdapter {
         }
         if (adjs.includes('heavy'))
             mass *= 4;
+        // Mirror sim-core state flags so the mock render path matches WASM traits.
+        if (['anvil', 'iron ball', 'magnet', 'fan', 'kettle', 'bicycle', 'plane', 'robot', 'bucket'].includes(key))
+            flags |= STATE_FLAGS.METALLIC;
+        if (key === 'ice')
+            flags |= STATE_FLAGS.FROZEN;
+        if (['water', 'rain', 'chai'].includes(key))
+            flags |= STATE_FLAGS.WET;
         mass = Math.max(0.05, Math.min(100, mass));
         radius = Math.max(0.05, Math.min(0.9, radius));
         while (this.bodies.length >= MAX_BODIES)
@@ -217,9 +227,24 @@ export class MockAdapter {
         const out = [];
         const u32 = new Uint32Array(1);
         for (const b of this.bodies) {
+            const baseTile = this.tiles.length ? hash(`${b.wordId}|${b.id}`) % this.tiles.length : 0;
             for (let pi = 0; pi < WORDS_PER_OBJECT; pi++) {
                 const s = b.radius * 2 * (0.9 - pi * 0.12);
-                out.push(b.x, b.y, b.rot, s, s, (pi % 8) / 8, 0, (pi % 8) / 8 + 0.125, 0.125);
+                let u0, v0, u1, v1;
+                if (this.tiles.length) {
+                    const t = this.tiles[(baseTile + pi * 17) % this.tiles.length];
+                    u0 = t.u0;
+                    v0 = t.v0;
+                    u1 = t.u1;
+                    v1 = t.v1;
+                }
+                else {
+                    u0 = (pi % 8) / 8;
+                    v0 = 0;
+                    u1 = u0 + 0.125;
+                    v1 = 0.125;
+                }
+                out.push(b.x, b.y, b.rot, s, s, u0, v0, u1, v1);
                 u32[0] = b.tint;
                 out.push(u32[0]);
                 // push raw f32 bits via index later; push placeholder then fix

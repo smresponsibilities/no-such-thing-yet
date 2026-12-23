@@ -22,7 +22,19 @@ export async function loadDefaultAdapter(seed, config) {
         return new WasmAdapter(mod, handle);
     }
     catch {
-        return new MockAdapter(seed, config);
+        // Mock fallback: give it the real atlas UV table so local renders show actual kit tiles.
+        let tiles = [];
+        try {
+            const res = await fetch(new URL('../packs/core.atlas.json', import.meta.url).href).catch(() => null);
+            if (res && res.ok) {
+                const doc = await res.json();
+                tiles = Object.values(doc.parts ?? {})
+                    .sort((a, b) => a.index - b.index)
+                    .map((p) => ({ u0: p.u0, v0: p.v0, u1: p.u1, v1: p.v1 }));
+            }
+        }
+        catch { /* tiles optional */ }
+        return new MockAdapter(seed, config, tiles);
     }
 }
 /** Adapter around the wasm-bindgen SimHandle. */

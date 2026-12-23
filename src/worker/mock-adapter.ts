@@ -4,6 +4,13 @@
 // worker/renderer/audio pipeline stays testable without WASM.
 import { RawSimEvent, WorldConfigMsg, STATE_FLAGS } from './protocol.js';
 
+export interface MockUvRect {
+  u0: number;
+  v0: number;
+  u1: number;
+  v1: number;
+}
+
 export interface EngineAdapter {
   readonly name: 'wasm' | 'mock';
   requestSpawn(prompt: string): void;
@@ -73,10 +80,14 @@ export class MockAdapter implements EngineAdapter {
   private cfg: WorldConfigMsg;
   private rngState: number;
 
-  constructor(seed = 42, config?: Partial<WorldConfigMsg>) {
+  /** Real atlas UV rects (from dist/packs/core.atlas.json) so the mock renders actual kit tiles. */
+  private tiles: MockUvRect[];
+
+  constructor(seed = 42, config?: Partial<WorldConfigMsg>, tiles: MockUvRect[] = []) {
     this.seed = seed >>> 0;
     this.rngState = (seed ^ 0x9e3779b9) >>> 0;
     this.cfg = { gravity: 900, temperatureC: 20, wind: 0, airDensity: 1, oxygen: 1, ...config };
+    this.tiles = tiles;
   }
 
   private draw(): number {
@@ -125,6 +136,10 @@ export class MockAdapter implements EngineAdapter {
     if (adjs.includes('giant')) { radius *= 2; mass *= 3; flags |= STATE_FLAGS.GIANT; }
     if (adjs.includes('tiny')) { radius *= 0.5; mass *= 0.4; }
     if (adjs.includes('heavy')) mass *= 4;
+    // Mirror sim-core state flags so the mock render path matches WASM traits.
+    if (['anvil', 'iron ball', 'magnet', 'fan', 'kettle', 'bicycle', 'plane', 'robot', 'bucket'].includes(key)) flags |= STATE_FLAGS.METALLIC;
+    if (key === 'ice') flags |= STATE_FLAGS.FROZEN;
+    if (['water', 'rain', 'chai'].includes(key)) flags |= STATE_FLAGS.WET;
     mass = Math.max(0.05, Math.min(100, mass));
     radius = Math.max(0.05, Math.min(0.9, radius));
     while (this.bodies.length >= MAX_BODIES) this.evict();
@@ -222,9 +237,17 @@ export class MockAdapter implements EngineAdapter {
     const out: number[] = [];
     const u32 = new Uint32Array(1);
     for (const b of this.bodies) {
+      const baseTile = this.tiles.length ? hash(`${b.wordId}|${b.id}`) % this.tiles.length : 0;
       for (let pi = 0; pi < WORDS_PER_OBJECT; pi++) {
         const s = b.radius * 2 * (0.9 - pi * 0.12);
-        out.push(b.x, b.y, b.rot, s, s, (pi % 8) / 8, 0, (pi % 8) / 8 + 0.125, 0.125);
+        let u0: number, v0: number, u1: number, v1: number;
+        if (this.tiles.length) {
+          const t = this.tiles[(baseTile + pi * 17) % this.tiles.length];
+          u0 = t.u0; v0 = t.v0; u1 = t.u1; v1 = t.v1;
+        } else {
+          u0 = (pi % 8) / 8; v0 = 0; u1 = u0 + 0.125; v1 = 0.125;
+        }
+        out.push(b.x, b.y, b.rot, s, s, u0, v0, u1, v1);
         u32[0] = b.tint;
         out.push(u32[0]);
         // push raw f32 bits via index later; push placeholder then fix

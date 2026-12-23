@@ -35,7 +35,18 @@ export async function loadDefaultAdapter(seed: number, config?: Partial<WorldCon
     const handle = new SimHandle(seed >>> 0, config ? JSON.stringify(config) : '');
     return new WasmAdapter(mod, handle);
   } catch {
-    return new MockAdapter(seed, config);
+    // Mock fallback: give it the real atlas UV table so local renders show actual kit tiles.
+    let tiles: { u0: number; v0: number; u1: number; v1: number }[] = [];
+    try {
+      const res = await fetch(new URL('../packs/core.atlas.json', import.meta.url).href).catch(() => null);
+      if (res && res.ok) {
+        const doc: any = await res.json();
+        tiles = Object.values(doc.parts ?? {})
+          .sort((a: any, b: any) => a.index - b.index)
+          .map((p: any) => ({ u0: p.u0, v0: p.v0, u1: p.u1, v1: p.v1 }));
+      }
+    } catch { /* tiles optional */ }
+    return new MockAdapter(seed, config, tiles);
   }
 }
 

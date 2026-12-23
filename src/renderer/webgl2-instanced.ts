@@ -40,7 +40,8 @@ flat in uint v_flags;
 out vec4 outColor;
 void main() {
   vec4 tex = texture(u_atlas, v_uv);
-  vec3 col = tex.rgb * v_tint.rgb;
+  // Atlas tiles are already colored; apply the object color token as a gentle tint so silhouettes stay readable.
+  vec3 col = tex.rgb * mix(vec3(1.0), v_tint.rgb, 0.35);
   float alpha = tex.a * v_tint.a;
   vec2 p = v_uv * u_atlasSize;
   // Signed distance-ish rim from texture alpha edge.
@@ -107,8 +108,8 @@ export class WebGL2Renderer {
   private uAtlasSize: WebGLUniformLocation | null = null;
   private capacityInstances: number;
   private instanceData: Float32Array;
-  private atlasW = 1024;
-  private atlasH = 1024;
+  atlasW = 1024;
+  atlasH = 1024;
   drawCalls = 0;
   instances = 0;
   bufferUploads = 0;

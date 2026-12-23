@@ -73,6 +73,10 @@ else {
     const audio = new FoleySynth();
     let framesRendered = 0;
     let paused = false;
+    let lastRenderMs = 0;
+    const stepSamples = [];
+    const renderSamples = [];
+    const atlasState = { loaded: false, width: 0, height: 0, uploads: 0, parts: 0, error: '' };
     // A canvas can hold only one context kind. Pick WebGL2 first; a canvas that already
     // has a 2D context can never return a WebGL2 context, so never create 2D up front.
     let targetCanvas = canvas;
@@ -102,18 +106,33 @@ else {
             attempt.uploadAtlas(placeholder, 1, 1);
             glRenderer = attempt;
             rendererKind = 'webgl2';
-            // Load the compiled core atlas when present (served next to dist/main.js).
+            // Load the compiled core atlas + UV manifest (served next to dist/main.js).
             const img = new Image();
             img.onload = () => {
                 try {
-                    glRenderer?.uploadAtlas(img, img.naturalWidth || 1024, img.naturalHeight || 1024);
+                    const w = img.naturalWidth || 0, h = img.naturalHeight || 0;
+                    if (!w || !h) {
+                        atlasState.error = 'empty atlas image';
+                        return;
+                    }
+                    glRenderer?.uploadAtlas(img, w, h);
+                    atlasState.loaded = true;
+                    atlasState.width = w;
+                    atlasState.height = h;
+                    atlasState.uploads = glRenderer?.atlasUploads ?? 0;
                 }
-                catch {
+                catch (e) {
+                    atlasState.error = String(e);
                     switchToCanvas2D('atlas upload failed');
                 }
             };
-            img.onerror = () => { };
+            img.onerror = () => { atlasState.error = 'atlas image failed to load'; };
             img.src = new URL('./packs/core.atlas.png', import.meta.url).href;
+            fetch(new URL('./packs/core.atlas.json', import.meta.url).href)
+                .then((r) => (r.ok ? r.json() : null))
+                .then((doc) => { if (doc && doc.parts)
+                atlasState.parts = Object.keys(doc.parts).length; })
+                .catch(() => { });
         }
         else {
             c2dRenderer = makeCanvas2D(targetCanvas);
@@ -135,6 +154,7 @@ else {
     }
     function render(parts) {
         const t = performance.now() / 1000;
+        const r0 = benchMode ? performance.now() : 0;
         if (rendererKind === 'webgl2' && glRenderer) {
             atlasCache.beginFrame();
             atlasCache.use('core');
@@ -149,6 +169,12 @@ else {
             drawCalls = c2dRenderer.drawCalls;
             framesRendered++;
         }
+        if (benchMode) {
+            lastRenderMs = performance.now() - r0;
+            renderSamples.push(lastRenderMs);
+            while (renderSamples.length > 240)
+                renderSamples.shift();
+        }
     }
     const seed = 42;
     const worker = new Worker(new URL('./worker/sim-worker.js', import.meta.url), { type: 'module' });
@@ -158,6 +184,11 @@ else {
         onFrame: (parts, meta) => {
             latestParts = parts;
             latestStats = meta.stats;
+            if (benchMode && typeof meta.stats.stepMsP50 === 'number') {
+                stepSamples.push(meta.stats.stepMsP50);
+                while (stepSamples.length > 240)
+                    stepSamples.shift();
+            }
             render(parts);
         },
     });
@@ -204,6 +235,23 @@ else {
     window.__nstyDebugStats = () => {
         const dbg = bridge.debugStats;
         const mem = rendererMemoryStats(atlasCache, guestScratch);
+        const flags = { flaming: 0, frozen: 0, wet: 0, electrified: 0, metallic: 0, ghostly: 0, giant: 0 };
+        for (const p of latestParts) {
+            if (p.flags & 1)
+                flags.flaming++;
+            if (p.flags & 2)
+                flags.frozen++;
+            if (p.flags & 4)
+                flags.wet++;
+            if (p.flags & 8)
+                flags.electrified++;
+            if (p.flags & 16)
+                flags.metallic++;
+            if (p.flags & 32)
+                flags.ghostly++;
+            if (p.flags & 64)
+                flags.giant++;
+        }
         return {
             engine: 'wasm',
             adapter: bridge.currentAdapter,
@@ -213,6 +261,15 @@ else {
             tick: dbg.stats?.tick ?? 0,
             activeBodies: dbg.stats?.bodies ?? 0,
             parts: latestParts.length,
+            flags,
+            atlas: {
+                loaded: atlasState.loaded,
+                width: atlasState.width,
+                height: atlasState.height,
+                uploads: glRenderer?.atlasUploads ?? atlasState.uploads,
+                parts: atlasState.parts,
+                error: atlasState.error,
+            },
             stats: dbg.stats,
             framesRendered,
             eventQueue: { backlog: dbg.stats?.eventBacklog ?? 0, pendingMain: dbg.pendingEvents, dropped: dbg.stats?.eventDropped ?? 0 },
@@ -242,6 +299,29 @@ else {
             const s = [...arr].sort((a, b) => a - b);
             return s.length ? Math.round(s[Math.min(s.length - 1, Math.ceil((p / 100) * s.length) - 1)] * 1000) / 1000 : 0;
         };
+        // On-screen HUD: read live numbers directly on iPhone Safari / Android without DevTools.
+        const hud = document.createElement('pre');
+        hud.id = 'bench-hud';
+        hud.style.cssText = 'position:fixed;left:8px;top:8px;z-index:9999;margin:0;padding:6px 8px;background:rgba(10,14,20,0.78);color:#eaf6ff;font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;border-radius:6px;pointer-events:none;white-space:pre;max-width:min(92vw,380px)';
+        document.body.appendChild(hud);
+        let benchResult = null;
+        const drawHud = () => {
+            const s = bridge.debugStats.stats;
+            const stepP50 = benchResult ? benchResult.stepMs.p50 : pct(stepSamples, 50);
+            const stepP95 = benchResult ? benchResult.stepMs.p95 : pct(stepSamples, 95);
+            const renderP50 = benchResult ? benchResult.renderMs.p50 : pct(renderSamples, 50);
+            const renderP95 = benchResult ? benchResult.renderMs.p95 : pct(renderSamples, 95);
+            hud.textContent = [
+                `v0.1 bench: ${scenario}`,
+                `adapter: ${bridge.currentAdapter ?? '...'}  renderer: ${rendererKind}`,
+                `bodies: ${s?.bodies ?? 0}  parts: ${latestParts.length}  drawCalls: ${drawCalls}`,
+                `step ms   p50: ${stepP50.toFixed(2)}  p95: ${stepP95.toFixed(2)}`,
+                `render ms p50: ${renderP50.toFixed(2)}  p95: ${renderP95.toFixed(2)}`,
+                `NaN quarantined: ${s?.quarantined ?? 0}`,
+            ].join('\n');
+        };
+        drawHud();
+        const hudTimer = setInterval(drawHud, 200);
         (async () => {
             // Spawns posted before the worker's async init resolves would be dropped.
             for (let i = 0; i < 2000 && !bridge.isReady; i++)
@@ -289,8 +369,11 @@ else {
                 engine: bridge.currentAdapter,
                 renderer: rendererKind,
             };
+            benchResult = result;
             window.__nstyBenchResult = result;
             window.__nstyBenchDone = true;
+            drawHud();
+            clearInterval(hudTimer);
             clearInterval(ticker);
         })();
     }
