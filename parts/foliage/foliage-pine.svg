@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.foliage-pine" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
   <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="32" cy="34" r="22" fill="#d6f5f2"/>
-    <circle cx="22" cy="24" r="10" fill="#3da5d9"/>
-    <circle cx="42" cy="26" r="8" fill="#3da5d9"/>
-    <polygon points="18,46 34,46 28,58 14,56" fill="#3da5d9"/>
+    <polygon points="32,6 52,32 12,32" fill="#3d7a3d"/>
+    <polygon points="32,22 54,48 10,48" fill="#285a28"/>
+    <rect x="28" y="48" width="8" height="10" fill="#7a4f2b"/>
   </g>
 </svg>

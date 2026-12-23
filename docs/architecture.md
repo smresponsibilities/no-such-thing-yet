@@ -4,9 +4,10 @@ Targets to benchmark, not claims. v0.0.1 is lightweight JS/Canvas2D.
 Full release plan, subtickets and test contracts: [ROADMAP.md](ROADMAP.md).
 
 - v0.0.1: JS Canvas2D micro-sandbox; pack JSON schema v1; guardrails (300 entity cap, spawn queue 6/tick, velocity clamp, NaN quarantine); seeded fixed-timestep deterministic test.
-- v0.1: Rust + Rapier2D WASM in a Web Worker, transferable-buffer ping-pong; ~120-part atlas + WebGL2 instanced renderer (Canvas2D fallback).
-- v0.2: cellular fluid/fire/heat grid with two-way coupling to rigid bodies.
+- v0.1: Rust + Rapier2D WASM in a Web Worker, transferable-buffer ping-pong; 120-part semantic SVG atlas + WebGL2 instanced renderer (Canvas2D fallback) + cel particle FX.
+- v0.2: cellular fluid/fire/heat grid with two-way coupling to rigid bodies, articulated rigs (`wheeled_2`, `wheeled_4`, `biped`, `quadruped`, `winged`, `rope_chain`), and procedural presentation motion.
 - v0.3: offline asset factory + in-browser /forge builder (noindex) + contact-sheet CI; scale packs beyond 50 objects.
+- v0.4–v0.5: Earth Atlas (7 continents, 195 countries, emergent situations), PR visual preview bot, deterministic `#r=` replay links (`PhysicsRules` v1/v2), 8s clip recorder, and Earth Coverage board. `?engine=js` stays default until `NSTY-107` mobile/desktop perf gate passes.
 
 Frame budgets are targets to measure on mid-range Android and iOS Safari before any performance claim is published.
 
