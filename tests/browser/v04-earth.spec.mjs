@@ -301,13 +301,25 @@ try {
     assert.ok(pinch > 1.05, `two-finger pinch zooms (${pinch.toFixed(2)})`);
     await page.locator('#zoom-reset').tap();
 
-    // Tap India on the map -> navigates to the India pack. Use raw touchscreen coordinates so a
-    // scrolled mobile layout can never trip Playwright's "outside of the viewport" locator check.
+    // Tap India on the map -> navigates to the India pack. Sample the rendered bounding box for a
+    // point that actually hit-tests to the India path (mobile scroll/font layout varies by runner).
     await page.locator('#map').scrollIntoViewIfNeeded();
     await page.waitForTimeout(60);
-    const inBox = await page.locator('path.country[data-iso2="in"]').boundingBox();
-    assert.ok(inBox, 'India path has a bounding box');
-    await page.touchscreen.tap(inBox.x + inBox.width / 2, inBox.y + inBox.height / 2);
+    const inPoint = await page.evaluate(() => {
+      const p = document.querySelector('path.country[data-iso2="in"]');
+      if (!p) return null;
+      const r = p.getBoundingClientRect();
+      for (const fy of [0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75]) {
+        for (const fx of [0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75]) {
+          const x = r.x + r.width * fx;
+          const y = r.y + r.height * fy;
+          if (x > 0 && y > 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y) === p) return { x, y };
+        }
+      }
+      return null;
+    });
+    assert.ok(inPoint, 'found a visible touch point inside the India polygon');
+    await page.touchscreen.tap(inPoint.x, inPoint.y);
     await page.waitForURL(/\/index\.html\?engine=wasm&country=in$/, { timeout: 10000 });
     await waitWasmReady(page);
     await waitRegionReady(page, 'earth/asia/in');
