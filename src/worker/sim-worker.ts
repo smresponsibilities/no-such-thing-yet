@@ -15,7 +15,7 @@ import {
 } from './protocol.js';
 import { EventRing, FrameRing } from './ring.js';
 import { EngineAdapter, MockAdapter } from './mock-adapter.js';
-import { PHYSICS_RULES_V1 } from '../replay/codec.js';
+import { PHYSICS_RULES_V2, supportedPhysicsRules } from '../replay/codec.js';
 
 export const MAX_PARTS = PROTOCOL_MAX_PARTS; // 192 KB part area + 144 KB grid per ring slot
 
@@ -25,7 +25,7 @@ export type AdapterFactory = (seed: number, config?: Partial<WorldConfigMsg>) =>
 /** Load the wasm-pack glue from /dist/wasm/nsty_sim.js when present, else fall back to the mock adapter. */
 export async function loadDefaultAdapter(seed: number, config?: Partial<WorldConfigMsg>): Promise<EngineAdapter> {
   // A caller cannot silently get different rules by falling back to the mock.
-  if (config?.physicsRules !== undefined && config.physicsRules !== PHYSICS_RULES_V1) {
+  if (config?.physicsRules !== undefined && !supportedPhysicsRules(config.physicsRules)) {
     throw new Error('unsupported physics rules');
   }
   try {
@@ -44,6 +44,7 @@ export async function loadDefaultAdapter(seed: number, config?: Partial<WorldCon
     const handle = new SimHandle(seed >>> 0, configJson);
     return new WasmAdapter(mod, handle, configJson);
   } catch {
+    if (config?.physicsRules === PHYSICS_RULES_V2) throw new Error('physics rules 2 require the real WASM engine');
     // Mock fallback: give it the real atlas UV table so local renders show actual kit tiles.
     let tiles: { u0: number; v0: number; u1: number; v1: number }[] = [];
     try {

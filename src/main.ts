@@ -14,6 +14,7 @@ import {
   REPLAY_VERSION,
   EXPLICIT_RULES_FORMAT,
   PHYSICS_RULES_V1,
+  validSpawnReplayPayload,
   REPLAY_LIMITS,
   CURRENT_RAPIER_VERSION,
   MISMATCH_BANNER,
@@ -285,7 +286,7 @@ if (!useWasmPipeline) {
   const recordInput = (actionType: 'spawn' | 'clear', payload: string) => {
     if (replayState.active) return; // during playback the scripted inputs are already fixed
     if (replayTooLarge) return;
-    if (replayLog.length >= REPLAY_LIMITS.MAX_INPUTS || payload.length > 200 ||
+    if (replayLog.length >= REPLAY_LIMITS.MAX_INPUTS || (actionType === 'spawn' && !validSpawnReplayPayload(payload)) ||
         new TextEncoder().encode(payload).length > REPLAY_LIMITS.MAX_STRING_BYTES) {
       replayTooLarge = true;
       return;
@@ -380,14 +381,14 @@ if (!useWasmPipeline) {
   });
   async function runReplay(replay: Replay): Promise<void> {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i < 4000 && !bridge.isReady; i++) await sleep(10);
     try {
+      for (let i = 0; i < 4000 && !bridge.isReady && !status.dataset.error; i++) await sleep(10);
+      if (status.dataset.error) throw new Error(status.dataset.error);
       if (!bridge.isReady) throw new Error('engine not ready');
-      if (replay.replayVersion === EXPLICIT_RULES_FORMAT) {
-        if (bridge.currentAdapter !== 'wasm') throw new Error('explicit replay rules require the real WASM engine');
-        const boot = await bridge.snapshot();
-        if (boot?.physicsRules !== replay.physicsRules) throw new Error('the engine did not attest the explicit physics rules');
-      }
+      if (bridge.currentAdapter !== 'wasm') throw new Error('replays require the real WASM engine');
+      const expectedRules = replay.physicsRules ?? PHYSICS_RULES_V1;
+      const boot = await bridge.snapshot();
+      if (boot?.physicsRules !== expectedRules) throw new Error('the engine did not attest the replay physics rules');
       // Wire deltas and totalTicks share one absolute clock. A clear resets the
       // physical world, not that clock. Preserve actions for re-share and continuation.
       let elapsed = 0;
@@ -402,8 +403,8 @@ if (!useWasmPipeline) {
       if (replay.totalTicks > elapsed) bridge.step(replay.totalTicks - elapsed);
       replayTick = replay.totalTicks;
       const snap = await bridge.snapshot();
-      if (replay.replayVersion === EXPLICIT_RULES_FORMAT && snap?.physicsRules !== replay.physicsRules) {
-        throw new Error('the engine changed the explicit physics rules');
+      if (snap?.physicsRules !== expectedRules) {
+        throw new Error('the engine changed the replay physics rules');
       }
       replayState.stepHash = typeof snap?.stepHash === 'string' ? snap.stepHash : null;
       replayState.tick = typeof snap?.tick === 'number' ? snap.tick : replayTick;

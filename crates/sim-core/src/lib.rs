@@ -1848,6 +1848,7 @@ impl World {
         let wind = self.config.wind_mps2();
         let oxygen = self.config.oxygen;
         let weather = self.config.weather;
+        let use_overlap = self.config.physics_rules == replay::PhysicsRules::GridContactsV2;
         // Temperature-scaled ignition radius: 0 at the 20 C Earth baseline (keeps old tapes stable).
         let ignite_boost =
             (((self.config.temperature_c - 20.0) / 40.0).clamp(-0.5, 0.8) * 0.3).max(-0.15);
@@ -1890,9 +1891,24 @@ impl World {
                     FIRE as G_FIRE, LAVA as G_LAVA, OIL as G_OIL, RAIN as G_RAIN, WATER as G_WATER,
                 };
                 let cell = self.grid.cell_at_world(pos[0], pos[1]);
-                if matches!(cell, G_WATER | G_OIL | G_RAIN) {
+                let (immersion, fluid_density, water_point) = if use_overlap {
+                    let contact = self.grid.liquid_contact(pos, radius);
+                    (
+                        contact.immersion,
+                        contact.displaced_density,
+                        contact.water_point,
+                    )
+                } else if matches!(cell, G_WATER | G_OIL | G_RAIN) {
+                    (
+                        1.0,
+                        if cell == G_OIL { 0.8 } else { 1.0 },
+                        matches!(cell, G_WATER | G_RAIN).then_some(pos),
+                    )
+                } else {
+                    (0.0, 0.0, None)
+                };
+                if immersion > 0.0 {
                     self.entities[i].wet = true;
-                    let fluid_density = if cell == G_OIL { 0.8 } else { 1.0 };
                     let density = if traits.buoyant {
                         0.25
                     } else {
@@ -1903,17 +1919,17 @@ impl World {
                     // Light bodies (wood 0.6) float; dense bodies (anvil 7.8) sink.
                     let up = traits.mass * (fluid_density / density.max(0.05)) * g * DT;
                     impulses.push((i, 0.0, -up));
-                    let drag = 4.0 * DT;
+                    let drag = (4.0 * DT) * immersion;
                     let v = self.entities[i].vel;
                     impulses.push((
                         i,
                         -v[0] * traits.mass * drag,
                         -v[1] * traits.mass * drag * 1.4,
                     ));
-                    if burning > 0 && matches!(cell, G_WATER | G_RAIN) {
+                    if let Some([x, y]) = water_point.filter(|_| burning > 0) {
                         extinguish.push(i);
-                        self.grid.emit_steam_around_world(pos[0], pos[1], 12);
-                        self.grid.add_temp_at_world(pos[0], pos[1], -160.0);
+                        self.grid.emit_steam_around_world(x, y, 12);
+                        self.grid.add_temp_at_world(x, y, -160.0);
                     }
                 } else {
                     self.entities[i].wet = false;
@@ -2253,6 +2269,7 @@ impl World {
         use grid::{OIL, RAIN, WATER};
         let n = self.entities.len();
         let air = self.config.air_density.max(0.0);
+        let use_overlap = self.config.physics_rules == replay::PhysicsRules::GridContactsV2;
         for i in 0..n {
             let (word_id, pos, vel, burning, radius, liquid) = {
                 let e = &self.entities[i];
@@ -2269,12 +2286,20 @@ impl World {
             if word_id == "core.fan" {
                 let (x0, y0) = (pos[0] - 0.1, pos[1] - 1.4);
                 let (x1, y1) = (pos[0] + 2.6, pos[1] + 1.4);
-                if let (Some((cx0, cy0)), Some((cx1, cy1))) = (
-                    grid::CellularGrid::world_to_cell(x0, y0),
-                    grid::CellularGrid::world_to_cell(x1, y1),
-                ) {
-                    for cy in cy0..=cy1.min(grid::GRID_H - 1) {
-                        for cx in cx0..=cx1.min(grid::GRID_W - 1) {
+                let bounds = if use_overlap {
+                    if air > 0.0 {
+                        grid::CellularGrid::clipped_cell_rect([x0, y0], [x1, y1])
+                    } else {
+                        None
+                    }
+                } else {
+                    grid::CellularGrid::world_to_cell(x0, y0)
+                        .zip(grid::CellularGrid::world_to_cell(x1, y1))
+                        .map(|(a, b)| [a, b])
+                };
+                if let Some([(cx0, cy0), (cx1, cy1)]) = bounds {
+                    for cy in cy0..=cy1 {
+                        for cx in cx0..=cx1 {
                             let cw = grid::CellularGrid::cell_to_world(cx, cy);
                             let wx = cw[0] - pos[0];
                             let wy = cw[1] - pos[1];
@@ -2321,7 +2346,9 @@ impl World {
                 // Splash velocity into overlapped liquid cells only (avoids dry self-wind).
                 let wet_cell =
                     matches!(self.grid.cell_at_world(pos[0], pos[1]), WATER | OIL | RAIN);
-                if wet_cell {
+                if use_overlap {
+                    self.grid.splash_liquid(pos, radius, vel[0]);
+                } else if wet_cell {
                     let offs = [
                         (0.0, 0.0),
                         (radius * 0.5, 0.0),
@@ -2859,6 +2886,10 @@ impl World {
             h ^= v;
             h = h.wrapping_mul(0x100000001b3);
         };
+        if self.config.physics_rules != replay::PhysicsRules::LegacyV1 {
+            mix(hash_str("physics_rules"));
+            mix(u8::from(self.config.physics_rules) as u64);
+        }
         mix(self.tick);
         mix(self.rng_draws);
         let (rs, ri) = self.rng_state();
@@ -3651,6 +3682,42 @@ mod tests {
         assert!(evs
             .iter()
             .any(|ev| matches!(ev, SimEvent::Extinguish { body } if *body == id)));
+    }
+
+    #[test]
+    fn clipped_fan_cone_is_an_explicit_rule2_behavior() {
+        use replay::PhysicsRules::{GridContactsV2, LegacyV1};
+        let sample = |x, y, density, physics_rules| {
+            let mut w = World::new(
+                71,
+                WorldConfig {
+                    gravity: 0.0,
+                    air_density: density,
+                    physics_rules,
+                    ..Default::default()
+                },
+            );
+            w.request_spawn_at("fan", [x, y]);
+            w.step();
+            let [fx, fy] = w.entities[0].pos;
+            assert_eq!(w.snapshot().quarantine_count, 0);
+            (
+                w.grid.wind_at_world(fx + 0.32, fy),
+                w.grid.wind_at_world(fx - 0.2, fy),
+                w.snapshot().step_hash,
+            )
+        };
+        assert_eq!(
+            sample(1.0, 2.0, 1.0, GridContactsV2).0,
+            sample(1.0, 2.0, 1.0, LegacyV1).0
+        );
+        for (x, y) in [(1.0, 0.5), (1.0, 3.8), (7.3, 2.0)] {
+            let edge = sample(x, y, 1.0, GridContactsV2);
+            assert_eq!(sample(x, y, 1.0, LegacyV1).0, 0.0);
+            assert_eq!(edge, sample(x, y, 1.0, GridContactsV2));
+            assert!(edge.0 > 0.015 && edge.1 == 0.0);
+            assert_eq!(sample(x, y, 0.0, GridContactsV2).0, 0.0);
+        }
     }
 
     #[test]

@@ -52,6 +52,9 @@ struct TapeGridFill {
 enum TapeAssertion {
     TerrainReloadEqual,
     XLessThan { body: u32, value: f32 },
+    BodyWet { body: u32, wet: bool },
+    BodyVyLessThan { body: u32, value: f32 },
+    GridWindAtLeast { value: f32 },
     BodyBurning { body: u32, burning: bool },
     BurningBodies { op: String, value: u32 },
     Ignitions { op: String, value: u64 },
@@ -257,6 +260,25 @@ fn check_assertions(tape: &Tape, w: &World, report: &TapeReport) -> Vec<String> 
                         fails.push(format!("body {body} x={:.3} is not < {value}", e.pos[0]))
                     }
                     None => fails.push(format!("body {body} missing")),
+                }
+            }
+            TapeAssertion::BodyWet { body, wet } => {
+                if !w.entities.iter().any(|e| e.id == *body && e.wet == *wet) {
+                    fails.push(format!("body {body} did not report wet={wet}"));
+                }
+            }
+            TapeAssertion::BodyVyLessThan { body, value } => {
+                if !w
+                    .entities
+                    .iter()
+                    .any(|e| e.id == *body && e.vel[1] < *value)
+                {
+                    fails.push(format!("body {body} has no vertical speed below {value}"));
+                }
+            }
+            TapeAssertion::GridWindAtLeast { value } => {
+                if !w.grid.wind.iter().any(|v| *v >= *value) {
+                    fails.push(format!("no grid wind cells reached {value}"));
                 }
             }
             TapeAssertion::BodyBurning { body, burning } => {

@@ -8,6 +8,11 @@
 export const REPLAY_VERSION = 1; // default encoder keeps producing v1 links
 export const EXPLICIT_RULES_FORMAT = 2;
 export const PHYSICS_RULES_V1 = 1;
+export const PHYSICS_RULES_V2 = 2;
+
+export function supportedPhysicsRules(value: unknown): value is 1 | 2 {
+  return value === PHYSICS_RULES_V1 || value === PHYSICS_RULES_V2;
+}
 export const CURRENT_RAPIER_VERSION = '0.22';
 export const MISMATCH_BANNER = 'Recorded on an older simulation version — playback may differ';
 export const INVALID_BANNER = 'Replay link is invalid — starting a fresh session.';
@@ -17,6 +22,7 @@ export const REPLAY_LIMITS = {
   MAX_BYTES: 2048,
   MAX_INPUTS: 512,
   MAX_STRING_BYTES: 256,
+  MAX_SPAWN_SCALARS: 200,
   MAX_TICKS: 10_000_000,
   MAX_SEED: 0xffffffff,
 } as const;
@@ -64,6 +70,12 @@ export interface DecodeResult {
 const ACTION_TO_CODE: Record<ReplayActionType, ReplayActionCode> = { spawn: 1, clear: 2 };
 const CODE_TO_ACTION: Record<number, ReplayActionType> = { 1: 'spawn', 2: 'clear' };
 
+// Match Rust's Unicode scalar count and trim predicate on decoded UTF-8.
+export function validSpawnReplayPayload(payload: string): boolean {
+  return !/[\uD800-\uDFFF]/u.test(payload) && /[^\p{White_Space}]/u.test(payload)
+    && Array.from(payload).length <= REPLAY_LIMITS.MAX_SPAWN_SCALARS;
+}
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
@@ -90,7 +102,7 @@ export function encodeReplayBytes(replay: Replay): Uint8Array {
   }
   pushVarint(out, replay.replayVersion);
   if (replay.replayVersion === EXPLICIT_RULES_FORMAT) {
-    if (replay.physicsRules !== PHYSICS_RULES_V1) throw new Error('unsupported physics rules');
+    if (!supportedPhysicsRules(replay.physicsRules)) throw new Error('unsupported physics rules');
     out.push(replay.physicsRules);
   } else if (replay.physicsRules !== undefined && replay.physicsRules !== PHYSICS_RULES_V1) {
     throw new Error('legacy replay format cannot express new physics rules');
@@ -191,7 +203,7 @@ export function decodeReplayBytes(bytes: Uint8Array, current: ReplayVersionInfo 
     }
     const explicit = replayVersion === EXPLICIT_RULES_FORMAT;
     const physicsRules = explicit ? bytes[pos++] : PHYSICS_RULES_V1;
-    if (physicsRules !== PHYSICS_RULES_V1) return fail('unsupported physics rules');
+    if (!supportedPhysicsRules(physicsRules)) return fail('unsupported physics rules');
     const rapierVersion = readString();
     if (rapierVersion === null || rapierVersion.length === 0) return fail('malformed replay: bad rapier version');
     const worldId = readString();
@@ -216,7 +228,7 @@ export function decodeReplayBytes(bytes: Uint8Array, current: ReplayVersionInfo 
       const actionType = CODE_TO_ACTION[actionCode];
       const payload = readString();
       if (payload === null) return fail('malformed replay: bad input payload');
-      if (actionType === 'spawn' && (payload.trim().length === 0 || payload.length > 200)) return fail('malformed replay: bad spawn payload');
+      if (actionType === 'spawn' && !validSpawnReplayPayload(payload)) return fail('malformed replay: bad spawn payload');
       if (actionType === 'clear' && payload.length !== 0) return fail('malformed replay: clear payload must be empty');
       tickSum += deltaTick;
       if (tickSum > totalTicks) return fail('malformed replay: inputs exceed total ticks');

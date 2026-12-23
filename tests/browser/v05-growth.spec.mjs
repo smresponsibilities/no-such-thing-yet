@@ -6,7 +6,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { bytesToBase64Url, decodeReplayCode, encodeReplay, encodeReplayBytes, MISMATCH_BANNER, INVALID_BANNER } from '../../dist/replay/codec.js';
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.bin': 'application/octet-stream', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
@@ -191,7 +191,7 @@ try {
       assert.equal(await p.locator('#replay-banner').isVisible(), false);
 
       const future = encodeReplayBytes(replay);
-      future[1] = 2;
+      future[1] = 3;
       await p.goto(base + '/index.html?engine=wasm&pause=1#r=' + bytesToBase64Url(future));
       await waitWasmReady(p);
       assert.equal(await p.locator('#replay-banner').innerText(), INVALID_BANNER);
@@ -201,9 +201,12 @@ try {
         await wasm.default();
         const outcome = { tick: (await window.__nstySnapshot()).tick, constructor: false, config: false, state: 0 };
         const w = new wasm.SimHandle(42, '');
-        const invalid = JSON.stringify({ ...DEFAULT_WORLD, physicsRules: 2 });
+        const invalid = JSON.stringify({ ...DEFAULT_WORLD, physicsRules: 3 });
         try { new wasm.SimHandle(42, invalid); } catch { outcome.constructor = true; }
         try { w.set_config_json(invalid); } catch { outcome.config = true; }
+        // A valid but different law must not replace an already-running world either.
+        try { w.set_config_json(JSON.stringify({ ...DEFAULT_WORLD, physicsRules: 2 })); throw new Error('rule-change accepted'); }
+        catch (e) { if (e instanceof Error && e.message === 'rule-change accepted') throw e; }
         outcome.state = JSON.parse(w.snapshot_json()).physicsRules;
         w.free();
         return outcome;
@@ -211,7 +214,7 @@ try {
       assert.deepEqual(rejected, { tick: 0, constructor: true, config: true, state: 1 });
 
       await p.route('**/nsty_sim.js', r => r.fulfill({ status: 404, body: '' }));
-      await p.goto(base + '/index.html?engine=wasm' + hash);
+      await p.goto(base + '/index.html?engine=wasm&pause=1&missing-wasm=1' + hash);
       await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
       const blocked = await p.evaluate(() => ({ engine: window.__nstyBridge.currentAdapter, ...window.__nstyReplay.state() }));
       assert.equal(blocked.engine, 'mock');
@@ -219,10 +222,98 @@ try {
       assert.match(blocked.error, /real WASM/);
       assert.match(await p.locator('#replay-info').innerText(), /Replay could not complete.*Clear to start a fresh recording/);
 
+      await p.goto(base + '/index.html?engine=wasm&pause=1&legacy=1' + recordedHash);
+      await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
+      assert.equal(await p.evaluate(() => window.__nstyReplay.state().inputs), 0, 'legacy links must not fake success in the mock either');
+      await p.goto(base + '/index.html?engine=wasm&pause=1');
+      await p.waitForFunction(() => window.__nstyBridge?.currentAdapter === 'mock');
+      assert.equal(await p.evaluate(() => window.__nstyReplay.state().status), 'idle');
       await p.goto(base + '/index.html');
       assert.equal(await p.evaluate(() => !!window.__nsty?.world && window.__nstyBridge === undefined), true);
       results.push('replay rules: implicit and explicit v1 share one hash; explicit re-share and real WASM attest; unknown rules and mock fail closed; JS stays default');
     } finally { await ctx.close(); }
+  }
+
+  // Explicit law 2: run the exact named CLI fan tape as a shared replay link,
+  // and its water-basin companion as an identical raw WASM fixture. Check both
+  // real browser implementations and one intentionally unavailable WASM worker.
+  {
+    const tapeDir = 'cases/physics-rules-v2/';
+    const read = name => JSON.parse(fs.readFileSync(tapeDir + name, 'utf8'));
+    const fan = read('fan_boundary_replay.tape.json');
+    const shore = read('shoreline_overlap.tape.json');
+    const fanGolden = read('expected/fan_boundary_replay.snapshot.json').snapshot;
+    const shoreGolden = read('expected/shoreline_overlap.snapshot.json').snapshot;
+    const rulesLink = encodeReplay({
+      replayVersion: 2, physicsRules: fan.config.physicsRules, rapierVersion: fanGolden.rapierVersion,
+      worldId: 'core', seed: fan.seed, totalTicks: fan.steps,
+      inputs: fan.spawns.map(({ prompt, tick }) => {
+        assert.equal(tick, 0, 'shared fan fixture is deliberately simultaneous');
+        return { deltaTick: 0, actionType: 'spawn', payload: prompt };
+      }),
+    });
+    const safari = await webkit.launch();
+    try {
+      for (const driver of [browser, safari]) {
+        const ctx = await driver.newContext();
+        try {
+          const p = await ctx.newPage();
+          await p.goto(base + '/index.html?engine=wasm&pause=1' + rulesLink);
+          await p.waitForFunction(() => window.__nstyReplay?.state().status === 'done');
+          const receipt = await p.evaluate(async () => ({
+            hash: (await window.__nstySnapshot()).stepHash,
+            laws: (await window.__nstySnapshot()).physicsRules,
+            quarantine: (await window.__nstySnapshot()).quarantineCount,
+            link: window.__nstyReplay.encode(),
+          }));
+          assert.deepEqual(receipt, { hash: fanGolden.stepHash, laws: 2, quarantine: 0, link: rulesLink });
+          const shoreline = await p.evaluate(async ({ config, seed, spawns, steps }) => {
+            const { default: init, SimHandle } = await import('/dist/wasm/nsty_sim.js');
+            const { STATE_FLAGS } = await import('/dist/worker/protocol.js');
+            await init();
+            const run = fill => {
+              const w = new SimHandle(seed, JSON.stringify(config));
+              try {
+                if (fill) w.fill_water_basin();
+                for (const {prompt, x, y} of spawns) w.request_spawn_at(prompt, x / 100, y / 100);
+                w.step_many(steps);
+                const f = w.frame();
+                return {
+                  snap: JSON.parse(w.snapshot_json()),
+                  y: f[1], wet: (new Uint32Array(f.buffer, f.byteOffset)[10] & STATE_FLAGS.WET) !== 0,
+                };
+              } finally { w.free(); }
+            };
+            return { wet: run(true), dry: run(false) };
+          }, shore);
+          assert.equal(shoreline.wet.snap.stepHash, shoreGolden.stepHash, 'CLI and WASM must agree on the exact shoreline');
+          assert.equal(shoreline.wet.snap.physicsRules, 2);
+          assert.equal(shoreline.wet.snap.quarantineCount, 0);
+          assert.equal(shoreline.wet.wet, true);
+          assert.equal(shoreline.dry.wet, false);
+          assert.ok(shoreline.wet.y < shoreline.dry.y && shoreline.dry.y < 2.0);
+          await p.locator('#clear').click();
+          const cleared = await p.evaluate(async () => ({
+            rules: (await window.__nstySnapshot()).physicsRules,
+            shape: window.__nstyReplay.build(),
+          }));
+          assert.equal(cleared.rules, 2, 'clear keeps the negotiated simulation law');
+          assert.deepEqual(cleared.shape.inputs, []);
+          assert.equal(cleared.shape.physicsRules, 2);
+
+          if (driver === browser) {
+            await p.route('**/nsty_sim.js', r => r.fulfill({ status: 404, body: '' }));
+            await p.goto(base + '/index.html?engine=wasm' + rulesLink);
+            await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
+            const fail = await p.evaluate(() => ({ engine: window.__nstyBridge.currentAdapter, ...window.__nstyReplay.state() }));
+            assert.equal(fail.engine, null, 'rule 2 must never instantiate the fallback world');
+            assert.equal(fail.inputs, 0);
+            assert.match(fail.error, /rules 2 require the real WASM/);
+          }
+        } finally { await ctx.close(); }
+      }
+    } finally { await safari.close(); }
+    results.push('rule 2: real Chromium + WebKit match both CLI goldens, retain rules through Clear, and reject fallback before step 0');
   }
 
   // ================= 2. NSTY-503: lazy 8s watermarked clip recorder (Chromium WebM) =================

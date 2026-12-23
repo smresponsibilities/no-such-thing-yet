@@ -99,12 +99,32 @@ for (const [label, patch] of [
   assert.equal(newDecoded.physicsRules, 1);
   assert.deepEqual(encodeReplayBytes(newDecoded.replay!), explicit, 'explicit version survives re-share');
   assert.deepEqual(encodeReplayBytes(oldDecoded.replay!), old, 'legacy bytes survive re-share');
-  for (const bytes of [[2, 0, ...old.subarray(1)], [2, 2, ...old.subarray(1)], [2, 0x81, 0, ...old.subarray(1)], [2], [9, ...old.subarray(1)]]) {
+  for (const bytes of [[2, 0, ...old.subarray(1)], [2, 3, ...old.subarray(1)], [2, 0x81, 0, ...old.subarray(1)], [2], [9, ...old.subarray(1)]]) {
     const result = decodeReplayCode(bytesToBase64Url(new Uint8Array(bytes)));
     assert.ok(!result.ok && !result.replay, 'unknown, overlong or absent rules never fall back to legacy');
   }
+  const rule2 = { ...goldenReplay(), replayVersion: 2, physicsRules: 2 };
+  assert.deepEqual(encodeReplayBytes(rule2), new Uint8Array([2, 2, ...old.subarray(1)]));
+  assert.equal(decodeReplayCode(encodeReplay(rule2)).physicsRules, 2);
   assert.throws(() => encodeReplayBytes({ ...goldenReplay(), replayVersion: 2 }));
   assert.throws(() => encodeReplayBytes({ ...goldenReplay(), physicsRules: 2 } as Replay));
+}
+
+// Native and browser replay gates count Unicode scalars, not UTF-16 halves.
+{
+  const text = 'wood ' + 'a'.repeat(192) + '🐈🐕';
+  assert.equal(text.length, 201);
+  assert.equal(Array.from(text).length, 199);
+  for (const [replayVersion, physicsRules] of [[1, undefined], [2, 1], [2, 2]]) {
+    const replay = {
+      ...goldenReplay(), replayVersion: replayVersion!, physicsRules,
+      inputs: [{ deltaTick: 2, actionType: 'spawn' as const, payload: text }],
+    };
+    const decoded = decodeReplayCode(encodeReplay(replay));
+    assert.equal(decoded.replay?.inputs[0].payload, text);
+    replay.inputs[0].payload += 'ab';
+    assert.equal(decodeReplayCode(encodeReplay(replay)).ok, false, '201 scalars remain too many');
+  }
 }
 
 // 4. Malformed / oversized hashes are rejected safely (never throw).

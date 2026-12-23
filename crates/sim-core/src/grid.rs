@@ -30,6 +30,14 @@ pub const LAVA: u8 = 9;
 
 pub const RAIN_TEMP_C: f32 = 15.0;
 
+/// Fractions of the real circular collider sampled at cell centers.
+#[derive(Default)]
+pub(crate) struct LiquidContact {
+    pub immersion: f32,
+    pub displaced_density: f32,
+    pub water_point: Option<[f32; 2]>,
+}
+
 #[derive(Clone)]
 pub struct CellularGrid {
     pub cells: Vec<u8>,
@@ -124,6 +132,120 @@ impl CellularGrid {
             Some((cx as usize, cy as usize))
         } else {
             None
+        }
+    }
+
+    /// World-aligned emitter bounds. Partial intersection is valid, a
+    /// disjoint, empty or non-finite rectangle can never touch the grid.
+    pub(crate) fn clipped_cell_rect(min: [f32; 2], max: [f32; 2]) -> Option<[(usize, usize); 2]> {
+        if min.into_iter().chain(max).any(|v| !v.is_finite())
+            || min[0] >= max[0]
+            || min[1] >= max[1]
+            || max[0] <= 0.0
+            || max[1] <= 0.0
+            || min[0] >= crate::WORLD_W
+            || min[1] >= crate::WORLD_H
+        {
+            return None;
+        }
+        let end = |v: f32, span: f32, cells: usize| {
+            ((v / span * cells as f32).floor() as usize).min(cells - 1)
+        };
+        Some([
+            Self::world_to_cell(min[0].max(0.0), min[1].max(0.0))?,
+            (
+                end(max[0], crate::WORLD_W, GRID_W),
+                end(max[1], crate::WORLD_H, GRID_H),
+            ),
+        ])
+    }
+
+    // Visit circle centers in a fixed row-major order. Count off-grid centers
+    // in the footprint so blocking an edge cannot make a partial fill buoyant
+    // as if its full volume were displaced. The real body radius bounds work.
+    fn walk_circle(
+        pos: [f32; 2],
+        r: f32,
+        mut sample: impl FnMut(usize, usize, [f32; 2], f32),
+    ) -> u32 {
+        let [x, y] = pos;
+        if !x.is_finite()
+            || !y.is_finite()
+            || !(0.0..=1.0).contains(&r)
+            || r == 0.0
+            || Self::clipped_cell_rect([x - r, y - r], [x + r, y + r]).is_none()
+        {
+            return 0;
+        }
+        let col = |v: f32| (v / crate::WORLD_W * GRID_W as f32).floor() as i32;
+        let row = |v: f32| (v / crate::WORLD_H * GRID_H as f32).floor() as i32;
+        let mut covered = 0u32;
+        let r2 = r * r;
+        for cy in row(y - r)..=row(y + r) {
+            for cx in col(x - r)..=col(x + r) {
+                let p = [
+                    (cx as f32 + 0.5) / GRID_W as f32 * crate::WORLD_W,
+                    (cy as f32 + 0.5) / GRID_H as f32 * crate::WORLD_H,
+                ];
+                let (dx, dy) = (p[0] - x, p[1] - y);
+                let dist2 = dx * dx + dy * dy;
+                if dist2 <= r2 {
+                    covered += 1;
+                    if Self::in_bounds(cx, cy) {
+                        sample(cx as usize, cy as usize, p, dist2);
+                    }
+                }
+            }
+        }
+        covered
+    }
+
+    pub(crate) fn liquid_contact(&self, pos: [f32; 2], radius: f32) -> LiquidContact {
+        if self.non_empty == 0 {
+            return LiquidContact::default();
+        }
+        let (mut wet, mut density) = (0u32, 0u32);
+        let mut nearest_water = None;
+        let mut min_water_dist = f32::INFINITY;
+        let covered = Self::walk_circle(pos, radius, |x, y, p, d| match self.cell(x, y) {
+            WATER | RAIN => {
+                wet += 1;
+                density += 5;
+                if d < min_water_dist {
+                    min_water_dist = d;
+                    nearest_water = Some(p);
+                }
+            }
+            OIL => {
+                wet += 1;
+                density += 4;
+            }
+            _ => {}
+        });
+        if covered == 0 {
+            return LiquidContact::default();
+        }
+        LiquidContact {
+            immersion: wet as f32 / covered as f32,
+            displaced_density: density as f32 / (5 * covered) as f32,
+            water_point: nearest_water,
+        }
+    }
+
+    pub(crate) fn splash_liquid(&mut self, pos: [f32; 2], radius: f32, vx: f32) {
+        if self.non_empty == 0 || !vx.is_finite() || vx == 0.0 {
+            return;
+        }
+        // Distribute at most the old six taps' impulse; repeated points no
+        // longer inject wind into dry cells, even when the center is wet.
+        let covered = Self::walk_circle(pos, radius, |_, _, _, _| {});
+        if covered > 0 {
+            let share = (vx * 0.12) / covered as f32;
+            Self::walk_circle(pos, radius, |x, y, _, _| {
+                if matches!(self.cell(x, y), WATER | OIL | RAIN) {
+                    self.add_wind(x, y, share);
+                }
+            });
         }
     }
 
@@ -777,6 +899,36 @@ impl CellularGrid {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn splash_transfers_wind_to_liquid_in_the_overlap_not_dry_or_remote_cells() {
+        let mut grid = CellularGrid::new(20.0);
+        let pos = CellularGrid::cell_to_world(100, 60);
+        grid.set_cell(100, 63, WATER);
+        grid.set_cell(103, 60, OIL);
+        grid.set_cell(130, 63, WATER);
+        let before = grid.non_empty();
+        let contact = grid.liquid_contact(pos, 0.15);
+        assert!(contact.immersion > 0.0 && contact.immersion < 1.0);
+        assert!(contact.displaced_density < contact.immersion);
+        assert_eq!(
+            contact.water_point,
+            Some(CellularGrid::cell_to_world(100, 63))
+        );
+        grid.splash_liquid(pos, 0.15, 2.0);
+        assert_eq!(
+            grid.non_empty(),
+            before,
+            "wind cannot add/remove liquid cells"
+        );
+        assert_eq!(grid.wind[CellularGrid::index(100, 60)], 0.0);
+        assert_eq!(grid.wind[CellularGrid::index(130, 63)], 0.0);
+        assert!(grid.wind[CellularGrid::index(100, 63)] > 0.0);
+        assert!(grid.wind[CellularGrid::index(103, 60)] > 0.0);
+        assert_eq!(grid.wind.iter().filter(|v| **v != 0.0).count(), 2);
+        grid.splash_liquid([f32::NAN, 0.0], 0.15, f32::INFINITY);
+        assert!(grid.wind.iter().copied().all(f32::is_finite));
+    }
 
     fn cfg(temp: f32, oxygen: f32) -> WorldConfig {
         WorldConfig {

@@ -19,6 +19,7 @@ pub const EXPLICIT_RULES_FORMAT: u32 = 2;
 pub enum PhysicsRules {
     #[default]
     LegacyV1,
+    GridContactsV2,
 }
 
 impl TryFrom<u8> for PhysicsRules {
@@ -26,6 +27,7 @@ impl TryFrom<u8> for PhysicsRules {
     fn try_from(value: u8) -> Result<Self, Self::Error> {
         match value {
             1 => Ok(Self::LegacyV1),
+            2 => Ok(Self::GridContactsV2),
             _ => Err("unsupported physics rules"),
         }
     }
@@ -35,6 +37,7 @@ impl From<PhysicsRules> for u8 {
     fn from(rules: PhysicsRules) -> Self {
         match rules {
             PhysicsRules::LegacyV1 => 1,
+            PhysicsRules::GridContactsV2 => 2,
         }
     }
 }
@@ -355,12 +358,40 @@ mod tests {
         let bytes = encode_replay(&next).unwrap();
         assert_eq!(bytes, [&[2, 1], &old[1..]].concat());
         assert_eq!(decode_replay(&bytes).unwrap(), next);
-        for bad in [0, 2, 129, 255] {
+        next.physics_rules = Some(PhysicsRules::GridContactsV2);
+        let newer = encode_replay(&next).unwrap();
+        assert_eq!(newer, [&[2, 2], &old[1..]].concat());
+        assert_eq!(decode_replay(&newer).unwrap(), next);
+        next.replay_version = crate::REPLAY_VERSION;
+        assert!(
+            encode_replay(&next).is_err(),
+            "never discard rules 2 in a legacy envelope"
+        );
+        for bad in [0, 3, 129, 255] {
             let mut malformed = bytes.clone();
             malformed[1] = bad;
             assert!(decode_replay(&malformed).is_err());
         }
         assert!(decode_replay(&[2]).is_err());
+    }
+
+    #[test]
+    fn spawn_payload_counts_scalars_on_both_envelopes() {
+        let mut r = golden();
+        r.inputs[0].payload = format!("wood {}🐈🐕", "a".repeat(192));
+        assert_eq!(r.inputs[0].payload.chars().count(), 199);
+        assert_eq!(r.inputs[0].payload.encode_utf16().count(), 201);
+        for (format, rules) in [
+            (1, None),
+            (2, Some(PhysicsRules::LegacyV1)),
+            (2, Some(PhysicsRules::GridContactsV2)),
+        ] {
+            r.replay_version = format;
+            r.physics_rules = rules;
+            assert_eq!(decode_replay(&encode_replay(&r).unwrap()).unwrap(), r);
+        }
+        r.inputs[0].payload.push_str("ab");
+        assert!(encode_replay(&r).is_err());
     }
 
     #[test]

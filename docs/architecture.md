@@ -23,16 +23,25 @@ Namespaced IDs (`core.kettle`, parts `core.spout`). Objects carry `rig`, `traits
 
 ### Replay physics compatibility
 
-Replay format 1 is unchanged: its bytes implicitly select physics rules **1**, as
-does the historical format 0. Format 2 adds a single explicit physics byte just
-after the envelope byte. Only value **1** is implemented today; unknown envelopes
-or laws never run. The real WASM world attests its rules before a format-2 replay
-runs, and re-sharing a received format-2 session keeps that envelope. New
-recordings still use format 1. Old tape configs without `physicsRules` use rules 1.
+Replay format 1 is unchanged: its bytes implicitly select physics rules **1**,
+as does historical format 0. A format-2 replay places one rules byte after the
+envelope byte. Unknown versions never run. Each replay, including implicit rules-1 links, is attested by the
+real WASM world before playback, and re-sharing retains that envelope. A rules-2
+request cannot fall back to the JS mock, and no replay reports success on a mock world. New recordings still use format 1
+and the default game still uses JS.
 
-Before adding shoreline/fan behavior, implement a separately tested rules **2**
-and select it only when a world is created. Keep the old rules-1 code available
-and its golden tape hashes fixed. Give rules 2 its own expected tapes, covering
-both known behavioral changes, and prove replay matches across CLI and the
-browser before publishing links that select it. A Rapier library version label
-alone does not identify the gameplay rules.
+Rules **2** opt into the Rapier grid changes. They estimate displaced liquid from
+row-major cell centers inside the body's circular collider, including shoreline
+contact with a dry center. Density-weighted buoyancy and drag use the immersed
+fraction. Only overlapping liquid cells receive splash wind; an edge fan still
+moves the in-bounds cells. No new solver, art, or auto-promotion of old links.
+Rules-1 tapes retain their original expected hashes. Verify explicit rules-2
+fixtures against their separate expected hashes with:
+
+```sh
+cargo run -p sim-cli -- verify-tapes --cases cases/physics-rules-v2
+```
+
+The browser also replays the fan link and runs the shoreline geometry in real
+WASM, then compares both against those CLI golden snapshots. Rules 2 are tagged
+in the step hash; changing rules on an already-running world is rejected.
