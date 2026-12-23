@@ -336,6 +336,10 @@ else {
         };
     };
     window.__nstyBridge = bridge;
+    // v0.3 QA hooks: latest part transforms (world meters, y down) and grid RGBA for alignment checks.
+    window.__nstyFrame = () => latestParts.map((p) => ({ x: p.x, y: p.y, sx: p.sx, sy: p.sy }));
+    window.__nstyGrid = () => (latestGrid ? Array.from(latestGrid) : null);
+    window.__nstyFillWater = () => bridge.fillWaterBasin();
     // ---- ?bench=bodies|parts|chaos harness ----
     if (benchMode) {
         paused = true;

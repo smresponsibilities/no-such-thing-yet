@@ -859,6 +859,51 @@ impl World {
         }
     }
 
+    /// v0.3 (NSTY-302/304): merge pack objects into the live catalog so QA/forge can
+    /// spawn newly authored objects through the real simulation.
+    pub fn register_pack_json(&mut self, json: &str) -> Result<usize, String> {
+        let defs: Vec<ObjectDef> =
+            serde_json::from_str(json).map_err(|e| format!("invalid pack json: {e}"))?;
+        let mut added = 0usize;
+        for d in defs {
+            if !self.catalog.by_id.contains_key(&d.id) {
+                self.catalog.order.push(d.id.clone());
+            }
+            self.catalog.by_id.insert(d.id.clone(), d);
+            added += 1;
+        }
+        Ok(added)
+    }
+
+    /// v0.3 (NSTY-302/304): spawn an exact catalog object id at a fixed position,
+    /// bypassing prompt alias resolution (used by the QA arena and `/forge` test drop).
+    pub fn spawn_object_at(
+        &mut self,
+        object_id: &str,
+        pos: Option<[f32; 2]>,
+    ) -> Result<u32, String> {
+        if !self.catalog.by_id.contains_key(object_id) {
+            return Err(format!("unknown object id: {object_id}"));
+        }
+        Ok(self.spawn_entity_inner(object_id, pos, Some(object_id)))
+    }
+
+    /// v0.3 (NSTY-302): fill a closed water basin for the buoyancy arena scenario.
+    pub fn fill_water_basin(&mut self) {
+        use grid::WATER;
+        let (x0, y0, x1, y1) = (0.4f32, 2.0f32, WORLD_W - 0.4, WORLD_H - 0.05);
+        if let (Some((cx0, cy0)), Some((cx1, cy1))) = (
+            grid::CellularGrid::world_to_cell(x0, y0),
+            grid::CellularGrid::world_to_cell(x1, y1),
+        ) {
+            for cy in cy0..=cy1.min(grid::GRID_H - 1) {
+                for cx in cx0..=cx1.min(grid::GRID_W - 1) {
+                    self.grid.set_cell(cx, cy, WATER);
+                }
+            }
+        }
+    }
+
     fn resolve_word(&self, prompt: &str) -> (String, Option<String>, Vec<String>) {
         // Native-script + Romanized aliases (NSTY-205).
         let mapped = prompt
@@ -898,7 +943,24 @@ impl World {
     }
 
     fn spawn_entity(&mut self, prompt: &str, pos: Option<[f32; 2]>) -> u32 {
-        let (word, known_id, adjs) = self.resolve_word(prompt);
+        self.spawn_entity_inner(prompt, pos, None)
+    }
+
+    fn spawn_entity_inner(
+        &mut self,
+        prompt: &str,
+        pos: Option<[f32; 2]>,
+        forced_known: Option<&str>,
+    ) -> u32 {
+        let (word, known_id, adjs) = if let Some(id) = forced_known {
+            let w = id
+                .split_once('.')
+                .map(|(_, rest)| rest.to_string())
+                .unwrap_or_else(|| prompt.to_string());
+            (w, Some(id.to_string()), Vec::new())
+        } else {
+            self.resolve_word(prompt)
+        };
         let hash = hash_str(if word.is_empty() { "thing" } else { &word });
         let def = known_id
             .as_ref()

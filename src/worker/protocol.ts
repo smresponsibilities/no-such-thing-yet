@@ -178,6 +178,7 @@ export type MainToWorker =
   | { type: 'spawn'; prompt: string; x?: number; y?: number }
   | { type: 'step'; frames: number }
   | { type: 'clear'; seed?: number }
+  | { type: 'fill-water' }
   | { type: 'ack'; slot: number; frameSeq: number; buffer: ArrayBuffer }
   | { type: 'ack-events'; eventSeq: number }
   | { type: 'set-paused'; paused: boolean }

@@ -66,6 +66,7 @@ class WasmAdapter implements EngineAdapter {
     return g ? new Uint8Array(g) : null;
   }
   prepareBenchGrid(): void { this.handle.fill_grid_bench?.(); }
+  fillWaterBasin(): void { this.handle.fill_water_basin?.(); }
   drainEvents(): any[] {
     try { return JSON.parse(this.handle.events_json()); } catch { return []; }
   }
@@ -148,6 +149,9 @@ export class WorkerCore {
         break;
       case 'clear':
         this.adapter?.clear(msg.seed);
+        break;
+      case 'fill-water':
+        this.adapter?.fillWaterBasin?.();
         break;
       case 'inject-nan':
         this.adapter?.injectNan(msg.bodyId);

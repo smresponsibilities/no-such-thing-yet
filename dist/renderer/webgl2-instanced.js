@@ -233,7 +233,7 @@ export class WebGL2Renderer {
         this.atlasUploads++;
     }
     /** Render one batch (one atlas) in a single instanced draw call. */
-    renderBatch(instances, partCount, timeSec = 0) {
+    renderBatch(instances, partCount, timeSec = 0, clear = true) {
         const gl = this.gl;
         if (this.contextLost || partCount <= 0)
             return 0;
@@ -276,8 +276,10 @@ export class WebGL2Renderer {
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, src, 0, floatsNeeded);
         this.bufferUploads++;
         gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-        gl.clearColor(0.749, 0.89, 1.0, 1.0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
+        if (clear) {
+            gl.clearColor(0.749, 0.89, 1.0, 1.0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+        }
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.atlasTex);
         gl.uniform1i(this.uAtlas, 0);
@@ -372,8 +374,9 @@ export class WebGL2Renderer {
             this.gridUploadedRevision = -1;
         }
         let calls = 0;
+        // Batches draw on top of the already-cleared grid pass; do not clear again.
         for (const b of batches)
-            calls += this.renderBatch(b.instances, b.partCount, timeSec);
+            calls += this.renderBatch(b.instances, b.partCount, timeSec, false);
         return calls;
     }
     stats() {

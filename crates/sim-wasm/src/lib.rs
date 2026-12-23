@@ -92,6 +92,26 @@ impl SimHandle {
         Ok(())
     }
 
+    /// v0.3: merge authored pack objects into the live catalog (QA arena + `/forge`).
+    pub fn register_objects_json(&mut self, json: &str) -> Result<u32, JsValue> {
+        self.world
+            .register_pack_json(json)
+            .map(|n| n as u32)
+            .map_err(|e| JsValue::from_str(&e))
+    }
+
+    /// v0.3: spawn an exact object id at a fixed arena position.
+    pub fn spawn_object_at(&mut self, object_id: &str, x: f32, y: f32) -> Result<u32, JsValue> {
+        self.world
+            .spawn_object_at(object_id, Some([x, y]))
+            .map_err(|e| JsValue::from_str(&e))
+    }
+
+    /// v0.3: fill the closed water basin for the buoyancy QA scenario.
+    pub fn fill_water_basin(&mut self) {
+        self.world.fill_water_basin();
+    }
+
     pub fn inject_nan(&mut self, body_id: u32) {
         self.world.inject_nan(body_id);
     }

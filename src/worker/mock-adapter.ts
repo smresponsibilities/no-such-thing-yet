@@ -20,6 +20,7 @@ export interface EngineAdapter {
   drainEvents(): RawSimEvent[];
   grid?(): Uint8Array | null;
   prepareBenchGrid?(): void;
+  fillWaterBasin?(): void;
   stats(): { tick: number; bodies: number; parts: number; queuedSpawns: number; quarantined: number; evictions: number; rngDraws: number; gridCells?: number; gridRevision?: number };
   setConfig(cfg: WorldConfigMsg): void;
   injectNan(bodyId: number): void;

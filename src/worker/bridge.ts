@@ -213,6 +213,9 @@ export class FrameBridge {
   clear(seed?: number): void {
     this.transport.postMessage({ type: 'clear', seed });
   }
+  fillWaterBasin(): void {
+    this.transport.postMessage({ type: 'fill-water' });
+  }
   injectNan(bodyId: number): void {
     this.transport.postMessage({ type: 'inject-nan', bodyId });
   }

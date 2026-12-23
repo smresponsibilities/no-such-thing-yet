@@ -300,6 +300,89 @@ try {
       results.push(`chromium(bench=grid): cells=${benchG.gridCells} uploads=${benchG.gridUploads} stepMs p95=${benchG.stepMs.p95} quarantined=0 screenshot artifacts/v02-grid.png`);
       await pageGrid.close();
 
+      // --- 4c. v0.3 Phase 0: cellular grid <-> rigid body Y-axis alignment check ---
+      const pageAlign = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+      const errorsA = [];
+      watch(pageAlign, errorsA);
+      await pageAlign.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+      await waitForWasmReady(pageAlign);
+      await pageAlign.waitForFunction(() => { const a = window.__nstyDebugStats().atlas; return a && a.loaded && a.width >= 512; }, null, { timeout: 15000 });
+      // Fill a clean cellular water basin, spawn one rigid core.wood above it and let it float.
+      await pageAlign.evaluate(() => {
+        window.__nstyFillWater();
+        window.__nstyBridge.spawn('wood', 4.0, 2.2);
+      });
+      for (let i = 0; i < 120; i++) {
+        await pageAlign.evaluate(() => window.__nstyStep(1));
+        await pageAlign.waitForTimeout(16);
+      }
+      await pageAlign.waitForTimeout(200);
+      await pageAlign.waitForFunction(() => {
+        const f = window.__nstyFrame ? window.__nstyFrame() : [];
+        const g = window.__nstyGrid ? window.__nstyGrid() : null;
+        return f.length > 0 && Array.isArray(g) && g.length === 256 * 144 * 4;
+      }, null, { timeout: 20000 });
+      const align = await pageAlign.evaluate(() => {
+        const grid = window.__nstyGrid();
+        const frame = window.__nstyFrame();
+        const GW = 256, GH = 144;
+        // Water-surface row: topmost row with >60% water-like cells (blue, alpha > 150).
+        let waterRow = -1;
+        for (let y = 0; y < GH; y++) {
+          let wet = 0;
+          for (let x = 0; x < GW; x++) {
+            const i = (y * GW + x) * 4;
+            const r = grid[i], g = grid[i + 1], b = grid[i + 2], a = grid[i + 3];
+            if (a > 150 && b > 170 && b > r + 60 && g > 100) wet++;
+          }
+          if (wet / GW > 0.6) { waterRow = y; break; }
+        }
+        // Rendered canvas pixels (draw the WebGL buffer into a 2D canvas for sampling).
+        const src = document.getElementById('game');
+        const tmp = document.createElement('canvas');
+        tmp.width = src.width; tmp.height = src.height;
+        const tctx = tmp.getContext('2d');
+        tctx.drawImage(src, 0, 0);
+        const px = (wx, wy) => {
+          const x = Math.max(0, Math.min(tmp.width - 1, Math.round((wx / 8) * tmp.width)));
+          const y = Math.max(0, Math.min(tmp.height - 1, Math.round((wy / 4.5) * tmp.height)));
+          const d = tctx.getImageData(x, y, 1, 1).data;
+          return [d[0], d[1], d[2]];
+        };
+        // Average canvas color over a band of world rows (to compare texture orientation).
+        const bandColor = (rowStart, rowEnd) => {
+          const x0 = Math.round((1.0 / 8) * tmp.width), x1 = Math.round((7.0 / 8) * tmp.width);
+          const y0 = Math.max(0, Math.round((rowStart / GH) * tmp.height));
+          const y1 = Math.min(tmp.height, Math.round((rowEnd / GH) * tmp.height));
+          const data = tctx.getImageData(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+          return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+        };
+        const wood = frame[0];
+        return {
+          waterRow,
+          wood: { x: wood.x, y: wood.y },
+          waterScreenY: waterRow / GH,
+          woodScreenY: wood.y / 4.5,
+          waterBand: bandColor(waterRow + 6, waterRow + 26),
+          topBand: bandColor(2, waterRow > 20 ? 18 : 0),
+          woodPixel: px(wood.x, wood.y),
+        };
+      });
+      assert.ok(align.waterRow >= 0 && align.waterRow < 144, `cellular water basin has a surface row (got ${align.waterRow})`);
+      assert.ok(Math.abs(align.woodScreenY - align.waterScreenY) < 0.2,
+        `floating wood renders in the same screen Y-band as the water surface (wood ${align.woodScreenY.toFixed(3)} vs water ${align.waterScreenY.toFixed(3)})`);
+      const blueMinusRed = (c) => c[2] - c[0];
+      assert.ok(blueMinusRed(align.waterBand) > 10,
+        `canvas water band below the grid surface is blue (avg ${align.waterBand.join(',')})`);
+      assert.ok(blueMinusRed(align.waterBand) > blueMinusRed(align.topBand) + 10,
+        `water renders below, not above, the grid surface (water band ${align.waterBand.join(',')} vs top band ${align.topBand.join(',')})`);
+      assert.deepEqual(errorsA, [], 'zero errors in Y-alignment check');
+      console.log(`ok e2e y-align: grid waterRow=${align.waterRow} (screenY ${align.waterScreenY.toFixed(3)}) woodY=${align.wood.y.toFixed(3)} (screenY ${align.woodScreenY.toFixed(3)}) woodPixel=${align.woodPixel.join(',')} waterBand=${align.waterBand.join(',')} topBand=${align.topBand.join(',')}`);
+      results.push(`chromium(y-align): waterRow=${align.waterRow} woodScreenY=${align.woodScreenY.toFixed(3)} vs waterScreenY=${align.waterScreenY.toFixed(3)}`);
+      await pageAlign.close();
+
       // --- 3. WebKit mobile viewport smoke (390x844, hasTouch) ---
       const webkitBrowser = await webkit.launch();
       try {
