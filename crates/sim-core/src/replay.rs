@@ -112,7 +112,8 @@ fn valid_world_id(world_id: &str) -> bool {
         return false;
     };
     let parts: Vec<&str> = rest.split('/').collect();
-    let continent_ok = |c: &str| !c.is_empty() && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
+    let continent_ok =
+        |c: &str| !c.is_empty() && c.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
     match parts.as_slice() {
         [continent] => continent_ok(continent),
         [continent, iso2] => {
@@ -293,9 +294,26 @@ mod tests {
         replay.world_id = "earth/asia/in".into();
         replay.total_ticks = 600;
         let prompts = [
-            "wood", "stone", "crate", "anvil", "rubber ball", "magnet", "rope", "ice", "fire", "water",
-            "चाय", "diya", "kite", "cat", "balloon", "giant anvil", "flaming balloon", "wood crate",
-            "cricket bat", "samosa",
+            "wood",
+            "stone",
+            "crate",
+            "anvil",
+            "rubber ball",
+            "magnet",
+            "rope",
+            "ice",
+            "fire",
+            "water",
+            "चाय",
+            "diya",
+            "kite",
+            "cat",
+            "balloon",
+            "giant anvil",
+            "flaming balloon",
+            "wood crate",
+            "cricket bat",
+            "samosa",
         ];
         replay.inputs = prompts
             .iter()
@@ -308,7 +326,11 @@ mod tests {
             .collect();
         let bytes = encode_replay(&replay).unwrap();
         // 20 spawns must stay well under the 500-char URL budget (~375 raw bytes).
-        assert!(bytes.len() < 375, "20-spawn replay was {} bytes", bytes.len());
+        assert!(
+            bytes.len() < 375,
+            "20-spawn replay was {} bytes",
+            bytes.len()
+        );
         assert_eq!(decode_replay(&bytes).unwrap(), replay);
     }
 
