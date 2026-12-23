@@ -1,10 +1,12 @@
 // NSTY-502: compact, versioned deterministic replay codec for `#r=...` share links.
 // Payload: { replayVersion, rapierVersion, worldId, seed, totalTicks, inputs: [{ deltaTick, actionType, payload }] }
 // Wire format mirrors crates/sim-core/src/replay.rs:
-//   varint(version) string(rapierVersion) string(worldId) varint(seed) varint(totalTicks)
+//   varint(version) [u8(physicsRules) for format 2] string(rapierVersion) string(worldId) varint(seed) varint(totalTicks)
 //   varint(inputCount) then per input: varint(deltaTick), varint(actionType: 1=spawn, 2=clear), string(payload)
 // Strings are varint(byteLength) + UTF-8 bytes. The whole byte stream is base64url (no padding).
-export const REPLAY_VERSION = 1;
+export const REPLAY_VERSION = 1; // default encoder keeps producing v1 links
+export const EXPLICIT_RULES_FORMAT = 2;
+export const PHYSICS_RULES_V1 = 1;
 export const CURRENT_RAPIER_VERSION = '0.22';
 export const MISMATCH_BANNER = 'Recorded on an older simulation version — playback may differ';
 export const INVALID_BANNER = 'Replay link is invalid — starting a fresh session.';
@@ -41,7 +43,18 @@ function pushString(out, value) {
 /** Encode a replay to raw canonical bytes (shared golden vector with the Rust mirror). */
 export function encodeReplayBytes(replay) {
     const out = [];
+    if (![0, REPLAY_VERSION, EXPLICIT_RULES_FORMAT].includes(replay.replayVersion)) {
+        throw new Error('unsupported replay format');
+    }
     pushVarint(out, replay.replayVersion);
+    if (replay.replayVersion === EXPLICIT_RULES_FORMAT) {
+        if (replay.physicsRules !== PHYSICS_RULES_V1)
+            throw new Error('unsupported physics rules');
+        out.push(replay.physicsRules);
+    }
+    else if (replay.physicsRules !== undefined && replay.physicsRules !== PHYSICS_RULES_V1) {
+        throw new Error('legacy replay format cannot express new physics rules');
+    }
     pushString(out, replay.rapierVersion);
     pushString(out, replay.worldId);
     pushVarint(out, replay.seed);
@@ -135,9 +148,16 @@ export function decodeReplayBytes(bytes, current = DEFAULT_VERSION_INFO) {
                 return null;
             }
         };
-        const replayVersion = readVarint();
-        if (replayVersion === null || replayVersion > 255)
-            return fail('malformed replay: bad version');
+        // All supported envelopes use a single canonical header byte. Never
+        // reinterpret a multi-byte/unknown envelope as the legacy layout.
+        const replayVersion = bytes[pos++];
+        if (![0, REPLAY_VERSION, EXPLICIT_RULES_FORMAT].includes(replayVersion)) {
+            return fail('unsupported replay format');
+        }
+        const explicit = replayVersion === EXPLICIT_RULES_FORMAT;
+        const physicsRules = explicit ? bytes[pos++] : PHYSICS_RULES_V1;
+        if (physicsRules !== PHYSICS_RULES_V1)
+            return fail('unsupported physics rules');
         const rapierVersion = readString();
         if (rapierVersion === null || rapierVersion.length === 0)
             return fail('malformed replay: bad rapier version');
@@ -181,14 +201,15 @@ export function decodeReplayBytes(bytes, current = DEFAULT_VERSION_INFO) {
         if (pos !== bytes.length)
             return fail('malformed replay: trailing bytes');
         const warnings = [];
-        const versionMatch = replayVersion === current.version;
+        const versionMatch = replayVersion === current.version || (explicit && current.version === REPLAY_VERSION);
         const rapierMatch = rapierVersion === current.rapierVersion;
         if (!versionMatch || !rapierMatch)
             warnings.push(MISMATCH_BANNER);
-        const replay = { replayVersion, rapierVersion, worldId, seed, totalTicks, inputs };
+        const replay = { replayVersion, ...(explicit ? { physicsRules } : {}), rapierVersion, worldId, seed, totalTicks, inputs };
         return {
             ok: true,
             replay,
+            physicsRules,
             compatible: versionMatch && rapierMatch,
             warnings,
             bytes: bytes.length,

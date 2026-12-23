@@ -146,6 +146,7 @@ export interface WeatherMsg {
 }
 
 export interface WorldConfigMsg {
+  physicsRules?: number;
   gravity: number;
   temperatureC: number;
   wind: number;

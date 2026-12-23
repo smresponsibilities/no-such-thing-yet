@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { chromium } from 'playwright';
-import { decodeReplayCode, encodeReplay, MISMATCH_BANNER, INVALID_BANNER } from '../../dist/replay/codec.js';
+import { bytesToBase64Url, decodeReplayCode, encodeReplay, encodeReplayBytes, MISMATCH_BANNER, INVALID_BANNER } from '../../dist/replay/codec.js';
 
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.bin': 'application/octet-stream', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 const root = process.cwd();
@@ -165,6 +165,64 @@ try {
     assert.deepEqual(errorsD, []);
     results.push('replay malformed: safe invalid banner, no playback, zero errors');
     await ctxD.close();
+  }
+
+  // Format 2 can say exactly which physics it expects even while fresh
+  // recordings remain in format 1. No new simulation behaviors here.
+  {
+    const legacy = decodeReplayCode(recordedHash).replay;
+    const replay = { ...legacy, replayVersion: 2, physicsRules: 1 };
+    const hash = encodeReplay(replay);
+    const ctx = await browser.newContext();
+    try {
+      const p = await ctx.newPage();
+      await p.goto(base + '/index.html?engine=wasm' + hash);
+      await p.waitForFunction(() => window.__nstyReplay?.state().status === 'done');
+      const proof = await p.evaluate(async () => ({
+        engine: window.__nstyBridge.currentAdapter,
+        snap: await window.__nstySnapshot(),
+        state: window.__nstyReplay.state(),
+        copy: window.__nstyReplay.encode(),
+      }));
+      assert.equal(proof.engine, 'wasm');
+      assert.equal(proof.snap.physicsRules, 1);
+      assert.equal(proof.state.stepHash, recordedStepHash);
+      assert.equal(proof.copy, hash, 'recipient retains explicit envelope on re-share');
+      assert.equal(await p.locator('#replay-banner').isVisible(), false);
+
+      const future = encodeReplayBytes(replay);
+      future[1] = 2;
+      await p.goto(base + '/index.html?engine=wasm&pause=1#r=' + bytesToBase64Url(future));
+      await waitWasmReady(p);
+      assert.equal(await p.locator('#replay-banner').innerText(), INVALID_BANNER);
+      const rejected = await p.evaluate(async () => {
+        const { DEFAULT_WORLD } = await import('/dist/core.js');
+        const wasm = await import('/dist/wasm/nsty_sim.js');
+        await wasm.default();
+        const outcome = { tick: (await window.__nstySnapshot()).tick, constructor: false, config: false, state: 0 };
+        const w = new wasm.SimHandle(42, '');
+        const invalid = JSON.stringify({ ...DEFAULT_WORLD, physicsRules: 2 });
+        try { new wasm.SimHandle(42, invalid); } catch { outcome.constructor = true; }
+        try { w.set_config_json(invalid); } catch { outcome.config = true; }
+        outcome.state = JSON.parse(w.snapshot_json()).physicsRules;
+        w.free();
+        return outcome;
+      });
+      assert.deepEqual(rejected, { tick: 0, constructor: true, config: true, state: 1 });
+
+      await p.route('**/nsty_sim.js', r => r.fulfill({ status: 404, body: '' }));
+      await p.goto(base + '/index.html?engine=wasm' + hash);
+      await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
+      const blocked = await p.evaluate(() => ({ engine: window.__nstyBridge.currentAdapter, ...window.__nstyReplay.state() }));
+      assert.equal(blocked.engine, 'mock');
+      assert.equal(blocked.inputs, 0);
+      assert.match(blocked.error, /real WASM/);
+      assert.match(await p.locator('#replay-info').innerText(), /Replay could not complete.*Clear to start a fresh recording/);
+
+      await p.goto(base + '/index.html');
+      assert.equal(await p.evaluate(() => !!window.__nsty?.world && window.__nstyBridge === undefined), true);
+      results.push('replay rules: implicit and explicit v1 share one hash; explicit re-share and real WASM attest; unknown rules and mock fail closed; JS stays default');
+    } finally { await ctx.close(); }
   }
 
   // ================= 2. NSTY-503: lazy 8s watermarked clip recorder (Chromium WebM) =================

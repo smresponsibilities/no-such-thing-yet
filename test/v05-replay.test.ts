@@ -87,6 +87,26 @@ for (const [label, patch] of [
   assert.equal(decoded.replay?.inputs.length, 2);
 }
 
+// Physics law compatibility is independent of the envelope and Rapier version.
+{
+  const old = encodeReplayBytes(goldenReplay());
+  const oldDecoded = decodeReplayCode(bytesToBase64Url(old));
+  assert.equal(oldDecoded.physicsRules, 1, 'legacy bytes bind to v1 physics without rewriting the link');
+  const explicit = new Uint8Array([2, 1, ...old.subarray(1)]);
+  const newDecoded = decodeReplayCode(bytesToBase64Url(explicit));
+  assert.equal(newDecoded.ok, true);
+  assert.equal(newDecoded.compatible, true);
+  assert.equal(newDecoded.physicsRules, 1);
+  assert.deepEqual(encodeReplayBytes(newDecoded.replay!), explicit, 'explicit version survives re-share');
+  assert.deepEqual(encodeReplayBytes(oldDecoded.replay!), old, 'legacy bytes survive re-share');
+  for (const bytes of [[2, 0, ...old.subarray(1)], [2, 2, ...old.subarray(1)], [2, 0x81, 0, ...old.subarray(1)], [2], [9, ...old.subarray(1)]]) {
+    const result = decodeReplayCode(bytesToBase64Url(new Uint8Array(bytes)));
+    assert.ok(!result.ok && !result.replay, 'unknown, overlong or absent rules never fall back to legacy');
+  }
+  assert.throws(() => encodeReplayBytes({ ...goldenReplay(), replayVersion: 2 }));
+  assert.throws(() => encodeReplayBytes({ ...goldenReplay(), physicsRules: 2 } as Replay));
+}
+
 // 4. Malformed / oversized hashes are rejected safely (never throw).
 {
   const good = encodeReplay(goldenReplay());

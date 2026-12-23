@@ -1,4 +1,4 @@
-import { World, OBJECTS } from './core.js';
+import { World, OBJECTS, DEFAULT_WORLD } from './core.js';
 import { FrameBridge, BrowserWorkerTransport } from './worker/bridge.js';
 import { PartInstance, WorkerStats } from './worker/protocol.js';
 import { WebGL2Renderer } from './renderer/webgl2-instanced.js';
@@ -12,6 +12,8 @@ import {
   encodeReplay,
   parseReplayHash,
   REPLAY_VERSION,
+  EXPLICIT_RULES_FORMAT,
+  PHYSICS_RULES_V1,
   REPLAY_LIMITS,
   CURRENT_RAPIER_VERSION,
   MISMATCH_BANNER,
@@ -240,7 +242,7 @@ if (!useWasmPipeline) {
   const worker = new Worker(new URL('./worker/sim-worker.js', import.meta.url), { type: 'module' });
   const bridge = new FrameBridge(new BrowserWorkerTransport(worker), {
     seed,
-    config: bootConfig,
+    config: replayBoot ? { ...DEFAULT_WORLD, ...bootConfig, physicsRules: replayParsed?.physicsRules ?? PHYSICS_RULES_V1 } : bootConfig,
     onReady: (adapter) => {
       const name = bootRegion?.bundle?.manifest?.name;
       status.textContent = `v0.1 engine ready (${adapter}${rendererKind === 'webgl2' ? ' + webgl2' : ' + canvas2d'})${name ? ` · ${name} pack` : ''}`;
@@ -345,7 +347,8 @@ if (!useWasmPipeline) {
       prev = entry.tick;
     }
     return {
-      replayVersion: REPLAY_VERSION,
+      replayVersion: replayBoot?.replayVersion === EXPLICIT_RULES_FORMAT ? EXPLICIT_RULES_FORMAT : REPLAY_VERSION,
+      ...(replayBoot?.replayVersion === EXPLICIT_RULES_FORMAT ? { physicsRules: replayBoot.physicsRules } : {}),
       rapierVersion: CURRENT_RAPIER_VERSION,
       worldId: activeRegion?.packId ?? 'core',
       seed,
@@ -380,6 +383,11 @@ if (!useWasmPipeline) {
     for (let i = 0; i < 4000 && !bridge.isReady; i++) await sleep(10);
     try {
       if (!bridge.isReady) throw new Error('engine not ready');
+      if (replay.replayVersion === EXPLICIT_RULES_FORMAT) {
+        if (bridge.currentAdapter !== 'wasm') throw new Error('explicit replay rules require the real WASM engine');
+        const boot = await bridge.snapshot();
+        if (boot?.physicsRules !== replay.physicsRules) throw new Error('the engine did not attest the explicit physics rules');
+      }
       // Wire deltas and totalTicks share one absolute clock. A clear resets the
       // physical world, not that clock. Preserve actions for re-share and continuation.
       let elapsed = 0;
@@ -394,6 +402,9 @@ if (!useWasmPipeline) {
       if (replay.totalTicks > elapsed) bridge.step(replay.totalTicks - elapsed);
       replayTick = replay.totalTicks;
       const snap = await bridge.snapshot();
+      if (replay.replayVersion === EXPLICIT_RULES_FORMAT && snap?.physicsRules !== replay.physicsRules) {
+        throw new Error('the engine changed the explicit physics rules');
+      }
       replayState.stepHash = typeof snap?.stepHash === 'string' ? snap.stepHash : null;
       replayState.tick = typeof snap?.tick === 'number' ? snap.tick : replayTick;
       replayState.status = 'done';
@@ -402,6 +413,7 @@ if (!useWasmPipeline) {
       replayState.status = 'error';
       replayState.error = e instanceof Error ? e.message : String(e);
       replayTooLarge = true; // a partial playback isn't a shareable recording
+      if (replayInfo) replayInfo.textContent = 'Replay could not complete with this simulation build. Clear to start a fresh recording.';
     } finally {
       replayState.active = false;
     }

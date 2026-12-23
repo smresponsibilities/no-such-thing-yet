@@ -1,4 +1,4 @@
-import { World, OBJECTS } from './core.js';
+import { World, OBJECTS, DEFAULT_WORLD } from './core.js';
 import { FrameBridge, BrowserWorkerTransport } from './worker/bridge.js';
 import { WebGL2Renderer } from './renderer/webgl2-instanced.js';
 import { Canvas2DRenderer } from './renderer/canvas2d-fallback.js';
@@ -6,7 +6,7 @@ import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/a
 import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
 import { PackLoader } from './region-packs.js';
-import { encodeReplay, parseReplayHash, REPLAY_VERSION, REPLAY_LIMITS, CURRENT_RAPIER_VERSION, MISMATCH_BANNER, INVALID_BANNER, } from './replay/codec.js';
+import { encodeReplay, parseReplayHash, REPLAY_VERSION, EXPLICIT_RULES_FORMAT, PHYSICS_RULES_V1, REPLAY_LIMITS, CURRENT_RAPIER_VERSION, MISMATCH_BANNER, INVALID_BANNER, } from './replay/codec.js';
 const canvas = document.getElementById('game');
 const input = document.getElementById('prompt');
 const status = document.getElementById('status');
@@ -265,7 +265,7 @@ else {
     const worker = new Worker(new URL('./worker/sim-worker.js', import.meta.url), { type: 'module' });
     const bridge = new FrameBridge(new BrowserWorkerTransport(worker), {
         seed,
-        config: bootConfig,
+        config: replayBoot ? { ...DEFAULT_WORLD, ...bootConfig, physicsRules: replayParsed?.physicsRules ?? PHYSICS_RULES_V1 } : bootConfig,
         onReady: (adapter) => {
             const name = bootRegion?.bundle?.manifest?.name;
             status.textContent = `v0.1 engine ready (${adapter}${rendererKind === 'webgl2' ? ' + webgl2' : ' + canvas2d'})${name ? ` · ${name} pack` : ''}`;
@@ -384,7 +384,8 @@ else {
             prev = entry.tick;
         }
         return {
-            replayVersion: REPLAY_VERSION,
+            replayVersion: replayBoot?.replayVersion === EXPLICIT_RULES_FORMAT ? EXPLICIT_RULES_FORMAT : REPLAY_VERSION,
+            ...(replayBoot?.replayVersion === EXPLICIT_RULES_FORMAT ? { physicsRules: replayBoot.physicsRules } : {}),
             rapierVersion: CURRENT_RAPIER_VERSION,
             worldId: activeRegion?.packId ?? 'core',
             seed,
@@ -428,6 +429,13 @@ else {
         try {
             if (!bridge.isReady)
                 throw new Error('engine not ready');
+            if (replay.replayVersion === EXPLICIT_RULES_FORMAT) {
+                if (bridge.currentAdapter !== 'wasm')
+                    throw new Error('explicit replay rules require the real WASM engine');
+                const boot = await bridge.snapshot();
+                if (boot?.physicsRules !== replay.physicsRules)
+                    throw new Error('the engine did not attest the explicit physics rules');
+            }
             // Wire deltas and totalTicks share one absolute clock. A clear resets the
             // physical world, not that clock. Preserve actions for re-share and continuation.
             let elapsed = 0;
@@ -446,6 +454,9 @@ else {
                 bridge.step(replay.totalTicks - elapsed);
             replayTick = replay.totalTicks;
             const snap = await bridge.snapshot();
+            if (replay.replayVersion === EXPLICIT_RULES_FORMAT && snap?.physicsRules !== replay.physicsRules) {
+                throw new Error('the engine changed the explicit physics rules');
+            }
             replayState.stepHash = typeof snap?.stepHash === 'string' ? snap.stepHash : null;
             replayState.tick = typeof snap?.tick === 'number' ? snap.tick : replayTick;
             replayState.status = 'done';
@@ -456,6 +467,8 @@ else {
             replayState.status = 'error';
             replayState.error = e instanceof Error ? e.message : String(e);
             replayTooLarge = true; // a partial playback isn't a shareable recording
+            if (replayInfo)
+                replayInfo.textContent = 'Replay could not complete with this simulation build. Clear to start a fresh recording.';
         }
         finally {
             replayState.active = false;

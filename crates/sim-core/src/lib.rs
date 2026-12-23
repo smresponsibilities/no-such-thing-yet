@@ -182,6 +182,8 @@ pub struct WorldConfig {
     pub terrain_profile: TerrainProfile,
     #[serde(default)]
     pub weather: Weather,
+    #[serde(default)]
+    pub physics_rules: replay::PhysicsRules,
 }
 impl Default for WorldConfig {
     fn default() -> Self {
@@ -193,6 +195,7 @@ impl Default for WorldConfig {
             oxygen: 1.0,
             terrain_profile: TerrainProfile::default(),
             weather: Weather::default(),
+            physics_rules: replay::PhysicsRules::default(),
         }
     }
 }
@@ -889,6 +892,8 @@ fn atlas_uv(part_id: &str) -> Option<[f32; 4]> {
 pub struct Snapshot {
     pub replay_version: u32,
     pub rapier_version: String,
+    #[serde(default)]
+    pub physics_rules: replay::PhysicsRules,
     pub seed: u64,
     pub tick: u64,
     pub rng_draws: u64,
@@ -2886,6 +2891,7 @@ impl World {
         Snapshot {
             replay_version: REPLAY_VERSION,
             rapier_version: RAPIER_VERSION.to_string(),
+            physics_rules: self.config.physics_rules,
             seed: self.seed,
             tick: self.tick,
             rng_draws: self.rng_draws,
