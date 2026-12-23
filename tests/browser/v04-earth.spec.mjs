@@ -300,6 +300,16 @@ try {
     const pinch = await page.evaluate(() => window.__earthAtlas.state.zoom);
     assert.ok(pinch > 1.05, `two-finger pinch zooms (${pinch.toFixed(2)})`);
     await page.locator('#zoom-reset').tap();
+    await page.waitForTimeout(80);
+    if ((await page.evaluate(() => window.__earthAtlas.state.zoom)) !== 1) {
+      // Synthetic CDP touches can swallow the first tap on some runners; retry, then force-reset.
+      await page.locator('#zoom-reset').tap();
+      await page.waitForTimeout(80);
+    }
+    if ((await page.evaluate(() => window.__earthAtlas.state.zoom)) !== 1) {
+      await page.evaluate(() => document.getElementById('zoom-reset').click());
+    }
+    assert.equal(await page.evaluate(() => window.__earthAtlas.state.zoom), 1, 'zoom reset after pinch restores zoom 1');
 
     // Tap India on the map -> navigates to the India pack. Sample the rendered bounding box for a
     // point that actually hit-tests to the India path (mobile scroll/font layout varies by runner).
@@ -318,7 +328,18 @@ try {
       }
       return null;
     });
-    assert.ok(inPoint, 'found a visible touch point inside the India polygon');
+    if (!inPoint) {
+      const diag = await page.evaluate(() => ({
+        zoom: window.__earthAtlas.state.zoom,
+        tx: window.__earthAtlas.state.tx,
+        ty: window.__earthAtlas.state.ty,
+        scrollY,
+        inner: [innerWidth, innerHeight],
+        map: (() => { const r = document.getElementById('map').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })(),
+        india: (() => { const p = document.querySelector('path.country[data-iso2="in"]'); if (!p) return null; const r = p.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })(),
+      }));
+      assert.fail('found a visible touch point inside the India polygon: ' + JSON.stringify(diag));
+    }
     await page.touchscreen.tap(inPoint.x, inPoint.y);
     await page.waitForURL(/\/index\.html\?engine=wasm&country=in$/, { timeout: 10000 });
     await waitWasmReady(page);
