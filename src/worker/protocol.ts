@@ -40,6 +40,7 @@ export const STATE_FLAGS = {
   GHOSTLY: 1 << 5,
   GIANT: 1 << 6,
   TINT_MODE: 1 << 7,
+  PARTICLE: 1 << 8,
 } as const;
 
 export type StateFlagName = keyof typeof STATE_FLAGS;

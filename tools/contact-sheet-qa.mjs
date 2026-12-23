@@ -9,6 +9,7 @@
 // and runs a deterministic 180-tick WASM arena test (gravity drop, fire contact, water basin).
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { PALETTE } from './generate-parts.mjs';
@@ -451,7 +452,7 @@ export async function runQa({ objects, sheetPath, jsonPath, browser = true }) {
   return { report, sheetWritten };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = process.argv.slice(2);
   const fixtures = args.includes('--fixtures');

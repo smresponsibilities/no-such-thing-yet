@@ -43,9 +43,10 @@ async function waitWasmReady(page) {
 const { server, port } = await serve();
 const base = `http://127.0.0.1:${port}`;
 const CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+const LAUNCH_OPTS = process.platform === 'win32' ? { channel: 'chromium', args: CHROME_ARGS } : { args: CHROME_ARGS };
 fs.mkdirSync('artifacts', { recursive: true });
 const results = [];
-const browser = await chromium.launch({ args: CHROME_ARGS });
+const browser = await chromium.launch(LAUNCH_OPTS);
 
 try {
   // ================= 1. NSTY-502: record in Context A -> replay in fresh Context B =================
@@ -57,7 +58,7 @@ try {
     const pageA = await ctxA.newPage();
     const errorsA = [];
     watch(pageA, errorsA);
-    await pageA.goto(`${base}/index.html?engine=wasm&pause=1`, { waitUntil: 'load' });
+    await pageA.goto(`${base}/index.html?engine=wasm&pause=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await waitWasmReady(pageA);
     assert.equal(await pageA.evaluate(() => window.__nstyBridge.currentAdapter), 'wasm', 'replay recording runs on the real WASM adapter');
 
@@ -96,7 +97,7 @@ try {
     const pageB = await ctxB.newPage();
     const errorsB = [];
     watch(pageB, errorsB);
-    await pageB.goto(`${base}/index.html?engine=wasm&pause=1${recordedHash}`, { waitUntil: 'load' });
+    await pageB.goto(`${base}/index.html?engine=wasm&pause=1${recordedHash}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await pageB.waitForFunction(() => window.__nstyReplay && window.__nstyReplay.state().status === 'done', null, { timeout: 30000 });
     const stateB = await pageB.evaluate(() => window.__nstyReplay.state());
     const snapB = await pageB.evaluate(() => window.__nstySnapshot());
@@ -140,7 +141,7 @@ try {
     const pageC = await ctxC.newPage();
     const errorsC = [];
     watch(pageC, errorsC);
-    await pageC.goto(`${base}/index.html?engine=wasm&pause=1${mismatched}`, { waitUntil: 'load' });
+    await pageC.goto(`${base}/index.html?engine=wasm&pause=1${mismatched}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await pageC.waitForFunction(() => window.__nstyReplay && window.__nstyReplay.state().status === 'done', null, { timeout: 30000 });
     await pageC.waitForFunction(() => document.getElementById('replay-banner') && !document.getElementById('replay-banner').hidden, null, { timeout: 5000 });
     const bannerText = await pageC.locator('#replay-banner').innerText();
@@ -157,7 +158,7 @@ try {
     const pageD = await ctxD.newPage();
     const errorsD = [];
     watch(pageD, errorsD);
-    await pageD.goto(`${base}/index.html?engine=wasm&pause=1#r=not-a-valid-replay$$$`, { waitUntil: 'load' });
+    await pageD.goto(`${base}/index.html?engine=wasm&pause=1#r=not-a-valid-replay$$$`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await waitWasmReady(pageD);
     await pageD.waitForFunction(() => document.getElementById('replay-banner') && !document.getElementById('replay-banner').hidden, null, { timeout: 5000 });
     assert.equal(await pageD.locator('#replay-banner').innerText(), INVALID_BANNER);
@@ -176,7 +177,7 @@ try {
     const ctx = await browser.newContext();
     try {
       const p = await ctx.newPage();
-      await p.goto(base + '/index.html?engine=wasm' + hash);
+      await p.goto(base + '/index.html?engine=wasm' + hash, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await p.waitForFunction(() => window.__nstyReplay?.state().status === 'done');
       const proof = await p.evaluate(async () => ({
         engine: window.__nstyBridge.currentAdapter,
@@ -192,7 +193,7 @@ try {
 
       const future = encodeReplayBytes(replay);
       future[1] = 3;
-      await p.goto(base + '/index.html?engine=wasm&pause=1#r=' + bytesToBase64Url(future));
+      await p.goto(base + '/index.html?engine=wasm&pause=1#r=' + bytesToBase64Url(future), { waitUntil: 'domcontentloaded', timeout: 60000 });
       await waitWasmReady(p);
       assert.equal(await p.locator('#replay-banner').innerText(), INVALID_BANNER);
       const rejected = await p.evaluate(async () => {
@@ -214,7 +215,7 @@ try {
       assert.deepEqual(rejected, { tick: 0, constructor: true, config: true, state: 1 });
 
       await p.route('**/nsty_sim.js', r => r.fulfill({ status: 404, body: '' }));
-      await p.goto(base + '/index.html?engine=wasm&pause=1&missing-wasm=1' + hash);
+      await p.goto(base + '/index.html?engine=wasm&pause=1&missing-wasm=1' + hash, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
       const blocked = await p.evaluate(() => ({ engine: window.__nstyBridge.currentAdapter, ...window.__nstyReplay.state() }));
       assert.equal(blocked.engine, 'mock');
@@ -222,13 +223,13 @@ try {
       assert.match(blocked.error, /real WASM/);
       assert.match(await p.locator('#replay-info').innerText(), /Replay could not complete.*Clear to start a fresh recording/);
 
-      await p.goto(base + '/index.html?engine=wasm&pause=1&legacy=1' + recordedHash);
+      await p.goto(base + '/index.html?engine=wasm&pause=1&legacy=1' + recordedHash, { waitUntil: 'domcontentloaded', timeout: 60000 });
       await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
       assert.equal(await p.evaluate(() => window.__nstyReplay.state().inputs), 0, 'legacy links must not fake success in the mock either');
-      await p.goto(base + '/index.html?engine=wasm&pause=1');
+      await p.goto(base + '/index.html?engine=wasm&pause=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
       await p.waitForFunction(() => window.__nstyBridge?.currentAdapter === 'mock');
       assert.equal(await p.evaluate(() => window.__nstyReplay.state().status), 'idle');
-      await p.goto(base + '/index.html');
+      await p.goto(base + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 });
       assert.equal(await p.evaluate(() => !!window.__nsty?.world && window.__nstyBridge === undefined), true);
       results.push('replay rules: implicit and explicit v1 share one hash; explicit re-share and real WASM attest; unknown rules and mock fail closed; JS stays default');
     } finally { await ctx.close(); }
@@ -252,67 +253,68 @@ try {
         return { deltaTick: 0, actionType: 'spawn', payload: prompt };
       }),
     });
-    const safari = await webkit.launch();
-    try {
-      for (const driver of [browser, safari]) {
-        const ctx = await driver.newContext();
-        try {
-          const p = await ctx.newPage();
-          await p.goto(base + '/index.html?engine=wasm&pause=1' + rulesLink);
-          await p.waitForFunction(() => window.__nstyReplay?.state().status === 'done');
-          const receipt = await p.evaluate(async () => ({
-            hash: (await window.__nstySnapshot()).stepHash,
-            laws: (await window.__nstySnapshot()).physicsRules,
-            quarantine: (await window.__nstySnapshot()).quarantineCount,
-            link: window.__nstyReplay.encode(),
-          }));
-          assert.deepEqual(receipt, { hash: fanGolden.stepHash, laws: 2, quarantine: 0, link: rulesLink });
-          const shoreline = await p.evaluate(async ({ config, seed, spawns, steps }) => {
-            const { default: init, SimHandle } = await import('/dist/wasm/nsty_sim.js');
-            const { STATE_FLAGS } = await import('/dist/worker/protocol.js');
-            await init();
-            const run = fill => {
-              const w = new SimHandle(seed, JSON.stringify(config));
-              try {
-                if (fill) w.fill_water_basin();
-                for (const {prompt, x, y} of spawns) w.request_spawn_at(prompt, x / 100, y / 100);
-                w.step_many(steps);
-                const f = w.frame();
-                return {
-                  snap: JSON.parse(w.snapshot_json()),
-                  y: f[1], wet: (new Uint32Array(f.buffer, f.byteOffset)[10] & STATE_FLAGS.WET) !== 0,
-                };
-              } finally { w.free(); }
-            };
-            return { wet: run(true), dry: run(false) };
-          }, shore);
-          assert.equal(shoreline.wet.snap.stepHash, shoreGolden.stepHash, 'CLI and WASM must agree on the exact shoreline');
-          assert.equal(shoreline.wet.snap.physicsRules, 2);
-          assert.equal(shoreline.wet.snap.quarantineCount, 0);
-          assert.equal(shoreline.wet.wet, true);
-          assert.equal(shoreline.dry.wet, false);
-          assert.ok(shoreline.wet.y < shoreline.dry.y && shoreline.dry.y < 2.0);
-          await p.locator('#clear').click();
-          const cleared = await p.evaluate(async () => ({
-            rules: (await window.__nstySnapshot()).physicsRules,
-            shape: window.__nstyReplay.build(),
-          }));
-          assert.equal(cleared.rules, 2, 'clear keeps the negotiated simulation law');
-          assert.deepEqual(cleared.shape.inputs, []);
-          assert.equal(cleared.shape.physicsRules, 2);
+    for (const kind of ['chromium', 'webkit']) {
+      const driver = kind === 'webkit' ? await webkit.launch() : browser;
+      const ctx = await driver.newContext();
+      try {
+        const p = await ctx.newPage();
+        await p.goto(base + '/index.html?engine=wasm&pause=1' + rulesLink, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await p.waitForFunction(() => window.__nstyReplay?.state().status === 'done');
+        const receipt = await p.evaluate(async () => ({
+          hash: (await window.__nstySnapshot()).stepHash,
+          laws: (await window.__nstySnapshot()).physicsRules,
+          quarantine: (await window.__nstySnapshot()).quarantineCount,
+          link: window.__nstyReplay.encode(),
+        }));
+        assert.deepEqual(receipt, { hash: fanGolden.stepHash, laws: 2, quarantine: 0, link: rulesLink });
+        const shoreline = await p.evaluate(async ({ config, seed, spawns, steps }) => {
+          const { default: init, SimHandle } = await import('/dist/wasm/nsty_sim.js');
+          const { STATE_FLAGS } = await import('/dist/worker/protocol.js');
+          await init();
+          const run = fill => {
+            const w = new SimHandle(seed, JSON.stringify(config));
+            try {
+              if (fill) w.fill_water_basin();
+              for (const {prompt, x, y} of spawns) w.request_spawn_at(prompt, x / 100, y / 100);
+              w.step_many(steps);
+              const f = w.frame();
+              return {
+                snap: JSON.parse(w.snapshot_json()),
+                y: f[1], wet: (new Uint32Array(f.buffer, f.byteOffset)[10] & STATE_FLAGS.WET) !== 0,
+              };
+            } finally { w.free(); }
+          };
+          return { wet: run(true), dry: run(false) };
+        }, shore);
+        assert.equal(shoreline.wet.snap.stepHash, shoreGolden.stepHash, 'CLI and WASM must agree on the exact shoreline');
+        assert.equal(shoreline.wet.snap.physicsRules, 2);
+        assert.equal(shoreline.wet.snap.quarantineCount, 0);
+        assert.equal(shoreline.wet.wet, true);
+        assert.equal(shoreline.dry.wet, false);
+        assert.ok(shoreline.wet.y < shoreline.dry.y && shoreline.dry.y < 2.0);
+        await p.locator('#clear').click();
+        const cleared = await p.evaluate(async () => ({
+          rules: (await window.__nstySnapshot()).physicsRules,
+          shape: window.__nstyReplay.build(),
+        }));
+        assert.equal(cleared.rules, 2, 'clear keeps the negotiated simulation law');
+        assert.deepEqual(cleared.shape.inputs, []);
+        assert.equal(cleared.shape.physicsRules, 2);
 
-          if (driver === browser) {
-            await p.route('**/nsty_sim.js', r => r.fulfill({ status: 404, body: '' }));
-            await p.goto(base + '/index.html?engine=wasm' + rulesLink);
-            await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
-            const fail = await p.evaluate(() => ({ engine: window.__nstyBridge.currentAdapter, ...window.__nstyReplay.state() }));
-            assert.equal(fail.engine, null, 'rule 2 must never instantiate the fallback world');
-            assert.equal(fail.inputs, 0);
-            assert.match(fail.error, /rules 2 require the real WASM/);
-          }
-        } finally { await ctx.close(); }
+        if (kind === 'chromium') {
+          await p.route('**/nsty_sim.js', r => r.fulfill({ status: 404, body: '' }));
+          await p.goto(base + '/index.html?engine=wasm' + rulesLink, { waitUntil: 'domcontentloaded', timeout: 60000 });
+          await p.waitForFunction(() => window.__nstyReplay?.state().status === 'error');
+          const fail = await p.evaluate(() => ({ engine: window.__nstyBridge.currentAdapter, ...window.__nstyReplay.state() }));
+          assert.equal(fail.engine, null, 'rule 2 must never instantiate the fallback world');
+          assert.equal(fail.inputs, 0);
+          assert.match(fail.error, /rules 2 require the real WASM/);
+        }
+      } finally {
+        await ctx.close();
+        if (kind === 'webkit') await driver.close();
       }
-    } finally { await safari.close(); }
+    }
     results.push('rule 2: real Chromium + WebKit match both CLI goldens, retain rules through Clear, and reject fallback before step 0');
   }
 
@@ -327,7 +329,7 @@ try {
       const u = new URL(r.url());
       if (u.pathname.includes('/recorder/')) recorderRequests.push(u.pathname);
     });
-    await page.goto(`${base}/index.html?engine=wasm&pause=1`, { waitUntil: 'load' });
+    await page.goto(`${base}/index.html?engine=wasm&pause=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await waitWasmReady(page);
     await page.fill('#prompt', 'giant anvil');
     await page.click('#spawn');
@@ -372,7 +374,7 @@ try {
     const page = await ctx.newPage();
     const errors = [];
     watch(page, errors);
-    await page.goto(`${base}/index.html?engine=wasm&pause=1`, { waitUntil: 'load' });
+    await page.goto(`${base}/index.html?engine=wasm&pause=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await waitWasmReady(page);
     assert.equal(await page.evaluate(() => typeof window.MediaRecorder), 'undefined', 'MediaRecorder is mocked away');
     await page.fill('#prompt', 'giant anvil');
@@ -413,7 +415,7 @@ try {
       const u = new URL(r.url());
       if (u.hostname !== '127.0.0.1') external.push(r.url());
     });
-    await page.goto(`${base}/earth/index.html`, { waitUntil: 'load' });
+    await page.goto(`${base}/earth/index.html`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => window.__earthAtlas && window.__earthAtlas.state.loaded === true && window.__earthAtlas.coverage(), null, { timeout: 20000 });
 
     // Progress bar + headline stats.
@@ -476,10 +478,17 @@ try {
 
   // Record actual game canvases from a fixed-tick fall. Read back each render through
   // a separate destination canvas (never replace or redraw the production frame).
-  for (const [prompt, output] of [['giant anvil', 'v05-motion-strip'], ['wheeled bicycle', 'v05-wheel-strip'], ['cat', 'v05-cat-foot-strip']]) {
+  for (const [prompt, output] of [
+    ['giant anvil', 'v05-motion-strip'],
+    ['wheeled bicycle', 'v05-wheel-strip'],
+    ['cat', 'v05-cat-foot-strip'],
+    ['duck', 'v05-duck-strip'],
+    ['winged plane', 'v05-winged-strip'],
+    ['rope', 'v05-rope-strip'],
+  ]) {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto(base + '/index.html?engine=wasm&pause=1');
+    await page.goto(base + '/index.html?engine=wasm&pause=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await waitWasmReady(page);
     await page.waitForFunction(() => window.__nstyDebugStats().atlas.loaded);
     await page.fill('#prompt', prompt);
@@ -531,7 +540,7 @@ try {
       const repeated = await browser.newContext();
       const p = await repeated.newPage();
       try {
-        await p.goto(base + '/index.html?engine=wasm&pause=1');
+        await p.goto(base + '/index.html?engine=wasm&pause=1', { waitUntil: 'domcontentloaded', timeout: 60000 });
         await waitWasmReady(p);
         await p.fill('#prompt', prompt);
         await p.click('#spawn');
@@ -559,7 +568,7 @@ try {
     const ctx = await browser.newContext();
     try {
       const page = await ctx.newPage();
-      await page.goto(base + '/index.html');
+      await page.goto(base + '/index.html', { waitUntil: 'domcontentloaded', timeout: 60000 });
       const samples = await page.evaluate(async () => {
         const { World, DEFAULT_WORLD } = await import('/dist/core.js');
         const { MockAdapter } = await import('/dist/worker/mock-adapter.js');

@@ -4,6 +4,7 @@
 // Usage: node tools/pack-compiler.mjs [--out dist/packs]
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { PALETTE, PALETTE_NAMES } from './generate-parts.mjs';
 import { discoverEarthPacks, packEntries, buildEarthRegistry, buildEarthCoverage, collectSituations, readJsonSafe } from './earth-packs.mjs';
@@ -555,7 +556,7 @@ export function compileEarthPacks({ root = '.', outDir = 'dist/packs' } = {}) {
   return { packs: results, registry, coverage, situations: situations.length };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const outIdx = process.argv.indexOf('--out');
   const outDir = outIdx >= 0 ? process.argv[outIdx + 1] : 'dist/packs';

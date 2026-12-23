@@ -37,7 +37,7 @@ const CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webg
 const results = [];
 
 try {
-  const browser = await chromium.launch({ args: CHROME_ARGS });
+  const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chromium', args: CHROME_ARGS } : { args: CHROME_ARGS });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const errors = [];

@@ -56,6 +56,8 @@ export interface FrameMeta {
   grid?: Uint8Array;
   gridRevision?: number;
   gridCells?: number;
+  /** Newly arrived simulation events for visual FX (non-draining). */
+  events?: QueuedSimEvent[];
 }
 
 interface Latest {
@@ -147,9 +149,11 @@ export class FrameBridge {
     this.lastStats = msg.stats;
     // Copy newly seen discrete events. The worker keeps them queued until acked.
     let maxSeq = this.seenEventSeq;
+    const newEvents: QueuedSimEvent[] = [];
     for (const e of msg.events) {
       if (e.seq > this.seenEventSeq) {
         this.pendingEvents.push(e);
+        newEvents.push(e);
         if (e.seq > maxSeq) maxSeq = e.seq;
       }
     }
@@ -165,6 +169,7 @@ export class FrameBridge {
       grid,
       gridRevision: msg.gridRevision,
       gridCells: msg.gridCells,
+      events: newEvents,
     });
   }
 

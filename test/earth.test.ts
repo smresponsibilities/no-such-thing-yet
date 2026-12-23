@@ -86,7 +86,7 @@ try {
   fs.writeFileSync(path.join(isDir, 'situations.json'), JSON.stringify({ schemaVersion: 1, situations: [] }, null, 2));
 
   const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-  const build = spawnSync(npm, ['run', 'build:packs'], { cwd: tmp, encoding: 'utf8' });
+  const build = spawnSync(npm, ['run', 'build:packs'], { cwd: tmp, shell: process.platform === 'win32', encoding: 'utf8' });
   assert.equal(build.status, 0, `build:packs failed in temp workspace: ${build.stdout}\n${build.stderr}`);
 
   const after = JSON.parse(fs.readFileSync(path.join(tmp, 'dist', 'packs', 'earth-registry.json'), 'utf8'));

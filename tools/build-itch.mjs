@@ -3,6 +3,7 @@
 // Run after `npm run build` (tsc). Usage: node tools/build-itch.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const root = process.cwd();
@@ -79,5 +80,5 @@ function main() {
   console.log(`build:itch ok: dist-itch.zip (${zip.length} bytes, ${files.length} files: ${files.map(f => f.name).join(', ')})`);
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) main();

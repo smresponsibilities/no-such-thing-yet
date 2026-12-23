@@ -59,7 +59,7 @@ const base = `http://127.0.0.1:${port}`;
 const CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
 fs.mkdirSync('artifacts', { recursive: true });
 const results = [];
-const browser = await chromium.launch({ args: CHROME_ARGS });
+const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chromium', args: CHROME_ARGS } : { args: CHROME_ARGS });
 
 try {
   // ================= 1. Desktop: Earth Atlas -> India pack -> situation -> screenshots =================

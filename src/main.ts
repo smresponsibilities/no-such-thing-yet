@@ -4,6 +4,7 @@ import { PartInstance, WorkerStats } from './worker/protocol.js';
 import { WebGL2Renderer } from './renderer/webgl2-instanced.js';
 import { Canvas2DRenderer } from './renderer/canvas2d-fallback.js';
 import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/atlas-cache.js';
+import { CelFxSystem } from './fx/cel-particles.js';
 import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
 import type { LexiconContext } from './lexicon.js';
@@ -130,7 +131,7 @@ if (!useWasmPipeline) {
       return null;
     }
   }
-  const bootRegion = await resolveRegion();
+  function startWasmPipeline(bootRegion: ActiveRegion | null): void {
   const bootConfig = bootRegion?.bundle?.worldConfig ?? undefined;
 
   (window as any).__nstyLexicon = {
@@ -216,19 +217,19 @@ if (!useWasmPipeline) {
     c2dRenderer = makeCanvas2D(fresh);
   }
 
-  function render(parts: PartInstance[], grid: Uint8Array | null = latestGrid, rev = gridRevision): void {
+  function render(parts: PartInstance[], grid: Uint8Array | null = latestGrid, rev = gridRevision, shake: [number, number] = [0, 0]): void {
     const t = performance.now() / 1000;
     const r0 = benchMode ? performance.now() : 0;
     if (rendererKind === 'webgl2' && glRenderer) {
       atlasCache.beginFrame();
       atlasCache.use('core');
-      glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t, grid, rev);
+      glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t, grid, rev, shake);
       drawCalls = glRenderer.drawCalls;
       const err = glRenderer.gl.getError();
       if (err !== 0) glError = err;
       framesRendered++;
     } else if (c2dRenderer) {
-      c2dRenderer.render(parts, grid);
+      c2dRenderer.render(parts, grid, shake);
       drawCalls = c2dRenderer.drawCalls;
       framesRendered++;
     }
@@ -239,6 +240,7 @@ if (!useWasmPipeline) {
     }
   }
 
+  const celFx = new CelFxSystem();
   const seed = replayBoot ? replayBoot.seed >>> 0 : 42;
   const worker = new Worker(new URL('./worker/sim-worker.js', import.meta.url), { type: 'module' });
   const bridge = new FrameBridge(new BrowserWorkerTransport(worker), {
@@ -258,7 +260,12 @@ if (!useWasmPipeline) {
         stepSamples.push(meta.stats.stepMsP50);
         while (stepSamples.length > 240) stepSamples.shift();
       }
-      render(parts, meta.grid ?? null, gridRevision);
+      if (!benchMode) {
+        celFx.stepFromSim(meta.stats.tick ?? 0, meta.events ?? [], parts);
+      }
+      const fxParts = benchMode ? parts : [...parts, ...celFx.toInstances()];
+      const fxShake = benchMode ? ([0, 0] as [number, number]) : celFx.shake;
+      render(fxParts, meta.grid ?? null, gridRevision, fxShake);
     },
   });
   bridge.onError((m) => { status.dataset.error = m; });
@@ -314,6 +321,7 @@ if (!useWasmPipeline) {
     // A clear restarts from the same seed, so the shareable timeline restarts too.
     replayLog.length = 0;
     replayTick = 0;
+    celFx.reset();
     bridge.clear(seed);
     status.textContent = 'Cleared';
   });
@@ -643,4 +651,7 @@ if (!useWasmPipeline) {
     })();
   }
   void ticker;
+  }
+  if (!countryParam && !continentParam) startWasmPipeline(null);
+  else void resolveRegion().then(startWasmPipeline);
 }

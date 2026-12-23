@@ -792,29 +792,67 @@ struct RenderPose {
     lean: f32,
     impact: f32,
     impact_speed: f32,
+    squash: f32,
+    squash_vel: f32,
+    bounce: f32,
+    bounce_vel: f32,
+    phase: f32,
 }
 
 impl RenderPose {
     fn contact(&mut self, downward_speed: f32) {
-        if downward_speed.is_finite() && downward_speed > 1.0 {
+        if downward_speed.is_finite() && downward_speed > 0.8 {
             self.impact_speed = self.impact_speed.max((downward_speed * 0.018).min(0.10));
+            self.squash_vel = self.squash_vel.max((downward_speed * 0.032).min(0.14));
+            self.bounce_vel = self.bounce_vel.max((downward_speed * 0.010).min(0.04));
+        }
+    }
+
+    fn launch(&mut self, upward_speed: f32) {
+        if upward_speed.is_finite() && upward_speed > 1.5 {
+            self.squash_vel = self.squash_vel.min(-(upward_speed * 0.018).min(0.08));
         }
     }
 
     // Called exactly once per simulation tick, never from export_frame/render callbacks.
-    fn advance(&mut self, vx: f32) {
-        let target = if vx.is_finite() {
-            (vx * 0.018).clamp(-0.12, 0.12)
+    fn advance(&mut self, vx: f32, vy: f32, rig_kind: Option<RigKind>) {
+        let target = if vx.is_finite() && vy.is_finite() {
+            match rig_kind {
+                Some(RigKind::Winged) => (vx * 0.025 - vy * 0.025).clamp(-0.24, 0.24),
+                Some(RigKind::Biped | RigKind::Quadruped) => (vx * 0.016).clamp(-0.12, 0.12),
+                _ => (vx * 0.024).clamp(-0.20, 0.20),
+            }
         } else {
             0.0
         };
-        self.lean += (target - self.lean) * 0.16;
-        self.impact_speed = (self.impact_speed - self.impact * 0.12) * 0.67;
+        self.lean += (target - self.lean) * 0.18;
+        if self.lean.abs() < 0.00005 && target == 0.0 {
+            self.lean = 0.0;
+        }
+        self.impact_speed = (self.impact_speed - self.impact * 0.14) * 0.68;
         self.impact = (self.impact + self.impact_speed).clamp(-0.08, 0.18);
         if self.impact.abs() + self.impact_speed.abs() < 0.0001 {
             self.impact = 0.0;
             self.impact_speed = 0.0;
         }
+        self.squash_vel = (self.squash_vel - self.squash * 0.22) * 0.72;
+        self.squash = (self.squash + self.squash_vel).clamp(-0.14, 0.22);
+        if self.squash.abs() + self.squash_vel.abs() < 0.0001 {
+            self.squash = 0.0;
+            self.squash_vel = 0.0;
+        }
+        self.bounce_vel = (self.bounce_vel - self.bounce * 0.24) * 0.70;
+        self.bounce = (self.bounce + self.bounce_vel).clamp(-0.04, 0.06);
+        if self.bounce.abs() + self.bounce_vel.abs() < 0.00005 {
+            self.bounce = 0.0;
+            self.bounce_vel = 0.0;
+        }
+        let speed = if vx.is_finite() && vy.is_finite() {
+            (vx * vx + vy * vy).sqrt().min(12.0)
+        } else {
+            0.0
+        };
+        self.phase = (self.phase + 0.07 + speed * 0.09) % std::f32::consts::TAU;
     }
 }
 
@@ -2568,7 +2606,7 @@ impl World {
                         .and_then(|h| self.bodies.get(h))
                         .is_none_or(|b| b.is_fixed());
                     let e = &mut self.entities[i];
-                    if fixed && e.rig.is_none() && surface.compute_aabb().mins.y >= e.pos[1] {
+                    if fixed && surface.compute_aabb().mins.y >= e.pos[1] {
                         e.render_pose.contact(e.vel[1]);
                     }
                 }
@@ -2619,9 +2657,11 @@ impl World {
         self.quarantine_check();
         self.sync_from_physics();
         for e in &mut self.entities {
-            if e.rig.is_none() {
-                e.render_pose.advance(e.vel[0]);
+            if e.vel[1] < -1.8 {
+                e.render_pose.launch(-e.vel[1]);
             }
+            let rk = e.rig.as_ref().map(|r| r.kind);
+            e.render_pose.advance(e.vel[0], e.vel[1], rk);
         }
     }
 
@@ -2764,63 +2804,136 @@ impl World {
         Some((dx.clamp(-limit, limit), dy.clamp(-limit, limit), angle))
     }
 
-    /// Resolve only the original cat leg art to the existing Rapier legs.
-    /// This is visual articulation, not a gait controller or a new collider.
+    /// Resolve creature leg poses for quadruped (`core.cat`) and biped (`core.duck`, etc.).
     fn leg_pose(&self, e: &Entity, part: &PartDef, s: f32) -> Option<(f32, f32, f32, bool)> {
         let rig = e.rig.as_ref()?;
-        let left = match (
-            e.word_id.as_str(),
-            rig.kind,
-            part.part.as_str(),
-            part.socket.as_deref(),
-        ) {
-            ("core.cat", RigKind::Quadruped, "core.leg-fur-a", Some("socket_base")) => true,
-            ("core.cat", RigKind::Quadruped, "core.leg-fur-b", Some("socket_base")) => false,
-            _ => return None,
-        };
-        // The side-view tiles visualize one left/right pair, not four legs.
-        let link = rig.links.iter().find(|l| {
-            l.kind == LinkKind::Leg && l.joint.is_some() && (l.offset[0] < 0.0) == left
-        })?;
-        let body = self.bodies.get(link.body)?;
-        let turns = body.rotation().angle() - e.rot;
-        if !turns.is_finite() || !s.is_finite() {
+        let is_cat_leg = matches!(
+            (
+                e.word_id.as_str(),
+                rig.kind,
+                part.part.as_str(),
+                part.socket.as_deref(),
+            ),
+            (
+                "core.cat",
+                RigKind::Quadruped,
+                "core.leg-fur-a",
+                Some("socket_base")
+            ) | (
+                "core.cat",
+                RigKind::Quadruped,
+                "core.leg-fur-b",
+                Some("socket_base")
+            )
+        );
+        if is_cat_leg {
+            let left = part.part == "core.leg-fur-a";
+            let link = rig.links.iter().find(|l| {
+                l.kind == LinkKind::Leg && l.joint.is_some() && (l.offset[0] < 0.0) == left
+            })?;
+            let body = self.bodies.get(link.body)?;
+            let turns = body.rotation().angle() - e.rot;
+            if !turns.is_finite() || !s.is_finite() {
+                return None;
+            }
+            let support = body.colliders().iter().any(|foot| {
+                self.narrow_phase.contact_pairs_with(*foot).any(|pair| {
+                    if !pair.has_any_active_contact {
+                        return false;
+                    }
+                    let (other, direction) = if pair.collider1 == *foot {
+                        (pair.collider2, 1.0)
+                    } else {
+                        (pair.collider1, -1.0)
+                    };
+                    self.colliders.get(other).is_some_and(|c| {
+                        let fixed = c
+                            .parent()
+                            .is_none_or(|h| self.bodies.get(h).is_some_and(|b| b.is_fixed()));
+                        fixed
+                            && pair.manifolds.iter().any(|m| {
+                                direction * m.data.normal.y > 0.6
+                                    && m.data.solver_contacts.iter().any(|c| c.dist <= 0.006)
+                            })
+                    })
+                })
+            });
+            let swing = if support { 0.30 } else { 0.46 };
+            let angle = e.rot + turns.sin() * swing + part.rot;
+            let rest_angle = e.rot + part.rot;
+            let pivot = s * (if support { 26.0 } else { -24.0 } / 64.0);
+            let (rs, rc) = rest_angle.sin_cos();
+            let (ls, lc) = angle.sin_cos();
+            return Some((pivot * (ls - rs), pivot * (rc - lc), angle, support));
+        }
+        if !matches!(rig.kind, RigKind::Biped | RigKind::Quadruped)
+            || !part.part.starts_with("core.leg-")
+        {
             return None;
         }
-        // Derive stance from actual upward support on this leg, never from
-        // render cadence or mere proximity to the floor. A wall or rig part
-        // is not ground.
-        let support = body.colliders().iter().any(|foot| {
-            self.narrow_phase.contact_pairs_with(*foot).any(|pair| {
-                if !pair.has_any_active_contact {
-                    return false;
-                }
-                let (other, direction) = if pair.collider1 == *foot {
-                    (pair.collider2, 1.0)
-                } else {
-                    (pair.collider1, -1.0)
-                };
-                self.colliders.get(other).is_some_and(|c| {
-                    let fixed = c
-                        .parent()
-                        .is_none_or(|h| self.bodies.get(h).is_some_and(|b| b.is_fixed()));
-                    fixed
-                        && pair.manifolds.iter().any(|m| {
-                            direction * m.data.normal.y > 0.6
-                                && m.data.solver_contacts.iter().any(|c| c.dist <= 0.006)
-                        })
-                })
-            })
-        });
-        let swing = if support { 0.30 } else { 0.46 };
-        let angle = e.rot + turns.sin() * swing + part.rot;
-        let rest_angle = e.rot + part.rot;
-        // Preserve the actual authored pivot point: y=8 px at the hip when
-        // swinging, y=58 px at the sole when in stance (64 px source tiles).
-        let pivot = s * (if support { 26.0 } else { -24.0 } / 64.0);
+        let left = part.pos[0] <= 0.0;
+        let link = rig
+            .links
+            .iter()
+            .find(|l| l.kind == LinkKind::Leg && l.joint.is_some() && (l.offset[0] < 0.0) == left);
+        let speed = (e.vel[0] * e.vel[0] + e.vel[1] * e.vel[1]).sqrt();
+        let stride = if let Some(body) = link.and_then(|l| self.bodies.get(l.body)) {
+            let turns = body.rotation().angle() - e.rot;
+            if turns.is_finite() {
+                turns.sin() * 0.42
+            } else {
+                0.0
+            }
+        } else {
+            let amp = (speed * 0.25).clamp(0.0, 0.45);
+            let phase_off = if left { 0.0 } else { std::f32::consts::PI };
+            det_sin(e.render_pose.phase + phase_off) * amp
+        };
+        let angle = e.rot + e.render_pose.lean + stride + part.rot;
+        let rest_angle = e.rot + e.render_pose.lean + part.rot;
+        let pivot = s * (-20.0 / 64.0);
         let (rs, rc) = rest_angle.sin_cos();
         let (ls, lc) = angle.sin_cos();
-        Some((pivot * (ls - rs), pivot * (rc - lc), angle, support))
+        Some((pivot * (ls - rs), pivot * (rc - lc), angle, false))
+    }
+
+    /// Procedural wing flap & propeller spin across `Winged`, `Biped`, and `core.fan`.
+    fn appendage_pose(&self, e: &Entity, part: &PartDef) -> Option<(f32, f32, f32)> {
+        let rig_kind = e.rig.as_ref().map(|r| r.kind);
+        if part.part.starts_with("core.wing-") {
+            let speed = (e.vel[0] * e.vel[0] + e.vel[1] * e.vel[1]).sqrt();
+            let active =
+                matches!(rig_kind, Some(RigKind::Winged)) || e.traits.creature || speed > 0.25;
+            if !active {
+                return None;
+            }
+            let freq = if matches!(rig_kind, Some(RigKind::Winged)) {
+                1.6
+            } else {
+                2.1
+            };
+            let amp = if matches!(rig_kind, Some(RigKind::Winged)) {
+                0.36 + (speed * 0.08).min(0.28)
+            } else if e.vel[1].abs() > 0.25 {
+                0.52
+            } else {
+                0.14 + (speed * 0.12).min(0.30)
+            };
+            let flap = det_sin(e.render_pose.phase * freq) * amp;
+            let lift_y = -flap.abs() * 0.025 * e.radius;
+            return Some((0.0, lift_y, e.rot + e.render_pose.lean + flap));
+        }
+        if part.part == "core.blade-propeller" || part.part == "core.blade-fan" {
+            let spin_active = e.word_id == "core.fan"
+                || matches!(rig_kind, Some(RigKind::Winged))
+                || (e.vel[0].abs() + e.vel[1].abs() > 0.2);
+            if spin_active {
+                let rate = if e.word_id == "core.fan" { 0.34 } else { 0.28 };
+                let spin = ((self.tick as f32) * rate) % std::f32::consts::TAU;
+                return Some((0.0, 0.0, e.rot + e.render_pose.lean + spin));
+            }
+        }
+        None
     }
 
     /// Flat render frame: 12 f32 per visible part.
@@ -2830,23 +2943,69 @@ impl World {
         let mut out = Vec::with_capacity(self.entities.len() * 12);
         for e in &self.entities {
             let flags = self.state_flags(e);
-            // Rotate the whole assembly, not each part about its own pivot. A brief
-            // impact compresses socket spacing only; never stretch an inked tile.
-            let visual_rot = e.rot + e.render_pose.lean;
+            let rig_kind = e.rig.as_ref().map(|r| r.kind);
+            let speed = (e.vel[0] * e.vel[0] + e.vel[1] * e.vel[1]).sqrt();
+            let stride_bob =
+                if matches!(rig_kind, Some(RigKind::Biped | RigKind::Quadruped)) && speed > 0.15 {
+                    -det_sin(e.render_pose.phase * 2.0).abs() * 0.02 * e.radius
+                } else {
+                    0.0
+                };
+            let waddle = if matches!(rig_kind, Some(RigKind::Biped)) && speed > 0.15 {
+                det_sin(e.render_pose.phase) * 0.06
+            } else {
+                0.0
+            };
+            let visual_rot = e.rot + e.render_pose.lean + waddle;
             let (sin_r, cos_r) = visual_rot.sin_cos();
+            let squash = e.render_pose.squash;
             for (pi, part) in e.parts.iter().enumerate() {
                 let s = part.scale * e.radius * 2.0;
-                let dx = part.pos[0] * 0.01 * (1.0 + e.render_pose.impact * 0.5);
-                let dy = part.pos[1] * 0.01 * (1.0 - e.render_pose.impact);
-                let px = e.pos[0] + dx * cos_r - dy * sin_r;
-                let py = e.pos[1] + dx * sin_r + dy * cos_r;
-                let (ax, ay, angle) = self
-                    .wheel_pose(e, part, sin_r, cos_r)
-                    .or_else(|| {
-                        self.leg_pose(e, part, s)
-                            .map(|(x, y, a, _)| (x, y, a - part.rot))
-                    })
+                let wheel = self.wheel_pose(e, part, sin_r, cos_r);
+                let leg = if wheel.is_none() {
+                    self.leg_pose(e, part, s)
+                } else {
+                    None
+                };
+                let append = if wheel.is_none() && leg.is_none() {
+                    self.appendage_pose(e, part)
+                } else {
+                    None
+                };
+                let is_cat_leg = e.word_id == "core.cat" && leg.is_some();
+                let (dx, dy) = if is_cat_leg {
+                    (part.pos[0] * 0.01, part.pos[1] * 0.01)
+                } else {
+                    (
+                        part.pos[0] * 0.01 * (1.0 + e.render_pose.impact * 0.5 + squash * 0.35),
+                        part.pos[1] * 0.01 * (1.0 - e.render_pose.impact - squash * 0.35),
+                    )
+                };
+                let (base_sin, base_cos) = if is_cat_leg {
+                    e.rot.sin_cos()
+                } else {
+                    (sin_r, cos_r)
+                };
+                let suspension_y = if wheel.is_none() && !is_cat_leg {
+                    e.render_pose.bounce + stride_bob
+                } else {
+                    0.0
+                };
+                let px = e.pos[0] + dx * base_cos - dy * base_sin;
+                let py = e.pos[1] + dx * base_sin + dy * base_cos + suspension_y;
+                let (ax, ay, angle) = wheel
+                    .or_else(|| leg.map(|(x, y, a, _)| (x, y, a - part.rot)))
+                    .or(append)
                     .unwrap_or((0.0, 0.0, visual_rot));
+                // Keep wheels and articulated cat legs un-squashed; apply volume-preserving squash-stretch to bodies/props.
+                let (sx, sy) = if wheel.is_some() || leg.is_some() || squash == 0.0 {
+                    (s, s)
+                } else {
+                    (
+                        (s * (1.0 + squash * 0.75)).max(0.02),
+                        (s * (1.0 - squash * 0.75)).max(0.02),
+                    )
+                };
                 let tint = palette_color(&part.color);
                 let (u0, v0, u1, v1) = match atlas_uv(&part.part) {
                     Some(uv) => (uv[0], uv[1], uv[2], uv[3]),
@@ -2865,8 +3024,8 @@ impl World {
                     px + ax,
                     py + ay,
                     angle + part.rot,
-                    s,
-                    s,
+                    sx,
+                    sy,
                     u0,
                     v0,
                     u1,
@@ -2875,6 +3034,53 @@ impl World {
                     f32::from_bits(part_flags),
                     part.z,
                 ]);
+            }
+            // Render articulated chain segments along Rapier links for `rope_chain`.
+            if let Some(rig) = &e.rig {
+                if rig.kind == RigKind::RopeChain {
+                    let rope_part = &e.parts[0];
+                    let link_s = (e.radius * 1.15).max(0.14);
+                    let tint = palette_color(&rope_part.color);
+                    let (u0, v0, u1, v1) = match atlas_uv(&rope_part.part) {
+                        Some(uv) => (uv[0], uv[1], uv[2], uv[3]),
+                        None => (0.0, 0.0, 0.125, 0.125),
+                    };
+                    let mut prev = e.pos;
+                    for link in &rig.links {
+                        if let Some(lb) = self.bodies.get(link.body) {
+                            let lp = lb.translation();
+                            if !lp.x.is_finite() || !lp.y.is_finite() {
+                                continue;
+                            }
+                            let (cx, cy, ang) = if link.joint.is_some() {
+                                let ddx = lp.x - prev[0];
+                                let ddy = lp.y - prev[1];
+                                (
+                                    (prev[0] + lp.x) * 0.5,
+                                    (prev[1] + lp.y) * 0.5,
+                                    ddy.atan2(ddx),
+                                )
+                            } else {
+                                (lp.x, lp.y, lb.rotation().angle())
+                            };
+                            out.extend_from_slice(&[
+                                cx,
+                                cy,
+                                ang,
+                                link_s,
+                                link_s,
+                                u0,
+                                v0,
+                                u1,
+                                v1,
+                                f32::from_bits(tint),
+                                f32::from_bits(flags),
+                                rope_part.z - 0.1,
+                            ]);
+                            prev = [lp.x, lp.y];
+                        }
+                    }
+                }
             }
         }
         out
@@ -3379,19 +3585,27 @@ mod tests {
     fn visual_pose_is_bounded_and_settles_without_frame_side_effects() {
         let mut pose = RenderPose::default();
         pose.contact(f32::NAN);
-        pose.advance(f32::INFINITY);
-        assert_eq!((pose.lean, pose.impact), (0.0, 0.0));
+        pose.launch(f32::NAN);
+        pose.advance(f32::INFINITY, f32::NAN, None);
+        assert_eq!(
+            (pose.lean, pose.impact, pose.squash, pose.bounce),
+            (0.0, 0.0, 0.0, 0.0)
+        );
         for i in 0..120 {
             pose.contact(100.0);
             let prior = pose.lean;
-            pose.advance(if i < 60 { 90.0 } else { -90.0 });
-            assert!(pose.lean.abs() <= 0.12 && (pose.lean - prior).abs() < 0.04);
+            pose.advance(if i < 60 { 90.0 } else { -90.0 }, 0.0, None);
+            assert!(pose.lean.abs() <= 0.24 && (pose.lean - prior).abs() < 0.08);
             assert!((-0.08..=0.18).contains(&pose.impact));
+            assert!((-0.14..=0.22).contains(&pose.squash));
+            assert!((-0.04..=0.06).contains(&pose.bounce));
         }
-        for _ in 0..120 {
-            pose.advance(0.0);
+        for _ in 0..160 {
+            pose.advance(0.0, 0.0, None);
         }
         assert_eq!(pose.impact, 0.0);
+        assert_eq!(pose.squash, 0.0);
+        assert_eq!(pose.bounce, 0.0);
         assert!(pose.lean.abs() < 0.0001);
         let mut w = World::new(42, WorldConfig::default());
         w.request_spawn_at("wood", [3.0, 0.5]);
@@ -3400,11 +3614,13 @@ mod tests {
         w.impulse_body(id, 3.0, 0.0);
         let mut saw_lean = false;
         let mut saw_impact = false;
+        let mut saw_squash = false;
         for _ in 0..180 {
             w.step();
             let e = &w.entities[0];
             saw_lean |= e.render_pose.lean.abs() > 0.005;
             saw_impact |= e.render_pose.impact > 0.001;
+            saw_squash |= e.render_pose.squash.abs() > 0.001;
             let before = w.snapshot().step_hash;
             let a = w.export_frame();
             let b = w.export_frame();
@@ -3413,13 +3629,75 @@ mod tests {
                 .as_chunks::<12>()
                 .0
                 .iter()
-                .all(|p| p[..9].iter().all(|v| v.is_finite()) && p[3] == p[4]));
+                .all(|p| p[..9].iter().all(|v| v.is_finite()) && p[3] > 0.0 && p[4] > 0.0));
             assert_eq!(w.snapshot().step_hash, before);
         }
         assert!(
-            saw_lean && saw_impact,
-            "moving rigid assembly must lean and land"
+            saw_lean && saw_impact && saw_squash,
+            "moving rigid assembly must lean, land, and squash-stretch"
         );
+    }
+
+    #[test]
+    fn all_archetypes_animate_deterministically_without_nan_or_snapshot_drift() {
+        for prompt in [
+            "wheeled cart",
+            "wheeled four bicycle",
+            "cat",
+            "duck",
+            "winged plane",
+            "rope",
+        ] {
+            let mut w = World::new(77, WorldConfig::default());
+            w.request_spawn_at(prompt, [3.0, 1.2]);
+            w.step();
+            let id = w.entities[0].id;
+            w.impulse_body(id, 2.5, -1.5);
+            let mut hashes = BTreeSet::new();
+            let mut prev_angles: Vec<f32> = Vec::new();
+            let mut angle_changed = false;
+            for _ in 0..90 {
+                w.step();
+                let before = w.snapshot().step_hash;
+                let f1 = w.export_frame();
+                let f2 = w.export_frame();
+                assert_eq!(
+                    w.snapshot().step_hash,
+                    before,
+                    "{prompt}: export_frame pure"
+                );
+                assert!(f1.iter().zip(&f2).all(|(a, b)| a.to_bits() == b.to_bits()));
+                let chunks: Vec<_> = f1.as_chunks::<12>().0.to_vec();
+                assert!(!chunks.is_empty(), "{prompt}: renders parts");
+                for p in &chunks {
+                    assert!(
+                        p[..9].iter().all(|v| v.is_finite()),
+                        "{prompt}: finite frame"
+                    );
+                    assert!(p[3] > 0.0 && p[4] > 0.0, "{prompt}: positive scale");
+                }
+                let angles: Vec<f32> = chunks.iter().map(|p| p[2]).collect();
+                if prev_angles.len() == angles.len()
+                    && prev_angles
+                        .iter()
+                        .zip(&angles)
+                        .any(|(a, b)| (a - b).abs() > 0.005)
+                {
+                    angle_changed = true;
+                }
+                prev_angles = angles;
+                hashes.insert(before);
+            }
+            assert!(
+                angle_changed,
+                "{prompt}: must visibly animate over 90 ticks"
+            );
+            assert!(hashes.len() > 1, "{prompt}: simulation advances");
+            if prompt == "rope" {
+                let f = w.export_frame();
+                assert!(f.len() / 12 >= 6, "rope renders main body plus chain links");
+            }
+        }
     }
 
     #[test]

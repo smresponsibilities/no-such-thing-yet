@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from '../dist/renderer/atlas-cache.js';
 import { Canvas2DRenderer, pickRendererKind } from '../dist/renderer/canvas2d-fallback.js';
 import { WebGL2Renderer } from '../dist/renderer/webgl2-instanced.js';
+import { CelFxSystem, MAX_CEL_PARTICLES } from '../dist/fx/cel-particles.js';
 import { FoleySynth, synthParamsFor } from '../dist/audio/foley-synth.js';
 import { STATE_FLAGS, PART_FLOATS } from '../dist/worker/protocol.js';
 
@@ -198,4 +199,23 @@ function makeFakeGL() {
   assert.equal(synth.unlocked, true);
 }
 
-console.log('ok renderer/audio: 10-pack LRU <=4 atlases & <64MB VRAM, 512 guest scratch, WebGL2 one draw per atlas, Canvas2D fallback on context loss, foley 12-voice cap + 80ms cooldown + unlock');
+// --- Cel particle FX & micro-shake: bounded pool, event-driven bursts, clean decay ---
+{
+  const fx = new CelFxSystem();
+  const baseParts = makeParts(4).map((p, i) => ({ ...p, flags: i === 0 ? STATE_FLAGS.FLAMING : STATE_FLAGS.WET }));
+  fx.stepFromSim(1, [
+    { kind: 'collision', seq: 1, body_a: 1, body_b: 2, material_a: 'iron', material_b: 'stone', impulse: 8.5 },
+    { kind: 'ignition', seq: 2, body: 1 },
+    { kind: 'extinguish', seq: 3, body: 2 },
+  ], baseParts);
+  assert.ok(fx.count > 0 && fx.count <= MAX_CEL_PARTICLES, `cel particles spawned (${fx.count})`);
+  assert.ok(fx.shake[0] !== 0 || fx.shake[1] !== 0, 'heavy collision triggers micro-shake');
+  const inst = fx.toInstances();
+  assert.equal(inst.length, fx.count);
+  assert.ok(inst.every((p) => (p.flags & STATE_FLAGS.PARTICLE) !== 0 && p.sx > 0 && p.sy > 0));
+  for (let t = 2; t < 120; t++) fx.stepFromSim(t, [], []);
+  assert.equal(fx.count, 0, 'cel particles expire cleanly');
+  assert.deepEqual(fx.shake, [0, 0], 'micro-shake decays to zero');
+}
+
+console.log('ok renderer/audio: 10-pack LRU <=4 atlases & <64MB VRAM, 512 guest scratch, WebGL2 one draw per atlas, Canvas2D fallback on context loss, cel FX + shake, foley 12-voice cap + 80ms cooldown + unlock');

@@ -14,8 +14,11 @@ assert.ok(fs.existsSync('dist-itch.zip'), 'dist-itch.zip exists');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nsty-itch-'));
 const nested = path.join(tmp, 'sub', 'path');
 fs.mkdirSync(nested, { recursive: true });
-const unzip = spawnSync('unzip', ['-q', '-o', path.resolve('dist-itch.zip'), '-d', nested], { encoding: 'utf8' });
-assert.equal(unzip.status, 0, 'unzip failed: ' + unzip.stderr);
+let unzip = spawnSync('unzip', ['-q', '-o', path.resolve('dist-itch.zip'), '-d', nested], { encoding: 'utf8' });
+if (unzip.error && (unzip.error as any).code === 'ENOENT') {
+  unzip = spawnSync('tar', ['-xf', path.resolve('dist-itch.zip'), '-C', nested], { encoding: 'utf8' });
+}
+assert.equal(unzip.status, 0, 'unzip failed: ' + (unzip.stderr || unzip.error?.message));
 assert.ok(fs.existsSync(path.join(nested, 'index.html')));
 assert.ok(fs.existsSync(path.join(nested, 'dist', 'main.js')));
 assert.ok(fs.existsSync(path.join(nested, 'dist', 'core.js')));
