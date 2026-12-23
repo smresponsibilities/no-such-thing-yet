@@ -1,0 +1,17 @@
+{
+  "aliases": {
+    "yellow bus": "us.school-bus",
+    "skate board": "us.skateboard",
+    "board": "us.skateboard",
+    "hotdog": "us.hot-dog",
+    "hat": "us.cowboy-hat",
+    "rocket model": "us.rocket-model",
+    "toy rocket": "us.rocket-model",
+    "farm tractor": "us.tractor",
+    "hoops": "us.basketball",
+    "ball": "us.basketball",
+    "neon sign": "us.diner-sign",
+    "hydrant": "us.fire-hydrant",
+    "five string": "us.banjo"
+  }
+}

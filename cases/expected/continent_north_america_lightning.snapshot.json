@@ -1,0 +1,21 @@
+{
+  "name": "continent_north_america_lightning",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 404,
+    "tick": 320,
+    "rngDraws": 0,
+    "stepHash": "ceb09b8f07a8d045",
+    "entityCount": 19,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 63,
+    "ignition": 19,
+    "spawn": 19
+  },
+  "eventsTotal": 101
+}

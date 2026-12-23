@@ -1,0 +1,26 @@
+{
+  "name": "in.cross-flooded-street__via-chhatri",
+  "situation": "in.cross-flooded-street",
+  "solutionNouns": [
+    "chhatri"
+  ],
+  "seed": 404,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "chhatri",
+      "x": 680,
+      "y": 400
+    }
+  ],
+  "gridFills": [
+    {
+      "x": 120,
+      "y": 118,
+      "width": 2,
+      "height": 26,
+      "cell": "water"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.arm-iron-a" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+  <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="26" y="8" width="12" height="48" fill="#6d597a"/>
+    <rect x="22" y="50" width="20" height="8" fill="#a9dcff"/>
+    <polygon points="18,46 34,46 28,58 14,56" fill="#a9dcff"/>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+{
+  "packId": "guest",
+  "entries": [
+    {
+      "word": "lotus",
+      "kind": "noun",
+      "packId": "guest",
+      "canonical": "lotus"
+    }
+  ],
+  "parts": [
+    {
+      "part": "guest.lotus",
+      "w": 64,
+      "h": 64
+    }
+  ]
+}

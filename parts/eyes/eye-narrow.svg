@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.eye-narrow" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+  <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="24" fill="#f7f7f7"/>
+    <circle cx="32" cy="32" r="11" fill="#2b2d42"/>
+    <circle cx="28" cy="28" r="3" fill="#f7f7f7"/>
+    <polygon points="18,46 34,46 28,58 14,56" fill="#b07a4b"/>
+  </g>
+</svg>

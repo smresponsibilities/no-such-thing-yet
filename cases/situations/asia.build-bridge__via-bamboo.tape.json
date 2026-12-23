@@ -1,0 +1,29 @@
+{
+  "name": "asia.build-bridge__via-bamboo",
+  "situation": "asia.build-bridge",
+  "solutionNouns": [
+    "bamboo"
+  ],
+  "seed": 450,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "bamboo",
+      "x": 180,
+      "y": 400
+    },
+    {
+      "tick": 0,
+      "prompt": "bamboo",
+      "x": 420,
+      "y": 400
+    },
+    {
+      "tick": 0,
+      "prompt": "bamboo",
+      "x": 660,
+      "y": 400
+    }
+  ]
+}

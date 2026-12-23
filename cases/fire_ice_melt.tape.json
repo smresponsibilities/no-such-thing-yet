@@ -1,0 +1,31 @@
+{
+  "name": "fire_ice_melt",
+  "seed": 4,
+  "steps": 240,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "fire",
+      "x": 300,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "ice",
+      "x": 350,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "flaming wood",
+      "x": 500,
+      "y": 300
+    },
+    {
+      "tick": 10,
+      "prompt": "rain",
+      "x": 500,
+      "y": 120
+    }
+  ]
+}

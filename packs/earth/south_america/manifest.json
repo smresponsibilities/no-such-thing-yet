@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "continent:south_america",
+  "name": "South America Continent Pack",
+  "continent": "south_america",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en"
+  ],
+  "seeds": [
+    "co",
+    "pe",
+    "ar",
+    "cl",
+    "ve",
+    "ec"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 28,
+    "wind": 1,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 505,
+      "roughness": 0.5,
+      "waterLevel": 0,
+      "surfaceMaterial": "grass"
+    },
+    "weather": {
+      "rainRate": 4,
+      "windGust": 0.4,
+      "ambientLightning": 0.2,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

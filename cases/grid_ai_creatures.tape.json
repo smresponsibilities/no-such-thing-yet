@@ -1,0 +1,206 @@
+{
+  "name": "grid_ai_creatures",
+  "seed": 24,
+  "steps": 60,
+  "config": {
+    "gravity": 0,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "fire",
+      "x": 250,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "apple",
+      "x": 700,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 290,
+      "y": 175
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 299,
+      "y": 175
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 308,
+      "y": 175
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 317,
+      "y": 175
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 326,
+      "y": 175
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 290,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 299,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 308,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 317,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 326,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 290,
+      "y": 225
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 299,
+      "y": 225
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 308,
+      "y": 225
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 317,
+      "y": 225
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 326,
+      "y": 225
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 450,
+      "y": 250
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 460,
+      "y": 250
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 470,
+      "y": 250
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 480,
+      "y": 250
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 490,
+      "y": 250
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 450,
+      "y": 275
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 460,
+      "y": 275
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 470,
+      "y": 275
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 480,
+      "y": 275
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 490,
+      "y": 275
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 450,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 460,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 470,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 480,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 490,
+      "y": 300
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "asia.build-bridge",
+      "name": "Build a Bridge Across the Monsoon Gorge",
+      "description": "Place bodies across the gorge so the span is connected with gaps under 2.6 m.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "bridge_span_connected",
+          "zone": [
+            1.4,
+            3.3,
+            7,
+            4.5
+          ],
+          "max_gap": 2.6
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "north-america.canyon-storm",
+      "name": "Reach the Canyon Shelter Before the Storm",
+      "description": "Lightning sweeps the canyon. Get any body to the shelter zone.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            6.2,
+            3,
+            7.9,
+            4.5
+          ]
+        }
+      ]
+    }
+  ]
+}

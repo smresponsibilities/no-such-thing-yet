@@ -1,0 +1,29 @@
+{
+  "name": "asia.build-bridge__via-paper-lantern",
+  "situation": "asia.build-bridge",
+  "solutionNouns": [
+    "paper lantern"
+  ],
+  "seed": 452,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "paper lantern",
+      "x": 180,
+      "y": 400
+    },
+    {
+      "tick": 0,
+      "prompt": "paper lantern",
+      "x": 420,
+      "y": 400
+    },
+    {
+      "tick": 0,
+      "prompt": "paper lantern",
+      "x": 660,
+      "y": 400
+    }
+  ]
+}

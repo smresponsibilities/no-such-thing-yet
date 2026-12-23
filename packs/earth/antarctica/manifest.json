@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "continent:antarctica",
+  "name": "Antarctica Continent Pack",
+  "continent": "antarctica",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en"
+  ],
+  "seeds": [],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": -25,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 707,
+      "roughness": 0.8,
+      "waterLevel": 0,
+      "surfaceMaterial": "ice"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 1.2,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

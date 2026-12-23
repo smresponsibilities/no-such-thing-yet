@@ -1,0 +1,24 @@
+{
+  "aliases": {
+    "torii": "jp.torii-gate",
+    "鳥居": "jp.torii-gate",
+    "刀": "jp.katana",
+    "sword": "jp.katana",
+    "ramen": "jp.ramen-bowl",
+    "ラーメン": "jp.ramen-bowl",
+    "origami": "jp.paper-crane",
+    "orizuru": "jp.paper-crane",
+    "折り鶴": "jp.paper-crane",
+    "koi fish": "jp.koi",
+    "鯉": "jp.koi",
+    "盆栽": "jp.bonsai",
+    "shinkansen": "jp.bullet-train",
+    "新幹線": "jp.bullet-train",
+    "だるま": "jp.daruma",
+    "達磨": "jp.daruma",
+    "paper umbrella": "jp.wagasa",
+    "和傘": "jp.wagasa",
+    "bento box": "jp.bento",
+    "弁当": "jp.bento"
+  }
+}

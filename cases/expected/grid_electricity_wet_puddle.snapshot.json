@@ -1,0 +1,20 @@
+{
+  "name": "grid_electricity_wet_puddle",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 23,
+    "tick": 3,
+    "rngDraws": 0,
+    "stepHash": "5862ed36f8bd1fee",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 2,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 3
+}

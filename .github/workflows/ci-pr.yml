@@ -1,0 +1,204 @@
+name: ci-pr
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint-and-packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck (tsc --noEmit)
+        run: npx tsc --noEmit
+      - name: Lint packs (Schema v1 + kit refs/sockets/colors)
+        run: npm run lint:packs
+      - name: Build packs (sanitizer + convex hulls + atlas)
+        run: npm run build:packs
+      - name: Build + unit/contract tests (core, packs, itch, gif, worker, parts, geometry, renderer/audio)
+        run: npm test
+      - name: Pack/hull/atlas suites (explicit)
+        run: |
+          node test/parts.test.ts
+          node test/geometry.test.ts
+      - name: Build itch.io relative bundle
+        run: npm run build:itch
+      - name: Upload dist-itch.zip artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-itch
+          path: dist-itch.zip
+          retention-days: 14
+          if-no-files-found: error
+
+  determinism-matrix:
+    name: determinism (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rust tests (sim-core / sim-wasm)
+        run: cargo test --workspace
+      - name: WASM build check
+        run: wasm-pack build crates/sim-wasm --target web --out-dir ../../dist/wasm --out-name nsty_sim --release
+      - name: Golden tapes (compares against committed expected snapshots => cross-OS parity)
+        shell: bash
+        run: cargo run -p sim-cli -- verify-tapes --cases cases --out artifacts/tapes-hashes-${{ matrix.os }}.json
+      - name: Mutation checks (4 deliberate faults must fail with field-path diffs)
+        run: cargo run -p sim-cli -- verify-mutations --cases cases --json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Situation 3-solution CI rule (12 situations x 3 distinct winning solution tapes)
+        shell: bash
+        run: cargo run -p sim-cli -- verify-situations --cases cases/situations --packs dist/packs
+      - name: Upload tape hash JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapes-hashes-${{ matrix.os }}
+          path: artifacts/tapes-hashes-${{ matrix.os }}.json
+          retention-days: 14
+          if-no-files-found: error
+
+  browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Install dependencies
+        run: npm ci
+      - name: Build TypeScript + packs
+        run: |
+          npm run build
+          npm run build:packs
+      - name: Build Rust WASM bundle
+        run: npm run build:wasm
+      - name: Bundle budget (< 450 KB gzipped boot payload)
+        run: npm run check:bundle-budget
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-playwright-
+      - name: Install Playwright browsers (Chromium + WebKit)
+        run: npx playwright install --with-deps chromium webkit
+      - name: v0.1 browser E2E (SwiftShader WebGL2, Canvas2D fallback, WebKit mobile, chaos bench)
+        run: npm run test:browser:v01
+      - name: Upload v0.1 visual screenshot (8 named objects)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v01-visual-screenshot
+          path: artifacts/v01-visual.png
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Upload v0.2 cellular grid screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v02-grid-screenshot
+          path: artifacts/v02-grid.png
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Contact-sheet QA (51 pack objects + 4 broken fixtures must fail with diagnostics)
+        run: |
+          npm run qa:contact-sheet
+          mkdir -p artifacts
+          if node tools/contact-sheet-qa.mjs --fixtures > artifacts/qa-fixtures.log 2>&1; then
+            echo 'broken QA fixtures unexpectedly passed'; exit 1
+          fi
+          cat artifacts/qa-fixtures.log
+          grep -q DETACHED_PART artifacts/qa-fixtures.log
+          grep -q COM_OUTSIDE_BBOX artifacts/qa-fixtures.log
+          grep -q HULL_SELF_INTERSECTING artifacts/qa-fixtures.log
+          grep -q EXPLODING_JOINT artifacts/qa-fixtures.log
+      - name: Upload contact-sheet QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v03-contact-sheet-qa
+          path: |
+            artifacts/contact-sheet.png
+            artifacts/contact-sheet.json
+            artifacts/contact-sheet-fixtures.png
+            artifacts/qa-fixtures.log
+          retention-days: 14
+          if-no-files-found: warn
+      - name: v0.3 forge browser E2E (noindex pack builder, live WASM drop, export -> lint:packs)
+        run: npm run test:browser:v03
+      - name: v0.4 Earth Atlas + India pack + situation browser E2E
+        run: npm run test:browser:v04
+      - name: Upload v0.4 Earth/India screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v04-earth-screenshots
+          path: |
+            artifacts/v04-earth-india.png
+            artifacts/v04-earth-atlas.png
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Upload v0.3 forge screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v03-forge-screenshot
+          path: artifacts/v03-forge.png
+          retention-days: 14
+          if-no-files-found: warn
+      - name: v0.0.2 browser regression (WebKit mobile + itch iframe)
+        run: npm run test:browser
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure-artifacts
+          path: |
+            test-results/
+            playwright-report/
+            artifacts/
+            docs/cover.gif
+          if-no-files-found: ignore

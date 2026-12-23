@@ -1,0 +1,8 @@
+{
+  "id": "core.rock",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "traits": [],
+  "material": "stone",
+  "parts": [{ "part": "core.rock-body", "pos": [0, 0], "color": "stone", "joint": null }]
+}

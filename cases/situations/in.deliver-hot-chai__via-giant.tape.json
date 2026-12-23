@@ -1,0 +1,17 @@
+{
+  "name": "in.deliver-hot-chai__via-giant",
+  "situation": "in.deliver-hot-chai",
+  "solutionNouns": [
+    "giant"
+  ],
+  "seed": 410,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "giant chai",
+      "x": 680,
+      "y": 400
+    }
+  ]
+}

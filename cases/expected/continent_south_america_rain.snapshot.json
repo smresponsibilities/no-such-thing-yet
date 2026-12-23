@@ -1,0 +1,21 @@
+{
+  "name": "continent_south_america_rain",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 505,
+    "tick": 300,
+    "rngDraws": 0,
+    "stepHash": "109204f71e0720a1",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "extinguish": 1,
+    "spawn": 2,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 4
+}

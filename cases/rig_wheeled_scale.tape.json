@@ -1,0 +1,31 @@
+{
+  "name": "rig_wheeled_scale",
+  "seed": 31,
+  "steps": 150,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "wheeled cart",
+      "x": 150,
+      "y": 80
+    },
+    {
+      "tick": 0,
+      "prompt": "giant wheeled cart",
+      "x": 400,
+      "y": 80
+    },
+    {
+      "tick": 0,
+      "prompt": "tiny wheeled cart",
+      "x": 620,
+      "y": 80
+    },
+    {
+      "tick": 0,
+      "prompt": "four wheeled cart",
+      "x": 280,
+      "y": 80
+    }
+  ]
+}

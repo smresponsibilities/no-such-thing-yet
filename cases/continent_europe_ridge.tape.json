@@ -1,0 +1,53 @@
+{
+  "name": "continent_europe_ridge",
+  "seed": 303,
+  "steps": 120,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 8,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 303,
+      "roughness": 0.6,
+      "waterLevel": 0,
+      "surfaceMaterial": "stone"
+    },
+    "weather": {
+      "rainRate": 0.8,
+      "windGust": 0.4,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "fire",
+      "x": 200,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 280,
+      "y": 300
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "ignitions",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "kind": "body_burning",
+      "body": 2,
+      "burning": false
+    },
+    {
+      "kind": "terrain_reload_equal"
+    }
+  ]
+}

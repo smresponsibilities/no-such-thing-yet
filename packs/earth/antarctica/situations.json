@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "antarctica.cool-generator",
+      "name": "Cool the Overheated Generator",
+      "description": "At -25 C the generator still runs warm. Chill its cell below -20 C.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "temp_below",
+          "zone": [
+            3.7,
+            3.7,
+            4.3,
+            4.4
+          ],
+          "threshold": -20
+        }
+      ]
+    }
+  ]
+}

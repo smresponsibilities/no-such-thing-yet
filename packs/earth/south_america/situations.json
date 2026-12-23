@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "south-america.rainforest-river",
+      "name": "Float Across the Rainforest River",
+      "description": "Heavy rain fills the river. Float any buoyant body to the far bank.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            6.2,
+            3,
+            7.9,
+            4.5
+          ]
+        }
+      ]
+    }
+  ]
+}

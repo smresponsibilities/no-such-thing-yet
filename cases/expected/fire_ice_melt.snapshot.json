@@ -1,0 +1,22 @@
+{
+  "name": "fire_ice_melt",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 4,
+    "tick": 240,
+    "rngDraws": 0,
+    "stepHash": "5e3ac83dc73bd59d",
+    "entityCount": 4,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 2,
+    "extinguish": 1,
+    "melt": 1,
+    "spawn": 4
+  },
+  "eventsTotal": 8
+}

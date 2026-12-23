@@ -1,0 +1,20 @@
+{
+  "name": "continent_africa_heat",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 202,
+    "tick": 120,
+    "rngDraws": 0,
+    "stepHash": "a92e94ff107f617f",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "ignition": 1,
+    "spawn": 2
+  },
+  "eventsTotal": 3
+}

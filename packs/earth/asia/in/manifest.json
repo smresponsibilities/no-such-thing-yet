@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "country:in",
+  "name": "India",
+  "continent": "asia",
+  "iso2": "in",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en",
+    "hi"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 30,
+    "wind": 2,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 1101,
+      "roughness": 0.4,
+      "waterLevel": 0,
+      "surfaceMaterial": "soil"
+    },
+    "weather": {
+      "rainRate": 2,
+      "windGust": 1,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit; no third-party art or trademarks",
+    "humanReview": "visual sign-off tracked in the v0.4 draft PR checklist"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

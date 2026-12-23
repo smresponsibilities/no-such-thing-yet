@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "country:jp",
+  "name": "Japan",
+  "continent": "asia",
+  "iso2": "jp",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en",
+    "ja"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 16,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 1101,
+      "roughness": 0.5,
+      "waterLevel": 0,
+      "surfaceMaterial": "stone"
+    },
+    "weather": {
+      "rainRate": 1,
+      "windGust": 0.4,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

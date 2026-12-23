@@ -1,0 +1,52 @@
+name: pr-pack-preview
+
+on:
+  pull_request:
+    paths:
+      - 'packs/**'
+      - 'parts/**'
+
+jobs:
+  pack-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Install dependencies
+        run: npm ci
+      - name: Build TypeScript + packs + WASM
+        run: |
+          npm run build
+          npm run build:packs
+          npm run build:wasm
+      - name: Lint packs (Schema v1, denylist, SVG hygiene, physics budgets, spawn cycles)
+        run: npm run lint:packs
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Contact-sheet QA on changed pack objects (multi-scale hulls + 180-tick arena)
+        run: node tools/contact-sheet-qa.mjs --changed --out artifacts/contact-sheet-pr.png --json artifacts/contact-sheet-pr.json
+      - name: Upload contact sheet PNG + JSON report (ready for PR comment bot in v0.5)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pack-preview-contact-sheet
+          path: |
+            artifacts/contact-sheet-pr.png
+            artifacts/contact-sheet-pr.json
+          retention-days: 14
+          if-no-files-found: warn

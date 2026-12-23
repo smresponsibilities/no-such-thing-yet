@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "country:us",
+  "name": "United States",
+  "continent": "north_america",
+  "iso2": "us",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 1301,
+      "roughness": 0.6,
+      "waterLevel": 0,
+      "surfaceMaterial": "stone"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 0.5,
+      "ambientLightning": 0.3,
+      "thermalUpdraft": 3
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

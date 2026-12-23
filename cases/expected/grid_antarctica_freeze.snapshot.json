@@ -1,0 +1,17 @@
+{
+  "name": "grid_antarctica_freeze",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 25,
+    "tick": 200,
+    "rngDraws": 0,
+    "stepHash": "ce3553bce3441905",
+    "entityCount": 0,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {},
+  "eventsTotal": 0
+}

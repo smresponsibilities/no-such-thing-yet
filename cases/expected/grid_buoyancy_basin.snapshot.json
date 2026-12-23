@@ -1,0 +1,19 @@
+{
+  "name": "grid_buoyancy_basin",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 21,
+    "tick": 200,
+    "rngDraws": 0,
+    "stepHash": "7966f5f68b81f562",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 2
+  },
+  "eventsTotal": 2
+}

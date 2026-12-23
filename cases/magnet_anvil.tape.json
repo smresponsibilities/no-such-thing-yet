@@ -1,0 +1,25 @@
+{
+  "name": "magnet_anvil",
+  "seed": 15,
+  "steps": 240,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "magnet",
+      "x": 300,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "anvil",
+      "x": 450,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "heavy iron ball",
+      "x": 460,
+      "y": 120
+    }
+  ]
+}

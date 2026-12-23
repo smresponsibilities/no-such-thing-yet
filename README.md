@@ -4,6 +4,8 @@ Type a noun and an adjective to spawn deterministic physics objects in your brow
 
 Play: https://shivammahajan.com/no-such-thing-yet/
 
+![No Such Thing Yet — flaming balloon, wood, rain and a giant anvil](docs/cover.gif)
+
 ## How it works
 One canvas, one prompt. Drag and throw objects, clear/reset. No download, no sign-up, no runtime AI APIs, no tracking. Runs locally in your browser.
 
@@ -24,12 +26,13 @@ Pack schema v1 (see `packs/example.json`): namespaced `id`, `rig`, `traits[]`, `
 ```
 
 ## Develop
-`npm test` · `npm run build` (TypeScript → `dist/`)
+`npm test` · `npm run build` (TypeScript → `dist/`) · `npm run lint:packs` · `npm run build:itch` (`dist-itch.zip`) · `npm run cover:gif` (`docs/cover.gif`) · `npm run test:browser` (Playwright Chromium + WebKit)
 
 ## Changelog
+v0.0.2 — active fan/ice/rain/rope/cat/duck, namespaced `core.*` pack schema + `lint:packs`, trimmed mobile title + canonical/JSON-LD, relative `dist-itch.zip`, 630×500 cover GIF.
 v0.0.1 — playable micro-sandbox: 20 objects, 5 adjectives, 4 rules, unknown-word fallback.
 
 Code MIT (LICENSE). Original assets CC0 (ASSETS-LICENSE).
 
 ## Roadmap
-v0.0.1 JS/Canvas micro-sandbox with pack schema v1 and guardrails. Later, staged behind measured gates: Rust/Rapier2D WASM worker, cellular grid, offline asset factory. See docs/architecture.md — targets, not claims.
+v0.0.1 JS/Canvas micro-sandbox with pack schema v1 and guardrails. Later, staged behind measured gates: Rust/Rapier2D WASM worker, cellular grid, offline asset factory. See docs/ROADMAP.md for the full v0.0.1 → v1.0 plan and docs/architecture.md for design notes — targets, not claims.

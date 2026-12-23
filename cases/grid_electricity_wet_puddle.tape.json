@@ -1,0 +1,35 @@
+{
+  "name": "grid_electricity_wet_puddle",
+  "seed": 23,
+  "steps": 3,
+  "config": {
+    "gravity": 0,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1
+  },
+  "gridFills": [
+    {
+      "x": 89,
+      "y": 57,
+      "width": 35,
+      "height": 19,
+      "cell": "water"
+    }
+  ],
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "battery",
+      "x": 305,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "metal crate",
+      "x": 355,
+      "y": 200
+    }
+  ]
+}

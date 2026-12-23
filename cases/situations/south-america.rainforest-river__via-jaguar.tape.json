@@ -1,0 +1,17 @@
+{
+  "name": "south-america.rainforest-river__via-jaguar.tape.json",
+  "situation": "south-america.rainforest-river",
+  "solutionNouns": [
+    "jaguar"
+  ],
+  "seed": 490,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "jaguar",
+      "x": 680,
+      "y": 400
+    }
+  ]
+}

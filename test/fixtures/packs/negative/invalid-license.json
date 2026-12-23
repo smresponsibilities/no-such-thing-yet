@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "core.logo",
+  "license": "All-Rights-Reserved",
+  "rig": "rigid",
+  "traits": [],
+  "material": "wood",
+  "parts": [{ "part": "core.logo-body", "pos": [0, 0], "color": "wood_primary", "joint": null }]
+}

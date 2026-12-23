@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "wood",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "traits": ["flammable"],
+  "material": "wood",
+  "parts": [{ "part": "core.wood-body", "pos": [0, 0], "color": "wood_primary", "joint": null }]
+}

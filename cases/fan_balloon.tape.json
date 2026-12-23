@@ -1,0 +1,25 @@
+{
+  "name": "fan_balloon",
+  "seed": 3,
+  "steps": 240,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "fan",
+      "x": 200,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "balloon",
+      "x": 280,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "flying ladder",
+      "x": 300,
+      "y": 250
+    }
+  ]
+}

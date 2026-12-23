@@ -1,0 +1,22 @@
+{
+  "name": "grid_ai_creatures",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 24,
+    "tick": 60,
+    "rngDraws": 0,
+    "stepHash": "41e6a38c715cb657",
+    "entityCount": 32,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 189,
+    "flee": 20,
+    "spawn": 32,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 242
+}

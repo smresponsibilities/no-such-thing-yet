@@ -1,0 +1,19 @@
+{
+  "name": "rig_winged_glider",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 32,
+    "tick": 120,
+    "rngDraws": 0,
+    "stepHash": "c497b8d9303913c4",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 2
+  },
+  "eventsTotal": 2
+}

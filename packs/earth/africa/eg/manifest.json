@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "country:eg",
+  "name": "Egypt",
+  "continent": "africa",
+  "iso2": "eg",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v0.4-pack-generator"
+  ],
+  "languages": [
+    "en",
+    "ar"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 36,
+    "wind": 1,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 1401,
+      "roughness": 0.5,
+      "waterLevel": 0,
+      "surfaceMaterial": "sand"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 1,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit"
+  },
+  "generator": "tools/generate-earth-packs.mjs"
+}

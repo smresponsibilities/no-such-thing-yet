@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "core.neon",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "traits": [],
+  "material": "wood",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><rect x=\"8\" y=\"8\" width=\"48\" height=\"48\" fill=\"#ff00ff\"/></svg>",
+  "parts": [{ "part": "core.prop-bolt", "pos": [0, 0], "color": "wood_primary", "joint": null }]
+}

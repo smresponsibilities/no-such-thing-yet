@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "core.qa-detached-wheel",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "traits": [],
+  "material": "wood",
+  "parts": [
+    { "part": "core.hull-cart", "pos": [0, 0], "rot": 0, "scale": 1, "z": 0, "color": "wood_primary", "joint": null },
+    { "part": "core.wheel-wood", "pos": [0, 90], "rot": 0, "scale": 0.8, "z": 1, "color": "wood_dark", "joint": null }
+  ]
+}

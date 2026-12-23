@@ -1,0 +1,22 @@
+{
+  "name": "basic_drop",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 7,
+    "tick": 300,
+    "rngDraws": 0,
+    "stepHash": "522be8513297c0e1",
+    "entityCount": 3,
+    "eventCount": 0,
+    "quarantineCount": 1,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 2,
+    "quarantine": 1,
+    "spawn": 4,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 8
+}

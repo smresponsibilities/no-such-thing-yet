@@ -1,0 +1,50 @@
+{
+  "name": "continent_oceania_boomerang",
+  "seed": 606,
+  "steps": 80,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 30,
+    "wind": 2,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 606,
+      "roughness": 0.3,
+      "waterLevel": 4.05,
+      "surfaceMaterial": "sand"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 2.2,
+      "ambientLightning": 0,
+      "thermalUpdraft": 1
+    }
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "boomerang",
+      "x": 100,
+      "y": 380
+    }
+  ],
+  "forces": [
+    {
+      "tick": 1,
+      "body": 1,
+      "ix": 10,
+      "iy": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "x_less_than",
+      "body": 1,
+      "value": 2.8
+    },
+    {
+      "kind": "terrain_reload_equal"
+    }
+  ]
+}

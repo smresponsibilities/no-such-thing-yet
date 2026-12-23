@@ -1,0 +1,19 @@
+{
+  "name": "rig_winged_glider",
+  "seed": 32,
+  "steps": 120,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "winged plane",
+      "x": 300,
+      "y": 80
+    },
+    {
+      "tick": 0,
+      "prompt": "plane",
+      "x": 600,
+      "y": 80
+    }
+  ]
+}
