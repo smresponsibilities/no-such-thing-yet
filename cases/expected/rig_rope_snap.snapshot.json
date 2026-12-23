@@ -1,0 +1,19 @@
+{
+  "name": "rig_rope_snap",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 33,
+    "tick": 90,
+    "rngDraws": 0,
+    "stepHash": "4f825740980fe234",
+    "entityCount": 1,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 1
+  },
+  "eventsTotal": 1
+}

@@ -29,6 +29,13 @@ struct TapeInjectNan {
     body: u32,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
+struct TapeForce {
+    tick: u64,
+    body: u32,
+    ix: f32,
+    iy: f32,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct TapeGridFill {
     x: usize,
     y: usize,
@@ -52,6 +59,8 @@ struct Tape {
     inject_nan: Vec<TapeInjectNan>,
     #[serde(default)]
     grid_fills: Vec<TapeGridFill>,
+    #[serde(default)]
+    forces: Vec<TapeForce>,
 }
 
 fn grid_cell_from_name(name: &str) -> u8 {
@@ -126,6 +135,11 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> TapeReport {
         for n in &tape.inject_nan {
             if n.tick == step {
                 w.inject_nan(n.body);
+            }
+        }
+        for f in &tape.forces {
+            if f.tick == step {
+                w.impulse_body(f.body, f.ix, f.iy);
             }
         }
         if let Some(Fault::ExtraRngDraw) = fault {

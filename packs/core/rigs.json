@@ -1,0 +1,92 @@
+{
+  "qualifiers": {
+    "wheeled": "wheeled_2",
+    "wheeled4": "wheeled_4",
+    "winged": "winged",
+    "biped": "biped",
+    "quadruped": "quadruped"
+  },
+  "templates": {
+    "wheeled_2": {
+      "links": [
+        { "id": "wheel_f", "kind": "wheel", "offset": [0.36, 0.25], "radius": 0.18, "density": 0.6 },
+        { "id": "wheel_b", "kind": "wheel", "offset": [-0.36, 0.25], "radius": 0.18, "density": 0.6 }
+      ],
+      "joints": [
+        { "link": "wheel_f", "kind": "revolute", "anchor": [0.36, 0.25], "motor": 5.0 },
+        { "link": "wheel_b", "kind": "revolute", "anchor": [-0.36, 0.25], "motor": 5.0 }
+      ]
+    },
+    "wheeled_4": {
+      "links": [
+        { "id": "wheel_fl", "kind": "wheel", "offset": [0.42, 0.28], "radius": 0.16, "density": 0.6 },
+        { "id": "wheel_fr", "kind": "wheel", "offset": [0.42, -0.22], "radius": 0.16, "density": 0.6 },
+        { "id": "wheel_bl", "kind": "wheel", "offset": [-0.42, 0.28], "radius": 0.16, "density": 0.6 },
+        { "id": "wheel_br", "kind": "wheel", "offset": [-0.42, -0.22], "radius": 0.16, "density": 0.6 }
+      ],
+      "joints": [
+        { "link": "wheel_fl", "kind": "revolute", "anchor": [0.42, 0.28], "motor": 5.0 },
+        { "link": "wheel_fr", "kind": "revolute", "anchor": [0.42, -0.22], "motor": 5.0 },
+        { "link": "wheel_bl", "kind": "revolute", "anchor": [-0.42, 0.28], "motor": 5.0 },
+        { "link": "wheel_br", "kind": "revolute", "anchor": [-0.42, -0.22], "motor": 5.0 }
+      ]
+    },
+    "biped": {
+      "upright": true,
+      "walk": 4.0,
+      "links": [
+        { "id": "leg_l", "kind": "leg", "offset": [-0.12, 0.34], "radius": 0.11, "density": 0.7 },
+        { "id": "leg_r", "kind": "leg", "offset": [0.12, 0.34], "radius": 0.11, "density": 0.7 }
+      ],
+      "joints": [
+        { "link": "leg_l", "kind": "revolute", "anchor": [-0.12, 0.34], "motor": 1.0 },
+        { "link": "leg_r", "kind": "revolute", "anchor": [0.12, 0.34], "motor": 1.0 }
+      ]
+    },
+    "quadruped": {
+      "upright": true,
+      "walk": 3.5,
+      "links": [
+        { "id": "leg_fl", "kind": "leg", "offset": [-0.3, 0.3], "radius": 0.1, "density": 0.7 },
+        { "id": "leg_fr", "kind": "leg", "offset": [0.3, 0.3], "radius": 0.1, "density": 0.7 },
+        { "id": "leg_bl", "kind": "leg", "offset": [-0.38, 0.32], "radius": 0.1, "density": 0.7 },
+        { "id": "leg_br", "kind": "leg", "offset": [0.38, 0.32], "radius": 0.1, "density": 0.7 }
+      ],
+      "joints": [
+        { "link": "leg_fl", "kind": "revolute", "anchor": [-0.3, 0.3], "motor": 1.0 },
+        { "link": "leg_fr", "kind": "revolute", "anchor": [0.3, 0.3], "motor": 1.0 },
+        { "link": "leg_bl", "kind": "revolute", "anchor": [-0.38, 0.32], "motor": 1.0 },
+        { "link": "leg_br", "kind": "revolute", "anchor": [0.38, 0.32], "motor": 1.0 }
+      ]
+    },
+    "winged": {
+      "lift": 2.4,
+      "links": [
+        { "id": "wing_l", "kind": "wing", "offset": [-0.32, -0.05], "radius": 0.14, "density": 0.2 },
+        { "id": "wing_r", "kind": "wing", "offset": [0.32, -0.05], "radius": 0.14, "density": 0.2 }
+      ],
+      "joints": [
+        { "link": "wing_l", "kind": "revolute", "anchor": [-0.32, -0.05], "motor": 0.0 },
+        { "link": "wing_r", "kind": "revolute", "anchor": [0.32, -0.05], "motor": 0.0 }
+      ]
+    },
+    "rope_chain": {
+      "breakStretch": 1.6,
+      "breakForce": 300.0,
+      "links": [
+        { "id": "link_1", "kind": "link", "offset": [0.24, 0.0], "radius": 0.08, "density": 0.4 },
+        { "id": "link_2", "kind": "link", "offset": [0.48, 0.0], "radius": 0.08, "density": 0.4 },
+        { "id": "link_3", "kind": "link", "offset": [0.72, 0.0], "radius": 0.08, "density": 0.4 },
+        { "id": "link_4", "kind": "link", "offset": [0.96, 0.0], "radius": 0.08, "density": 0.4 },
+        { "id": "link_5", "kind": "link", "offset": [1.2, 0.0], "radius": 0.08, "density": 0.4 }
+      ],
+      "joints": [
+        { "link": "link_1", "kind": "rope", "anchor": [0.24, 0.0] },
+        { "link": "link_2", "kind": "rope", "anchor": [0.24, 0.0] },
+        { "link": "link_3", "kind": "rope", "anchor": [0.24, 0.0] },
+        { "link": "link_4", "kind": "rope", "anchor": [0.24, 0.0] },
+        { "link": "link_5", "kind": "rope", "anchor": [0.24, 0.0] }
+      ]
+    }
+  }
+}

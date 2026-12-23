@@ -1,0 +1,19 @@
+{
+  "name": "rig_wheeled_scale",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 31,
+    "tick": 150,
+    "rngDraws": 0,
+    "stepHash": "95853a090b05ce50",
+    "entityCount": 4,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 4
+  },
+  "eventsTotal": 4
+}

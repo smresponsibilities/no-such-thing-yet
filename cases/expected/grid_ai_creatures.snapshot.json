@@ -6,17 +6,17 @@
     "seed": 24,
     "tick": 60,
     "rngDraws": 0,
-    "stepHash": "f39d567b1ed6ffd9",
+    "stepHash": "41e6a38c715cb657",
     "entityCount": 32,
     "eventCount": 0,
     "quarantineCount": 0,
     "evictionCount": 0
   },
   "events": {
-    "collision": 187,
-    "flee": 41,
+    "collision": 189,
+    "flee": 20,
     "spawn": 32,
     "unmapped_word": 1
   },
-  "eventsTotal": 261
+  "eventsTotal": 242
 }

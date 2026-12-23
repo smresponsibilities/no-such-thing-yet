@@ -477,7 +477,7 @@ impl CellularGrid {
         &mut self,
         x: usize,
         y: usize,
-        dt: f32,
+        _dt: f32,
         relax: f32,
         wind_decay: f32,
         ambient: f32,

@@ -16,6 +16,7 @@
 
 pub mod chem;
 pub mod grid;
+pub mod rigs;
 use chem::{ChemSoA, SpatialHash};
 use grid::CellularGrid;
 use rapier2d::pipeline::EventHandler;
@@ -47,6 +48,8 @@ pub const FLAG_METALLIC: u32 = 1 << 4;
 pub const FLAG_GHOSTLY: u32 = 1 << 5;
 pub const FLAG_GIANT: u32 = 1 << 6;
 pub const FLAG_TINT_MODE: u32 = 1 << 7;
+/// Rig link velocity cap (m/s) keeps rope snaps and joint loads bounded.
+pub const MAX_RIG_LINVEL: f32 = 45.0;
 
 /// Pcg32 deterministic RNG. No floats inside state; next_f32 uses top 24 bits.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -481,6 +484,65 @@ pub fn palette_color(token: &str) -> u32 {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RigKind {
+    Wheeled2,
+    Wheeled4,
+    Biped,
+    Quadruped,
+    Winged,
+    RopeChain,
+}
+
+impl RigKind {
+    fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "wheeled_2" => Some(Self::Wheeled2),
+            "wheeled_4" => Some(Self::Wheeled4),
+            "biped" => Some(Self::Biped),
+            "quadruped" => Some(Self::Quadruped),
+            "winged" => Some(Self::Winged),
+            "rope_chain" => Some(Self::RopeChain),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkKind {
+    Wheel,
+    Leg,
+    Wing,
+    Rope,
+}
+
+#[derive(Clone, Debug)]
+pub struct RigLink {
+    pub kind: LinkKind,
+    pub body: RigidBodyHandle,
+    pub joint: Option<ImpulseJointHandle>,
+    pub offset: [f32; 2],
+    pub rest_dist: f32,
+    /// Link mass (base * scale^2).
+    pub mass: f32,
+    /// Joint torque factor (base * scale^3).
+    pub torque: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct RigState {
+    pub kind: RigKind,
+    pub links: Vec<RigLink>,
+    pub broken: u32,
+    pub scale: f32,
+    pub upright: bool,
+    pub walk: f32,
+    pub lift: f32,
+    pub break_stretch: f32,
+    pub break_force: f32,
+    pub phase: f32,
+}
+
 #[derive(Clone, Debug)]
 pub struct Entity {
     pub id: u32,
@@ -501,6 +563,8 @@ pub struct Entity {
     pub electrified: u32,
     pub ai_dir: f32,
     pub ai_mode: u8,
+    /// NSTY-204: optional articulated multi-body rig attached to the main body.
+    pub rig: Option<RigState>,
     pub dead: bool,
     pub offscreen: bool,
     pub body: RigidBodyHandle,
@@ -905,6 +969,8 @@ impl World {
         };
         let burning = if traits.heat > 0.0 { 999 } else { 0 };
         let hop = (hash % 60) as u32;
+        let rig_kind = self.resolve_rig(&prompt_lower, known_id.as_deref());
+        let rig = rig_kind.and_then(|kind| self.build_rig(&kind, body_handle, x, y, traits.size));
         self.entities.push(Entity {
             id,
             word_id: known_id.clone().unwrap_or_default(),
@@ -923,6 +989,7 @@ impl World {
             electrified: 0,
             ai_dir: 0.0,
             ai_mode: 0,
+            rig,
             dead: false,
             offscreen: false,
             body: body_handle,
@@ -977,9 +1044,288 @@ impl World {
             return;
         }
         let e = self.entities.remove(idx);
+        self.remove_rig_links(&e.rig);
         self.remove_body(e.body, e.collider);
         self.eviction_count += 1;
         self.events.push(SimEvent::CapEvict { body: e.id });
+    }
+
+    fn resolve_rig(&self, prompt_lower: &str, known_id: Option<&str>) -> Option<String> {
+        let file = rigs::rig_file();
+        let tokens: Vec<&str> = prompt_lower
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if tokens.contains(&"wheeled") {
+            if tokens.contains(&"4") || tokens.contains(&"four") || tokens.contains(&"wheeled4") {
+                return Some("wheeled_4".into());
+            }
+            return Some("wheeled_2".into());
+        }
+        for (key, template) in &file.qualifiers {
+            if tokens.contains(&key.as_str()) && file.templates.contains_key(template) {
+                return Some(template.clone());
+            }
+        }
+        if let Some(id) = known_id {
+            if let Some(def) = self.catalog.by_id.get(id) {
+                if file.templates.contains_key(&def.rig) {
+                    return Some(def.rig.clone());
+                }
+            }
+        }
+        None
+    }
+
+    /// Build a JSON-driven articulated rig attached to `main_body`.
+    /// Mass scales with scale^2; joint torque scales with scale^3.
+    fn build_rig(
+        &mut self,
+        kind: &str,
+        main_body: RigidBodyHandle,
+        x: f32,
+        y: f32,
+        scale: f32,
+    ) -> Option<RigState> {
+        let template = rigs::rig_file().templates.get(kind)?.clone();
+        let rig_kind = RigKind::from_name(kind)?;
+        let scale = scale.clamp(0.25, 4.0);
+        let torque_scale = rigs::scaled_torque(1.0, scale);
+        let mut links: Vec<RigLink> = Vec::new();
+        for ld in &template.links {
+            let lx = x + ld.offset[0] * scale;
+            let ly = y + ld.offset[1] * scale;
+            let lr = (ld.radius * scale).max(0.03);
+            let base_mass = if ld.kind == "link" {
+                0.12
+            } else {
+                0.3 * (ld.radius / 0.18).powi(2).max(0.25)
+            };
+            let link_mass = rigs::scaled_mass(base_mass, scale).max(MIN_MASS * 0.05);
+            let density = if ld.density > 0.0 { ld.density } else { 0.6 };
+            let body = self.bodies.insert(
+                RigidBodyBuilder::dynamic()
+                    .translation(vector![lx, ly])
+                    .linear_damping(0.25)
+                    .angular_damping(0.4)
+                    .can_sleep(true)
+                    .build(),
+            );
+            self.colliders.insert_with_parent(
+                ColliderBuilder::ball(lr)
+                    .density(density)
+                    .friction(0.85)
+                    .restitution(0.05)
+                    .mass(link_mass)
+                    .build(),
+                body,
+                &mut self.bodies,
+            );
+            let joint_def = template.joints.iter().find(|j| j.link == ld.id);
+            let mut joint = None;
+            let mut rest_dist = 0.0;
+            let mut torque = 0.0;
+            if let Some(jd) = joint_def {
+                let parent_offset = if jd.kind == "rope" {
+                    links.last().map(|l| l.offset).unwrap_or([0.0, 0.0])
+                } else {
+                    [0.0, 0.0]
+                };
+                let parent = if jd.kind == "rope" {
+                    links.last().map(|l| l.body).unwrap_or(main_body)
+                } else {
+                    main_body
+                };
+                let adx = (ld.offset[0] - parent_offset[0]) * scale;
+                let ady = (ld.offset[1] - parent_offset[1]) * scale;
+                match jd.kind.as_str() {
+                    "revolute" => {
+                        let base_factor = jd.motor.abs().max(1.0);
+                        torque = base_factor * torque_scale * 0.18;
+                        let anchor = point![ld.offset[0] * scale, ld.offset[1] * scale];
+                        let builder = RevoluteJointBuilder::new()
+                            .local_anchor1(anchor)
+                            .local_anchor2(point![0.0, 0.0]);
+                        let builder = if jd.motor != 0.0 {
+                            builder.motor_velocity(jd.motor.signum() * 4.0, torque)
+                        } else {
+                            builder
+                        };
+                        let handle =
+                            self.impulse_joints
+                                .insert(parent, body, builder.build(), true);
+                        joint = Some(handle);
+                    }
+                    "rope" => {
+                        rest_dist = (adx * adx + ady * ady).sqrt().max(0.01);
+                        let builder = RopeJointBuilder::new(rest_dist * 1.02)
+                            .local_anchor1(point![adx, ady])
+                            .local_anchor2(point![0.0, 0.0]);
+                        let handle =
+                            self.impulse_joints
+                                .insert(parent, body, builder.build(), true);
+                        joint = Some(handle);
+                    }
+                    _ => {}
+                }
+            }
+            let link_kind = match ld.kind.as_str() {
+                "wheel" => LinkKind::Wheel,
+                "leg" => LinkKind::Leg,
+                "wing" => LinkKind::Wing,
+                _ => LinkKind::Rope,
+            };
+            let _ = (lx, ly);
+            links.push(RigLink {
+                kind: link_kind,
+                body,
+                joint,
+                offset: ld.offset,
+                rest_dist,
+                mass: link_mass,
+                torque,
+            });
+        }
+        Some(RigState {
+            kind: rig_kind,
+            links,
+            broken: 0,
+            scale,
+            upright: template.upright,
+            walk: template.walk,
+            lift: template.lift,
+            break_stretch: if template.break_stretch > 0.0 {
+                template.break_stretch
+            } else {
+                1.6
+            },
+            break_force: if template.break_force > 0.0 {
+                template.break_force
+            } else {
+                300.0
+            },
+            phase: 0.0,
+        })
+    }
+
+    fn remove_rig_links(&mut self, rig: &Option<RigState>) {
+        if let Some(r) = rig {
+            for link in &r.links {
+                if self.bodies.contains(link.body) {
+                    self.bodies.remove(
+                        link.body,
+                        &mut self.islands,
+                        &mut self.colliders,
+                        &mut self.impulse_joints,
+                        &mut self.multibody_joints,
+                        true,
+                    );
+                }
+            }
+        }
+    }
+
+    /// Test/tapes hook: apply an impulse to a body by entity id (also covers rig main bodies).
+    pub fn impulse_body(&mut self, body_id: u32, ix: f32, iy: f32) -> bool {
+        if let Some(e) = self.entities.iter().find(|e| e.id == body_id) {
+            if let Some(b) = self.bodies.get_mut(e.body) {
+                b.apply_impulse(vector![ix, iy], true);
+                return true;
+            }
+        }
+        false
+    }
+
+    fn apply_rig_drives(&mut self) {
+        let dt = DT;
+        let air = self.config.air_density;
+        let World {
+            entities,
+            bodies,
+            impulse_joints,
+            ..
+        } = self;
+        for e in entities.iter_mut() {
+            let Some(rig) = e.rig.as_mut() else {
+                continue;
+            };
+            if let Some(mb) = bodies.get_mut(e.body) {
+                if rig.upright {
+                    // PID upright controller: keeps the rig standing.
+                    let angle = mb.rotation().angle();
+                    let angvel = mb.angvel();
+                    let mass = mb.mass().max(0.1);
+                    let kp = 22.0;
+                    let kd = 4.0;
+                    let limit = 12.0 * rig.scale * rig.scale * rig.scale;
+                    let torque = ((-kp * angle - kd * angvel) * mass * 0.05).clamp(-limit, limit);
+                    mb.apply_torque_impulse(torque, true);
+                }
+                if rig.lift > 0.0 {
+                    let v = mb.linvel();
+                    let speed = (v.x * v.x + v.y * v.y).sqrt();
+                    let lift = rigs::lift_force(air, speed, rig.lift);
+                    let m = mb.mass().max(MIN_MASS);
+                    mb.apply_impulse(vector![0.0, -lift * dt * m], true);
+                }
+            }
+            rig.phase += (dt * 8.0 / rig.scale.max(0.25)).min(1.0);
+            let phase = rig.phase;
+            for (li, link) in rig.links.iter().enumerate() {
+                if !matches!(link.kind, LinkKind::Leg | LinkKind::Wing) {
+                    continue;
+                }
+                if let Some(lb) = bodies.get_mut(link.body) {
+                    let target = match link.kind {
+                        LinkKind::Leg => {
+                            let off = if li % 2 == 0 {
+                                0.0
+                            } else {
+                                std::f32::consts::PI
+                            };
+                            (phase + off).sin() * rig.walk.max(0.5) * 1.5
+                        }
+                        LinkKind::Wing => phase.sin() * 6.0,
+                        _ => 0.0,
+                    };
+                    let w = lb.angvel();
+                    lb.set_angvel(w + (target - w) * 0.25, true);
+                }
+            }
+            if rig.kind == RigKind::RopeChain {
+                // Breakable rope joints: snap cleanly when stretched or loaded past threshold.
+                let main_pos = bodies
+                    .get(e.body)
+                    .map(|b| *b.translation())
+                    .unwrap_or_else(|| vector![0.0, 0.0]);
+                let mut prev_pos = main_pos;
+                for link in rig.links.iter_mut() {
+                    let Some(handle) = link.joint else {
+                        continue;
+                    };
+                    let (pos, vel, mass) = match bodies.get(link.body) {
+                        Some(b) => (*b.translation(), *b.linvel(), b.mass().max(MIN_MASS)),
+                        None => continue,
+                    };
+                    let dx = pos.x - prev_pos.x;
+                    let dy = pos.y - prev_pos.y;
+                    let dist = (dx * dx + dy * dy).sqrt();
+                    let stretch = if link.rest_dist > 1e-4 {
+                        dist / link.rest_dist
+                    } else {
+                        1.0
+                    };
+                    let speed = (vel.x * vel.x + vel.y * vel.y).sqrt();
+                    let tension = mass * speed / dt;
+                    if stretch > rig.break_stretch || tension > rig.break_force {
+                        impulse_joints.remove(handle, true);
+                        link.joint = None;
+                        rig.broken += 1;
+                    }
+                    prev_pos = pos;
+                }
+            }
+        }
     }
 
     fn remove_body(&mut self, body: RigidBodyHandle, collider: ColliderHandle) {
@@ -998,6 +1344,7 @@ impl World {
 
     fn remove_entity(&mut self, idx: usize) {
         let e = self.entities.remove(idx);
+        self.remove_rig_links(&e.rig);
         self.remove_body(e.body, e.collider);
     }
 
@@ -1034,6 +1381,22 @@ impl World {
                 let w = b.angvel();
                 if w.abs() > MAX_ANGVEL {
                     b.set_angvel(w.clamp(-MAX_ANGVEL, MAX_ANGVEL), true);
+                }
+            }
+            if let Some(rig) = &e.rig {
+                for link in &rig.links {
+                    if let Some(b) = self.bodies.get_mut(link.body) {
+                        let v = *b.linvel();
+                        let speed = (v.x * v.x + v.y * v.y).sqrt();
+                        if speed > MAX_RIG_LINVEL {
+                            let s = MAX_RIG_LINVEL / speed;
+                            b.set_linvel(vector![v.x * s, v.y * s], true);
+                        }
+                        let w = b.angvel();
+                        if w.abs() > MAX_ANGVEL {
+                            b.set_angvel(w.clamp(-MAX_ANGVEL, MAX_ANGVEL), true);
+                        }
+                    }
                 }
             }
         }
@@ -1232,7 +1595,7 @@ impl World {
                         }
                     }
                     let mut dir = self.entities[i].ai_dir;
-                    let mut mode = 0u8;
+                    let mut mode: u8;
                     let mut hop_now = false;
                     if let Some(tp) = threat {
                         mode = 1; // flee_fire
@@ -1685,6 +2048,8 @@ impl World {
             }
         }
         self.clamp_velocities();
+        // NSTY-204: drive articulated rigs (upright PID, walk motors, wing lift, rope checks).
+        self.apply_rig_drives();
         let ip = IntegrationParameters {
             dt: DT,
             ..Default::default()
@@ -1748,6 +2113,7 @@ impl World {
             // A fire extinguished by rain or water is removed.
             if self.entities[idx].dead {
                 let e = self.entities.remove(idx);
+                self.remove_rig_links(&e.rig);
                 self.remove_body(e.body, e.collider);
             }
         }
@@ -2638,5 +3004,151 @@ mod tests {
         let off = w.export_frame();
         let off_flags = u32::from_le_bytes(off[10].to_le_bytes());
         assert_eq!(off_flags & FLAG_TINT_MODE, 0);
+    }
+
+    // ---- NSTY-204: articulated rigs & scale-aware physics ----
+
+    fn max_body_speed(w: &World) -> f32 {
+        let mut m = 0.0f32;
+        for e in &w.entities {
+            let s = (e.vel[0] * e.vel[0] + e.vel[1] * e.vel[1]).sqrt();
+            m = m.max(s);
+            if let Some(rig) = &e.rig {
+                for link in &rig.links {
+                    if let Some(b) = w.bodies.get(link.body) {
+                        let v = b.linvel();
+                        let ls = (v.x * v.x + v.y * v.y).sqrt();
+                        assert!(ls.is_finite(), "rig link velocity finite");
+                        m = m.max(ls);
+                    }
+                }
+            }
+        }
+        m
+    }
+
+    fn assert_all_finite(w: &World) {
+        for e in &w.entities {
+            for v in [e.pos[0], e.pos[1], e.vel[0], e.vel[1], e.rot, e.angvel] {
+                assert!(v.is_finite(), "non-finite entity state");
+            }
+            if let Some(rig) = &e.rig {
+                for link in &rig.links {
+                    if let Some(b) = w.bodies.get(link.body) {
+                        let t = b.translation();
+                        let v = b.linvel();
+                        assert!(
+                            t.x.is_finite()
+                                && t.y.is_finite()
+                                && v.x.is_finite()
+                                && v.y.is_finite()
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rig_wheeled_scale_mass_and_torque() {
+        let mut w = World::new(13, WorldConfig::default());
+        let base = w.spawn_entity("wheeled cart", Some([1.5, 0.8]));
+        let giant = w.spawn_entity("giant wheeled cart", Some([4.0, 0.8]));
+        let tiny = w.spawn_entity("tiny wheeled cart", Some([6.0, 0.8]));
+        let four = w.spawn_entity("four wheeled cart", Some([2.8, 0.8]));
+        let base_rig = entity_by_id(&w, base).rig.clone().expect("base rig");
+        let giant_rig = entity_by_id(&w, giant).rig.clone().expect("giant rig");
+        let tiny_rig = entity_by_id(&w, tiny).rig.clone().expect("tiny rig");
+        let four_rig = entity_by_id(&w, four).rig.clone().expect("four rig");
+        assert_eq!(base_rig.kind, RigKind::Wheeled2);
+        assert_eq!(giant_rig.kind, RigKind::Wheeled2);
+        assert_eq!(tiny_rig.kind, RigKind::Wheeled2);
+        assert_eq!(four_rig.kind, RigKind::Wheeled4);
+        assert_eq!(base_rig.links.len(), 2);
+        assert_eq!(four_rig.links.len(), 4);
+        // mass ∝ scale^2
+        let base_m = w.bodies.get(base_rig.links[0].body).unwrap().mass();
+        let giant_m = w.bodies.get(giant_rig.links[0].body).unwrap().mass();
+        let tiny_m = w.bodies.get(tiny_rig.links[0].body).unwrap().mass();
+        assert!(
+            (giant_m / base_m - 4.0).abs() < 0.05,
+            "giant mass ratio {}",
+            giant_m / base_m
+        );
+        assert!(
+            (tiny_m / base_m - 0.25).abs() < 0.02,
+            "tiny mass ratio {}",
+            tiny_m / base_m
+        );
+        // joint torque ∝ scale^3
+        assert!((giant_rig.links[0].torque / base_rig.links[0].torque - 8.0).abs() < 0.05);
+        assert!((tiny_rig.links[0].torque / base_rig.links[0].torque - 0.125).abs() < 0.02);
+        run_ticks(&mut w, 150);
+        assert_all_finite(&w);
+        let max_speed = max_body_speed(&w);
+        assert!(
+            max_speed < 50.0,
+            "wheeled rigs stay bounded, max speed {max_speed}"
+        );
+    }
+
+    #[test]
+    fn rig_winged_glider_lift() {
+        let mut w = World::new(14, WorldConfig::default());
+        let winged = w.spawn_entity("winged plane", Some([3.0, 0.8]));
+        let plain = w.spawn_entity("plane", Some([6.0, 0.8]));
+        assert!(entity_by_id(&w, winged).rig.is_some());
+        assert_eq!(
+            entity_by_id(&w, winged).rig.as_ref().unwrap().kind,
+            RigKind::Winged
+        );
+        run_ticks(&mut w, 45);
+        assert_all_finite(&w);
+        let wy = entity_by_id(&w, winged).pos[1];
+        let py = entity_by_id(&w, plain).pos[1];
+        assert!(
+            wy < py - 0.05,
+            "winged glider stays higher than plain plane: {wy} vs {py}"
+        );
+        let max_speed = max_body_speed(&w);
+        assert!(max_speed < 50.0, "glider bounded, max speed {max_speed}");
+    }
+
+    #[test]
+    fn rig_rope_overload_snaps_without_explosion() {
+        let mut w = World::new(15, WorldConfig::default());
+        let id = w.spawn_entity("rope", Some([2.5, 0.8]));
+        w.step();
+        let rig0 = entity_by_id(&w, id).rig.as_ref().expect("rope rig");
+        assert_eq!(rig0.kind, RigKind::RopeChain);
+        assert_eq!(rig0.links.len(), 5);
+        assert_eq!(rig0.broken, 0);
+        // Overload: repeated impulses on the main body stretch the chain past threshold.
+        for _ in 0..80 {
+            w.impulse_body(id, 9.0, 0.0);
+            w.step();
+        }
+        assert_all_finite(&w);
+        let rig = entity_by_id(&w, id).rig.as_ref().unwrap();
+        assert!(
+            rig.broken > 0,
+            "overloaded rope must snap, broken={}",
+            rig.broken
+        );
+        let max_speed = max_body_speed(&w);
+        assert!(
+            max_speed < 50.0,
+            "rope snap stays bounded, max speed {max_speed}"
+        );
+    }
+
+    #[test]
+    fn rig_rope_normal_drop_holds() {
+        let mut w = World::new(16, WorldConfig::default());
+        let id = w.spawn_entity("rope", Some([3.0, 1.0]));
+        run_ticks(&mut w, 120);
+        let rig = entity_by_id(&w, id).rig.as_ref().unwrap();
+        assert_eq!(rig.broken, 0, "normal rope drop should not snap");
+        assert_all_finite(&w);
     }
 }
