@@ -137,6 +137,40 @@ jobs:
           path: artifacts/v02-grid.png
           retention-days: 14
           if-no-files-found: warn
+      - name: Contact-sheet QA (51 pack objects + 4 broken fixtures must fail with diagnostics)
+        run: |
+          npm run qa:contact-sheet
+          mkdir -p artifacts
+          if node tools/contact-sheet-qa.mjs --fixtures > artifacts/qa-fixtures.log 2>&1; then
+            echo 'broken QA fixtures unexpectedly passed'; exit 1
+          fi
+          cat artifacts/qa-fixtures.log
+          grep -q DETACHED_PART artifacts/qa-fixtures.log
+          grep -q COM_OUTSIDE_BBOX artifacts/qa-fixtures.log
+          grep -q HULL_SELF_INTERSECTING artifacts/qa-fixtures.log
+          grep -q EXPLODING_JOINT artifacts/qa-fixtures.log
+      - name: Upload contact-sheet QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v03-contact-sheet-qa
+          path: |
+            artifacts/contact-sheet.png
+            artifacts/contact-sheet.json
+            artifacts/contact-sheet-fixtures.png
+            artifacts/qa-fixtures.log
+          retention-days: 14
+          if-no-files-found: warn
+      - name: v0.3 forge browser E2E (noindex pack builder, live WASM drop, export -> lint:packs)
+        run: npm run test:browser:v03
+      - name: Upload v0.3 forge screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v03-forge-screenshot
+          path: artifacts/v03-forge.png
+          retention-days: 14
+          if-no-files-found: warn
       - name: v0.0.2 browser regression (WebKit mobile + itch iframe)
         run: npm run test:browser
       - name: Upload failure artifacts

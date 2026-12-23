@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "core.qa-com-outside",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "traits": [],
+  "material": "wood",
+  "com": [400, -300],
+  "parts": [
+    { "part": "core.hull-cart", "pos": [0, 0], "rot": 0, "scale": 1, "z": 0, "color": "wood_primary", "joint": null },
+    { "part": "core.roof-flat", "pos": [0, -10], "rot": 0, "scale": 0.7, "z": 1, "color": "wood_dark", "joint": null }
+  ]
+}
