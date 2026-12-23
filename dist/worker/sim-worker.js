@@ -94,6 +94,14 @@ class WasmAdapter {
         }
     }
     injectNan(bodyId) { this.handle.inject_nan(bodyId); }
+    snapshotJson() {
+        try {
+            return this.handle.snapshot_json();
+        }
+        catch {
+            return '{}';
+        }
+    }
     clear(seed) {
         const s = seed ?? 42;
         this.handle.free?.();
@@ -201,6 +209,11 @@ export class WorkerCore {
             case 'inject-nan':
                 this.adapter?.injectNan(msg.bodyId);
                 break;
+            case 'snapshot': {
+                const snapshot = this.adapter?.snapshotJson?.() ?? '{}';
+                this.post({ type: 'snapshot-result', requestId: msg.requestId, snapshot });
+                break;
+            }
             case 'ack': {
                 this.ring.reclaim(msg.slot, msg.buffer);
                 break;
