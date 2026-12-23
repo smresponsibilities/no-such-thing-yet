@@ -207,6 +207,10 @@ export class FrameBridge {
   setConfig(config: WorldConfigMsg): void {
     this.transport.postMessage({ type: 'config', config });
   }
+  /** NSTY-403: lazily register a country/continent pack bundle with the simulation. */
+  registerPack(json: string): void {
+    this.transport.postMessage({ type: 'register-pack', json });
+  }
   step(frames: number): void {
     this.transport.postMessage({ type: 'step', frames });
   }

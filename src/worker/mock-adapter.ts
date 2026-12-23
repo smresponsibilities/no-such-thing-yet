@@ -23,6 +23,8 @@ export interface EngineAdapter {
   fillWaterBasin?(): void;
   stats(): { tick: number; bodies: number; parts: number; queuedSpawns: number; quarantined: number; evictions: number; rngDraws: number; gridCells?: number; gridRevision?: number };
   setConfig(cfg: WorldConfigMsg): void;
+  /** NSTY-403: merge a lazily loaded pack bundle into the live catalog. */
+  registerPack?(json: string): number;
   injectNan(bodyId: number): void;
   clear(seed?: number): void;
 }

@@ -35,8 +35,9 @@ export async function loadDefaultAdapter(seed: number, config?: Partial<WorldCon
     const SimHandle = mod.SimHandle ?? mod.default?.SimHandle;
     if (!SimHandle) throw new Error('SimHandle missing');
     await (mod.default ?? (async () => undefined))();
-    const handle = new SimHandle(seed >>> 0, config ? JSON.stringify(config) : '');
-    return new WasmAdapter(mod, handle);
+    const configJson = config ? JSON.stringify(config) : '';
+    const handle = new SimHandle(seed >>> 0, configJson);
+    return new WasmAdapter(mod, handle, configJson);
   } catch {
     // Mock fallback: give it the real atlas UV table so local renders show actual kit tiles.
     let tiles: { u0: number; v0: number; u1: number; v1: number }[] = [];
@@ -56,7 +57,8 @@ export async function loadDefaultAdapter(seed: number, config?: Partial<WorldCon
 /** Adapter around the wasm-bindgen SimHandle. */
 class WasmAdapter implements EngineAdapter {
   readonly name = 'wasm' as const;
-  constructor(private mod: any, private handle: any) {}
+  private packs: string[] = [];
+  constructor(private mod: any, private handle: any, private configJson = '') {}
   requestSpawn(prompt: string): void { this.handle.request_spawn(prompt); }
   requestSpawnAt(prompt: string, x: number, y: number): void { this.handle.request_spawn_at(prompt, x, y); }
   step(): void { this.handle.step(); }
@@ -75,13 +77,25 @@ class WasmAdapter implements EngineAdapter {
       return { tick: 0, bodies: 0, parts: 0, queuedSpawns: 0, quarantined: 0, evictions: 0, rngDraws: 0 };
     }
   }
-  setConfig(cfg: WorldConfigMsg): void { this.handle.set_config_json(JSON.stringify(cfg)); }
+  setConfig(cfg: WorldConfigMsg): void {
+    this.configJson = JSON.stringify(cfg);
+    this.handle.set_config_json(this.configJson);
+  }
+  registerPack(json: string): number {
+    const n = this.handle.register_objects_json(json);
+    this.packs.push(json);
+    return typeof n === 'number' ? n : 0;
+  }
   injectNan(bodyId: number): void { this.handle.inject_nan(bodyId); }
   clear(seed?: number): void {
     const s = seed ?? 42;
     this.handle.free?.();
     const SimHandle = this.mod.SimHandle ?? this.mod.default?.SimHandle;
-    this.handle = new SimHandle(s >>> 0, '');
+    // Keep the active region WorldConfig + lazily registered packs across a reload.
+    this.handle = new SimHandle(s >>> 0, this.configJson);
+    for (const json of this.packs) {
+      try { this.handle.register_objects_json(json); } catch { /* keep the world usable */ }
+    }
   }
 }
 
@@ -108,6 +122,7 @@ export class WorkerCore {
   private factory: AdapterFactory;
   private framesPosted = 0;
   private lastEventsAppended = 0;
+  private pendingPacks: string[] = [];
 
   constructor(post: PostFn, factory: AdapterFactory = loadDefaultAdapter) {
     this.post = post;
@@ -122,6 +137,7 @@ export class WorkerCore {
 
   async init(seed: number, config?: WorldConfigMsg): Promise<void> {
     this.adapter = await this.factory(seed, config);
+    this.flushPacks();
     this.post({ type: 'ready', adapter: this.adapter.name });
   }
 
@@ -129,7 +145,22 @@ export class WorkerCore {
     const a = this.factory(seed, config);
     if (a instanceof Promise) throw new Error('factory is async; use init()');
     this.adapter = a;
+    this.flushPacks();
     this.post({ type: 'ready', adapter: a.name });
+  }
+
+  /** Queue or apply a lazily loaded pack bundle. Packs sent before init are applied after it. */
+  registerPack(json: string): number {
+    if (!this.adapter) {
+      this.pendingPacks.push(json);
+      return 0;
+    }
+    return this.adapter.registerPack?.(json) ?? 0;
+  }
+
+  private flushPacks(): void {
+    for (const json of this.pendingPacks) this.adapter?.registerPack?.(json);
+    this.pendingPacks = [];
   }
 
   handleMessage(msg: MainToWorker): void {
@@ -139,6 +170,9 @@ export class WorkerCore {
         break;
       case 'config':
         this.adapter?.setConfig(msg.config);
+        break;
+      case 'register-pack':
+        this.registerPack(msg.json);
         break;
       case 'spawn':
         if (msg.x !== undefined && msg.y !== undefined) this.adapter?.requestSpawnAt(msg.prompt, msg.x, msg.y);

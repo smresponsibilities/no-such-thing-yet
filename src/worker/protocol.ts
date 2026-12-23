@@ -131,12 +131,28 @@ export function rgbaToCss(tint: number): string {
   return `rgba(${r},${g},${b},${a.toFixed(3)})`;
 }
 
+export interface TerrainProfileMsg {
+  seed: number;
+  roughness: number;
+  waterLevel: number;
+  surfaceMaterial: 'soil' | 'sand' | 'stone' | 'ice' | 'grass';
+}
+
+export interface WeatherMsg {
+  rainRate: number;
+  windGust: number;
+  ambientLightning: number;
+  thermalUpdraft: number;
+}
+
 export interface WorldConfigMsg {
   gravity: number;
   temperatureC: number;
   wind: number;
   airDensity: number;
   oxygen: number;
+  terrainProfile?: TerrainProfileMsg;
+  weather?: WeatherMsg;
 }
 
 export type SimEventKind =
@@ -175,6 +191,7 @@ export function isCollisionEvent(e: RawSimEvent): e is RawSimEvent & CollisionEv
 export type MainToWorker =
   | { type: 'init'; seed: number; config?: WorldConfigMsg }
   | { type: 'config'; config: WorldConfigMsg }
+  | { type: 'register-pack'; json: string }
   | { type: 'spawn'; prompt: string; x?: number; y?: number }
   | { type: 'step'; frames: number }
   | { type: 'clear'; seed?: number }

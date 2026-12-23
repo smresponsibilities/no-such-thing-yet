@@ -5,11 +5,15 @@ import { Canvas2DRenderer } from './renderer/canvas2d-fallback.js';
 import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/atlas-cache.js';
 import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
+import { PackLoader } from './region-packs.js';
 const canvas = document.getElementById('game');
 const input = document.getElementById('prompt');
 const status = document.getElementById('status');
 const params = new URLSearchParams(location.search);
 const benchMode = params.get('bench');
+// NSTY-403: optional region activation. Both params stay absent from the default boot path.
+const countryParam = (params.get('country') || '').trim().toLowerCase();
+const continentParam = (params.get('continent') || '').trim().toLowerCase();
 // Default engine stays the v0.0.2 JS/Canvas2D core. The new pipeline mounts only behind ?engine=wasm (or ?bench=...).
 const useWasmPipeline = params.get('engine') === 'wasm' || !!benchMode;
 if (!useWasmPipeline) {
@@ -74,45 +78,68 @@ else {
     const guestScratch = new GuestScratchAtlas();
     guestScratch.alloc(64, 64); // keep one guest glyph cell resident for off-region items
     const lexicon = createDefaultLexicon();
-    const loadedPacks = new Map();
+    let lexiconCtx = {};
     // Lazy pack loader: fetch a region/guest pack only when asked, stamp guest parts into the scratch atlas.
-    const loadPack = async (packId) => {
-        const cached = loadedPacks.get(packId);
-        if (cached)
-            return { ...cached, cached: true };
-        const t0 = performance.now();
-        const res = await fetch(new URL(`./packs/${packId}.pack.json`, import.meta.url).href);
-        if (!res.ok)
-            throw new Error(`pack ${packId} failed to load: ${res.status}`);
-        const doc = await res.json();
-        const parts = Array.isArray(doc.parts) ? doc.parts : [];
-        const allocations = [];
-        for (const p of parts) {
-            let a = guestScratch.alloc(p.w ?? 64, p.h ?? 64);
-            if (!a) {
-                guestScratch.clear();
-                guestScratch.alloc(64, 64);
-                a = guestScratch.alloc(p.w ?? 64, p.h ?? 64);
+    const packLoader = new PackLoader(lexicon, guestScratch, (url) => fetch(url), import.meta.url);
+    const loadPack = (packId) => packLoader.load(packId);
+    let activeRegion = null;
+    // ?country=<iso2> / ?continent=<name>: resolve the lazy pack bundle + WorldConfig before worker init.
+    async function resolveRegion() {
+        if (!countryParam && !continentParam)
+            return null;
+        let prefix = '';
+        const country = countryParam || null;
+        let continent = continentParam || null;
+        if (country) {
+            const regRes = await fetch(new URL('./packs/earth-registry.json', import.meta.url).href).catch(() => null);
+            const reg = regRes && regRes.ok ? await regRes.json().catch(() => null) : null;
+            const meta = reg?.regions?.countries?.[country];
+            if (meta?.status === 'playable' && typeof meta.bundle === 'string') {
+                prefix = meta.bundle.replace(/\/pack\.json$/, '');
+                continent = meta.continent ?? continent;
             }
-            if (a)
-                allocations.push(a);
+            else {
+                continent = continent ?? meta?.continent ?? null;
+                if (continent)
+                    prefix = `earth/${continent}`;
+            }
         }
-        const entries = (doc.entries ?? []).map((e) => ({ ...e, packId: e.packId ?? packId }));
-        lexicon.addEntries(entries);
-        const rec = {
-            packId,
-            ms: Math.round((performance.now() - t0) * 100) / 100,
-            parts: parts.length,
-            entries: entries.length,
-        };
-        loadedPacks.set(packId, rec);
-        return { ...rec, cached: false, allocations };
-    };
+        else if (continent) {
+            prefix = `earth/${continent}`;
+        }
+        if (!prefix)
+            return null;
+        try {
+            const info = await packLoader.load(prefix);
+            const bundle = info.bundle;
+            if (!bundle)
+                return null;
+            activeRegion = { packId: prefix, bundle, country, continent: bundle.continent ?? continent };
+            lexiconCtx = {
+                country: activeRegion.country ?? undefined,
+                continent: activeRegion.continent ?? undefined,
+            };
+            return activeRegion;
+        }
+        catch {
+            return null;
+        }
+    }
+    const bootRegion = await resolveRegion();
+    const bootConfig = bootRegion?.bundle?.worldConfig ?? undefined;
     window.__nstyLexicon = {
-        parse: (text) => lexicon.parse(text),
+        parse: (text, ctx) => lexicon.parse(text, ctx ?? lexiconCtx),
         loadPack,
-        loadedPacks: () => [...loadedPacks.keys()],
+        loadedPacks: () => packLoader.loadedPacks(),
         guestScratch: () => ({ used: guestScratch.used, bytes: guestScratch.usedBytes }),
+        activePack: () => (activeRegion ? {
+            packId: activeRegion.packId,
+            country: activeRegion.country,
+            continent: activeRegion.continent,
+            worldConfig: activeRegion.bundle?.worldConfig ?? null,
+            situations: activeRegion.bundle?.situations ?? [],
+        } : null),
+        packAtlas: (packId) => packLoader.packAtlas(packId ?? activeRegion?.packId ?? ''),
     };
     const audio = new FoleySynth();
     let framesRendered = 0;
@@ -225,7 +252,11 @@ else {
     const worker = new Worker(new URL('./worker/sim-worker.js', import.meta.url), { type: 'module' });
     const bridge = new FrameBridge(new BrowserWorkerTransport(worker), {
         seed,
-        onReady: (adapter) => { status.textContent = `v0.1 engine ready (${adapter}${rendererKind === 'webgl2' ? ' + webgl2' : ' + canvas2d'})`; },
+        config: bootConfig,
+        onReady: (adapter) => {
+            const name = bootRegion?.bundle?.manifest?.name;
+            status.textContent = `v0.1 engine ready (${adapter}${rendererKind === 'webgl2' ? ' + webgl2' : ' + canvas2d'})${name ? ` · ${name} pack` : ''}`;
+        },
         onFrame: (parts, meta) => {
             latestParts = parts;
             latestStats = meta.stats;
@@ -242,6 +273,8 @@ else {
     });
     bridge.onError((m) => { status.dataset.error = m; });
     bridge.start();
+    if (bootRegion)
+        bridge.registerPack(JSON.stringify(bootRegion.bundle));
     // First user gesture unlocks WebAudio on iOS Safari.
     const unlock = () => {
         try {
@@ -260,7 +293,7 @@ else {
         const v = input.value.trim();
         if (!v)
             return;
-        const parsed = lexicon.parse(v);
+        const parsed = lexicon.parse(v, lexiconCtx);
         const prompt = parsed.canonicalPrompt || v;
         bridge.spawn(prompt);
         status.textContent = 'Queued ' + prompt;
@@ -333,6 +366,12 @@ else {
             glError,
             contextLost: glRenderer?.contextLost ?? false,
             latestMeta: bridge.latestMeta,
+            region: {
+                packId: activeRegion?.packId ?? null,
+                country: activeRegion?.country ?? null,
+                continent: activeRegion?.continent ?? null,
+                atlas: activeRegion ? packLoader.packAtlas(activeRegion.packId) : null,
+            },
         };
     };
     window.__nstyBridge = bridge;
