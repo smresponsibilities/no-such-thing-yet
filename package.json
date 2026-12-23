@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node test/core.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts && npm run build:packs && node test/parts.test.ts && node test/geometry.test.ts",
+    "test": "npm run build && node test/core.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts && npm run build:packs && node test/parts.test.ts && node test/geometry.test.ts && node test/renderer.test.ts",
     "lint:packs": "node tools/lint-packs.mjs",
     "build:itch": "npm run build && node tools/build-itch.mjs",
     "cover:gif": "npm run build && node tools/record-cover-gif.mjs",
