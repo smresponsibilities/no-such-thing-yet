@@ -57,6 +57,15 @@ Each entry in `parts/manifest.json` records `id`, `file`, `category`, `license: 
 Non-articulated bodies export a velocity-driven lean (up to 0.12 radians) and a short, damped
 compression of the **spacing between parts** on landing. This rotates the intact tiles and
 moves their sockets; it does not stretch the ink, change the palette, move a collider, or feed
-back into physics. Articulated rigs keep their existing poses. Pausing or capturing an extra
+back into physics. Articulated rigs are excluded from that rigid-body effect. Pausing or capturing an extra
 frame does not advance the effect. The browser growth gate emits a six-frame strip of the
 real game canvas at 12-tick intervals; this is not a hardware frame-rate benchmark.
+
+On an explicitly wheeled rig, front/rear socket wheel tiles read their matching Rapier axle
+angle rather than the chassis angle. Authored center, scale and ink are retained: only
+the existing joint displacement relative to its bind position may offset the socket
+(up to 0.04 m per axis at scale 1). This is not a new suspension simulation. For the
+four-link template, the side view binds the near-side axle only. A plain cart, ordinary
+stones, unbound sockets and non-wheel rigs keep their original art. The v0.5 browser
+gate types `wheeled bicycle` and compares six exact-hash checkpoints across a smooth run
+and a run that delivers frames in batches. Its `v05-wheel-strip.png` comes from the real canvas.
