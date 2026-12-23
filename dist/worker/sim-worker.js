@@ -6,6 +6,13 @@ export const MAX_PARTS = 4000; // 192 KB per ring slot (4000 * 48 bytes)
 export async function loadDefaultAdapter(seed, config) {
     try {
         const url = new URL('../wasm/nsty_sim.js', import.meta.url).href;
+        // Probe first: a failed module import logs a console error in the browser, which
+        // would break the zero-console-errors checks when the WASM bundle is not built.
+        if (typeof fetch === 'function') {
+            const probe = await fetch(url, { method: 'HEAD' }).catch(() => null);
+            if (!probe || !probe.ok)
+                throw new Error('wasm glue not built');
+        }
         const mod = await import(/* webpackIgnore: true */ url);
         const SimHandle = mod.SimHandle ?? mod.default?.SimHandle;
         if (!SimHandle)

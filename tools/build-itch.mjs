@@ -65,10 +65,15 @@ function main() {
   html = html.replace(/(src|href)="\/no-such-thing-yet\//g, '$1="./');
   if (/(src|href)="\/no-such-thing-yet\//.test(html)) throw new Error('absolute project path left in index.html');
   const files = [{ name: 'index.html', data: html }];
-  for (const entry of fs.readdirSync(distDir).sort()) {
-    if (!entry.endsWith('.js')) continue;
-    files.push({ name: 'dist/' + entry, data: fs.readFileSync(path.join(distDir, entry)) });
-  }
+  // main.js statically imports worker/, renderer/ and audio/ modules, so include every dist .js file.
+  const walk = (dir, prefix) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full, prefix + entry.name + '/');
+      else if (entry.name.endsWith('.js')) files.push({ name: prefix + entry.name, data: fs.readFileSync(full) });
+    }
+  };
+  walk(distDir, 'dist/');
   const zip = makeZip(files);
   fs.writeFileSync(outZip, zip);
   console.log(`build:itch ok: dist-itch.zip (${zip.length} bytes, ${files.length} files: ${files.map(f => f.name).join(', ')})`);

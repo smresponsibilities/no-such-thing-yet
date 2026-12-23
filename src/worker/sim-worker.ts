@@ -22,6 +22,12 @@ export type AdapterFactory = (seed: number, config?: Partial<WorldConfigMsg>) =>
 export async function loadDefaultAdapter(seed: number, config?: Partial<WorldConfigMsg>): Promise<EngineAdapter> {
   try {
     const url = new URL('../wasm/nsty_sim.js', import.meta.url).href;
+    // Probe first: a failed module import logs a console error in the browser, which
+    // would break the zero-console-errors checks when the WASM bundle is not built.
+    if (typeof fetch === 'function') {
+      const probe = await fetch(url, { method: 'HEAD' }).catch(() => null);
+      if (!probe || !probe.ok) throw new Error('wasm glue not built');
+    }
     const mod: any = await import(/* webpackIgnore: true */ url);
     const SimHandle = mod.SimHandle ?? mod.default?.SimHandle;
     if (!SimHandle) throw new Error('SimHandle missing');

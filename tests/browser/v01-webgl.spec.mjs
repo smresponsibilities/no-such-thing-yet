@@ -31,7 +31,18 @@ function serve(root) {
 
 function watch(page, errors) {
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e)));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    // Network 404s are tracked below so the optional WASM probe (mock-adapter dev runs) does not fail the test.
+    if (/Failed to load resource/.test(m.text())) return;
+    errors.push('console: ' + m.text());
+  });
+  page.on('response', (r) => {
+    if (r.status() < 400) return;
+    // `dist/wasm/nsty_sim.js` is optional: it is absent in dev builds, and the worker falls back to the mock adapter.
+    if (/\/dist\/wasm\/nsty_sim(\.js|_bg\.wasm)$/.test(r.url())) return;
+    errors.push(`http ${r.status()}: ${r.url()}`);
+  });
 }
 
 async function waitForWasmReady(page) {
@@ -65,7 +76,9 @@ try {
       await page.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
       await waitForWasmReady(page);
       const initial = await page.evaluate(() => ({ renderer: window.__nstyDebugStats().renderer, adapter: window.__nstyDebugStats().adapter }));
-      assert.equal(initial.adapter, 'mock', 'WASM absent in local bundle: deterministic mock adapter is active (WASM when built by CI)');
+      assert.ok(['wasm', 'mock'].includes(initial.adapter), `adapter is wasm or mock (got ${initial.adapter})`);
+      if (process.env.CI) assert.equal(initial.adapter, 'wasm', 'CI build must run the compiled Rust/WASM adapter');
+      assert.equal(initial.renderer, 'webgl2', 'Chromium SwiftShader selects the WebGL2 instanced renderer');
       const prompts = ['wood', 'stone', 'rubber ball', 'anvil', 'crate', 'cat', 'giant flaming wood', 'balloon'];
       await page.evaluate((list) => {
         for (let i = 0; i < 500; i++) window.__nstyBridge.spawn(list[i % list.length]);
@@ -80,7 +93,9 @@ try {
       await page.waitForTimeout(150);
       const stats = await page.evaluate(() => window.__nstyDebugStats());
       assert.ok(stats.activeBodies > 0 && stats.activeBodies <= 300, `hard cap 300 bodies holds (${stats.activeBodies})`);
-      assert.ok(stats.parts >= 1500, `~1,800 instanced parts rendered at body cap (got ${stats.parts})`);
+      // The mock adapter renders 6 parts per body (~1,800 at cap); real core objects have 2-4 parts (~650 at cap).
+      const minParts = initial.adapter === 'wasm' ? 600 : 1500;
+      assert.ok(stats.parts >= minParts, `instanced parts rendered at body cap (got ${stats.parts}, need >= ${minParts})`);
       assert.ok(stats.drawCalls <= 2, `drawCalls <= 2 for all parts (got ${stats.drawCalls})`);
       assert.equal(stats.glError, 0, 'zero gl.getError()');
       if (stats.renderer === 'webgl2') assert.ok(stats.drawCalls >= 1, 'WebGL2 path issued instanced draw calls');

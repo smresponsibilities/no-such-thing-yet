@@ -73,15 +73,33 @@ else {
     const audio = new FoleySynth();
     let framesRendered = 0;
     let paused = false;
-    c2dRenderer = new Canvas2DRenderer(canvas);
-    rendererKind = 'canvas2d';
+    // A canvas can hold only one context kind. Pick WebGL2 first; a canvas that already
+    // has a 2D context can never return a WebGL2 context, so never create 2D up front.
+    let targetCanvas = canvas;
+    function makeCanvas2D(target) {
+        try {
+            return new Canvas2DRenderer(target);
+        }
+        catch {
+            return null;
+        }
+    }
     try {
-        const gl = canvas.getContext('webgl2');
+        const gl = targetCanvas.getContext('webgl2', { alpha: true, antialias: true, preserveDrawingBuffer: true });
         if (gl) {
-            const attempt = new WebGL2Renderer(canvas, gl, {
+            const attempt = new WebGL2Renderer(targetCanvas, gl, {
                 onContextLost: () => { switchToCanvas2D('webglcontextlost'); },
             });
-            attempt.uploadAtlas({ width: 1, height: 1 }, 1024, 1024);
+            // Placeholder 1x1 white texture until the packed atlas image loads.
+            const placeholder = document.createElement('canvas');
+            placeholder.width = 1;
+            placeholder.height = 1;
+            const pctx = placeholder.getContext('2d');
+            if (pctx) {
+                pctx.fillStyle = '#ffffff';
+                pctx.fillRect(0, 0, 1, 1);
+            }
+            attempt.uploadAtlas(placeholder, 1, 1);
             glRenderer = attempt;
             rendererKind = 'webgl2';
             // Load the compiled core atlas when present (served next to dist/main.js).
@@ -97,21 +115,23 @@ else {
             img.onerror = () => { };
             img.src = new URL('./packs/core.atlas.png', import.meta.url).href;
         }
+        else {
+            c2dRenderer = makeCanvas2D(targetCanvas);
+        }
     }
     catch {
-        switchToCanvas2D('webgl2 init failed');
+        c2dRenderer = makeCanvas2D(targetCanvas);
     }
     function switchToCanvas2D(_reason) {
         rendererKind = 'canvas2d';
         glRenderer = null;
-        if (!c2dRenderer) {
-            try {
-                c2dRenderer = new Canvas2DRenderer(canvas);
-            }
-            catch {
-                c2dRenderer = null;
-            }
-        }
+        if (c2dRenderer)
+            return;
+        // Swap in a fresh canvas so we can get a 2D context after WebGL2 was used or lost.
+        const fresh = targetCanvas.cloneNode(false);
+        targetCanvas.parentNode?.replaceChild(fresh, targetCanvas);
+        targetCanvas = fresh;
+        c2dRenderer = makeCanvas2D(fresh);
     }
     function render(parts) {
         const t = performance.now() / 1000;
@@ -223,7 +243,10 @@ else {
             return s.length ? Math.round(s[Math.min(s.length - 1, Math.ceil((p / 100) * s.length) - 1)] * 1000) / 1000 : 0;
         };
         (async () => {
-            await sleep(50);
+            // Spawns posted before the worker's async init resolves would be dropped.
+            for (let i = 0; i < 2000 && !bridge.isReady; i++)
+                await sleep(10);
+            await sleep(20);
             if (scenario === 'chaos') {
                 for (let i = 0; i < 50; i++)
                     bridge.spawn(i % 2 === 0 ? 'giant flaming crate' : 'giant flaming balloon');
