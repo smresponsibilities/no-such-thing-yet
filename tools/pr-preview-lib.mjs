@@ -67,7 +67,7 @@ export function measureAtlasBytesFromGit(ref, packsDir = 'dist/packs') {
     const m = /^\S+\s+\S+\s+\S+\s+(\d+)\t(.+)$/.exec(line);
     if (!m) continue;
     const [, size, file] = m;
-    if (/(^|\/)atlas\.png$/.test(file)) bytes += Number(size);
+    if (/(^|\/)atlas\.png$/.test(file) || /(^|\/)core\.atlas\.png$/.test(file)) bytes += Number(size);
   }
   return bytes;
 }
