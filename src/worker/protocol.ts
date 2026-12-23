@@ -201,6 +201,7 @@ export type MainToWorker =
   | { type: 'ack-events'; eventSeq: number }
   | { type: 'set-paused'; paused: boolean }
   | { type: 'inject-nan'; bodyId: number }
+  | { type: 'snapshot'; requestId: number }
   | { type: 'bench'; mode: 'bodies' | 'parts' | 'chaos' | 'grid' }
   | { type: 'start-bench'; mode: string; frames: number };
 
@@ -269,4 +270,5 @@ export type WorkerToMain =
   | FrameMessage
   | { type: 'bench-result'; result: BenchStats }
   | { type: 'situation-result'; result: SituationResult }
+  | { type: 'snapshot-result'; requestId: number; snapshot: string }
   | { type: 'error'; message: string };

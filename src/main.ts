@@ -8,6 +8,15 @@ import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
 import type { LexiconContext } from './lexicon.js';
 import { PackLoader } from './region-packs.js';
+import {
+  encodeReplay,
+  parseReplayHash,
+  REPLAY_VERSION,
+  CURRENT_RAPIER_VERSION,
+  MISMATCH_BANNER,
+  INVALID_BANNER,
+} from './replay/codec.js';
+import type { Replay, ReplayInput } from './replay/codec.js';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const input = document.getElementById('prompt') as HTMLInputElement;
@@ -15,10 +24,22 @@ const status = document.getElementById('status')!;
 const params = new URLSearchParams(location.search);
 const benchMode = params.get('bench');
 // NSTY-403: optional region activation. Both params stay absent from the default boot path.
-const countryParam = (params.get('country') || '').trim().toLowerCase();
-const continentParam = (params.get('continent') || '').trim().toLowerCase();
+let countryParam = (params.get('country') || '').trim().toLowerCase();
+let continentParam = (params.get('continent') || '').trim().toLowerCase();
 // Default engine stays the v0.0.2 JS/Canvas2D core. The new pipeline mounts only behind ?engine=wasm (or ?bench=...).
 const useWasmPipeline = params.get('engine') === 'wasm' || !!benchMode;
+// NSTY-502: `#r=...` replay links carry the world + seed; parse before region resolution.
+const replayHashPresent = typeof location !== 'undefined' && location.hash.startsWith('#r=');
+const replayParsed = replayHashPresent ? parseReplayHash(location.hash) : null;
+const replayBoot: Replay | null = replayParsed?.ok && replayParsed.replay ? replayParsed.replay : null;
+const replayBanner = replayBoot
+  ? (replayParsed?.compatible ? '' : MISMATCH_BANNER)
+  : (replayHashPresent ? INVALID_BANNER : '');
+if (replayBoot) {
+  const m = /^earth\/([a-z_]+)(?:\/([a-z]{2}))?$/.exec(replayBoot.worldId);
+  countryParam = m?.[2] ?? '';
+  continentParam = m?.[1] ?? '';
+}
 
 if (!useWasmPipeline) {
   // ---- default v0.0.2 JS/Canvas2D engine (unchanged) ----
@@ -124,7 +145,7 @@ if (!useWasmPipeline) {
   };
   const audio = new FoleySynth();
   let framesRendered = 0;
-  let paused = false;
+  let paused = replayBoot !== null || params.get('pause') === '1';
   let lastRenderMs = 0;
   const stepSamples: number[] = [];
   const renderSamples: number[] = [];
@@ -214,7 +235,7 @@ if (!useWasmPipeline) {
     }
   }
 
-  const seed = 42;
+  const seed = replayBoot ? replayBoot.seed >>> 0 : 42;
   const worker = new Worker(new URL('./worker/sim-worker.js', import.meta.url), { type: 'module' });
   const bridge = new FrameBridge(new BrowserWorkerTransport(worker), {
     seed,
@@ -252,30 +273,134 @@ if (!useWasmPipeline) {
   window.addEventListener('pointerdown', unlock, { once: true });
   window.addEventListener('keydown', unlock, { once: true });
 
+  // NSTY-502: record timestamped inputs for `#r=` share links (tick = steps posted so far).
+  const replayLog: { tick: number; actionType: 'spawn' | 'clear'; payload: string }[] = [];
+  let replayTick = 0;
+  const replayState = { active: replayBoot !== null, status: replayBoot ? 'pending' : 'idle', stepHash: null as string | null, tick: 0, inputs: 0, error: '' };
+  const recordInput = (actionType: 'spawn' | 'clear', payload: string) => {
+    if (replayState.active) return; // during playback the scripted inputs are already fixed
+    replayLog.push({ tick: replayTick, actionType, payload });
+  };
   function spawn(): void {
     const v = input.value.trim();
     if (!v) return;
     const parsed = lexicon.parse(v, lexiconCtx);
     const prompt = parsed.canonicalPrompt || v;
+    recordInput('spawn', prompt);
     bridge.spawn(prompt);
     status.textContent = 'Queued ' + prompt;
     input.value = '';
   }
   document.getElementById('spawn')!.addEventListener('click', spawn);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') spawn(); });
-  document.getElementById('clear')!.addEventListener('click', () => { bridge.clear(seed); status.textContent = 'Cleared'; });
+  document.getElementById('clear')!.addEventListener('click', () => {
+    // A clear restarts from the same seed, so the shareable timeline restarts too.
+    replayLog.length = 0;
+    replayTick = 0;
+    bridge.clear(seed);
+    status.textContent = 'Cleared';
+  });
 
   const ticker = setInterval(() => {
     if (paused) return;
     bridge.step(1);
+    replayTick++;
     const evs = bridge.drainEvents();
     if (evs.length) audio.handleEvents(evs as any);
   }, 1000 / 60);
 
   // Deterministic test hooks.
   (window as any).__nstyStep = (frames: number) => {
-    bridge.step(frames);
+    const n = Math.max(0, Math.floor(frames));
+    bridge.step(n);
+    replayTick += n;
   };
+  (window as any).__nstySnapshot = () => bridge.snapshot();
+
+  // NSTY-502: compatibility banner, Copy Replay Link, and `#r=` scripted playback.
+  const bannerEl = document.getElementById('replay-banner');
+  if (bannerEl && replayBanner) { bannerEl.textContent = replayBanner; bannerEl.hidden = false; }
+  const growthTools = document.getElementById('growth-tools');
+  if (growthTools) growthTools.hidden = false;
+  const replayInfo = document.getElementById('replay-info');
+  const buildReplay = (): Replay => {
+    const inputs: ReplayInput[] = [];
+    let prev = 0;
+    for (const entry of replayLog) {
+      inputs.push({ deltaTick: Math.max(0, entry.tick - prev), actionType: entry.actionType, payload: entry.payload });
+      prev = entry.tick;
+    }
+    return {
+      replayVersion: REPLAY_VERSION,
+      rapierVersion: CURRENT_RAPIER_VERSION,
+      worldId: activeRegion?.packId ?? 'core',
+      seed,
+      totalTicks: replayTick,
+      inputs,
+    };
+  };
+  document.getElementById('copy-replay')?.addEventListener('click', async () => {
+    const hash = encodeReplay(buildReplay());
+    const url = location.origin + location.pathname + location.search + hash;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch { /* clipboard optional */ }
+      ta.remove();
+    }
+    if (replayInfo) replayInfo.textContent = `Replay link copied · ${hash.length} chars`;
+    (window as any).__nstyLastReplayUrl = url;
+  });
+  async function runReplay(replay: Replay): Promise<void> {
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    for (let i = 0; i < 4000 && !bridge.isReady; i++) await sleep(10);
+    if (!bridge.isReady) { replayState.status = 'error'; replayState.error = 'engine not ready'; return; }
+    try {
+      let cursor = 0; // steps posted since the last clear
+      let epochLastTick = 0; // absolute tick of the last input in the current epoch
+      for (const inp of replay.inputs) {
+        if (inp.actionType === 'clear') {
+          const target = epochLastTick + inp.deltaTick;
+          if (target > cursor) { bridge.step(target - cursor); cursor = target; replayTick = cursor; }
+          bridge.clear(seed);
+          cursor = 0;
+          epochLastTick = 0;
+          replayTick = 0;
+          replayState.inputs++;
+          continue;
+        }
+        const target = epochLastTick + inp.deltaTick;
+        if (target > cursor) { bridge.step(target - cursor); cursor = target; replayTick = cursor; }
+        bridge.spawn(inp.payload);
+        epochLastTick = target;
+        replayState.inputs++;
+      }
+      if (replay.totalTicks > cursor) {
+        bridge.step(replay.totalTicks - cursor);
+        cursor = replay.totalTicks;
+        replayTick = cursor;
+      }
+      const snap = await bridge.snapshot();
+      replayState.stepHash = typeof snap?.stepHash === 'string' ? snap.stepHash : null;
+      replayState.tick = typeof snap?.tick === 'number' ? snap.tick : cursor;
+      replayState.status = 'done';
+      if (replayInfo) replayInfo.textContent = `Replayed ${replay.inputs.length} input(s) · ${replay.totalTicks} ticks`;
+    } catch (e) {
+      replayState.status = 'error';
+      replayState.error = e instanceof Error ? e.message : String(e);
+    }
+  }
+  (window as any).__nstyReplay = {
+    build: buildReplay,
+    encode: () => encodeReplay(buildReplay()),
+    state: () => ({ ...replayState }),
+    inputs: () => replayLog.map((x) => ({ ...x })),
+  };
+  if (replayBoot) void runReplay(replayBoot);
   (window as any).__nstyDebugStats = () => {
     const dbg = bridge.debugStats;
     const mem = rendererMemoryStats(atlasCache, guestScratch);

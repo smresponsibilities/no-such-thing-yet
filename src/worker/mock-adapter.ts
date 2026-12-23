@@ -28,6 +28,8 @@ export interface EngineAdapter {
   /** NSTY-404: evaluate a situation's physics win predicates. */
   evaluateSituation?(json: string): { status: string; won: boolean; predicates: { type: string; ok: boolean; detail: string }[] };
   injectNan(bodyId: number): void;
+  /** NSTY-502: deterministic snapshot JSON (tick + step hash) for replay verification. */
+  snapshotJson?(): string;
   clear(seed?: number): void;
 }
 
@@ -299,5 +301,30 @@ export class MockAdapter implements EngineAdapter {
       evictions: this.evictions,
       rngDraws: this.rngDraws,
     };
+  }
+
+  snapshotJson(): string {
+    // Deterministic FNV-1a over the integer-quantized body state (mock fallback only).
+    let h = 2166136261;
+    const mix = (v: number) => {
+      h = Math.imul(h ^ (v | 0), 16777619) >>> 0;
+    };
+    mix(this.tick);
+    mix(this.seed);
+    mix(this.bodies.length);
+    for (const b of this.bodies) {
+      mix(b.id);
+      mix(Math.round(b.x * 1000));
+      mix(Math.round(b.y * 1000));
+      mix(Math.round(b.vx * 1000));
+      mix(Math.round(b.vy * 1000));
+      mix(b.flags);
+    }
+    return JSON.stringify({
+      replayVersion: 1,
+      rapierVersion: '0.22',
+      tick: this.tick,
+      stepHash: h.toString(16).padStart(16, '0'),
+    });
   }
 }

@@ -16,6 +16,7 @@
 
 pub mod chem;
 pub mod grid;
+pub mod replay;
 pub mod rigs;
 pub mod situation;
 use chem::{ChemSoA, SpatialHash};
