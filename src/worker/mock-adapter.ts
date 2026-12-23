@@ -203,13 +203,13 @@ export class MockAdapter implements EngineAdapter {
         this.events.push({ kind: 'quarantine', body: b.id, reason: 'non-finite body transform' });
       }
     }
-    const g = (this.cfg.gravity / 100) * this.cfg.airDensity;
+    const g = this.cfg.gravity / 100;
     const dt = 1 / 60;
     for (const b of this.bodies) {
       b.vy += g * dt;
-      if (b.wordId === 'core.balloon' && b.y > 1.2) b.vy -= 8 * dt;
+      if (b.wordId === 'core.balloon' && b.y > 1.2) b.vy -= 8 * dt * this.cfg.airDensity;
       if (b.wordId === 'core.balloon' && b.y > H - 0.5) b.vy *= 0.5;
-      b.x += (b.vx + (this.cfg.wind / 100) * dt) * dt * 60;
+      b.x += (b.vx + (this.cfg.wind / 100) * dt * this.cfg.airDensity) * dt * 60;
       b.y += b.vy * dt;
       b.vx *= 0.995;
       if (b.y > H - b.radius) {

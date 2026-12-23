@@ -12,7 +12,7 @@ Frame budgets are targets to measure on mid-range Android and iOS Safari before 
 
 ## Schema v1
 Namespaced IDs (`core.kettle`, parts `core.spout`). Objects carry `rig`, `traits[]`, optional `material` token (wood/iron/rubber/organic/fabric/glass) or `{density, restitution, friction}` override, and a `license` field. Parts carry `pos`, `rot` (default 0), `scale` (default 1), `z` (default 0), `color`, optional per-part `material`, and `joint`. See packs/example.json.
-`WorldConfig` stub (gravity, temperature, wind, airDensity, oxygen) is read by the sim today; later layers extend it.
+`WorldConfig` exposes independent gravity, temperature, wind, air density and oxygen. A vacuum removes atmospheric wind and balloon/wing lift, not gravity. Setting gravity itself to zero gives weightlessness. The JS and Rust engines retain separate integrators; they are not expected to produce identical coordinates to one another.
 
 ## Later-stage design notes (targets)
 - Triple-buffer ring with an events queue between worker and main thread; slow frames coalesce instead of stalling.

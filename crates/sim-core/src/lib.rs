@@ -2506,7 +2506,8 @@ impl World {
             dt: DT,
             ..Default::default()
         };
-        let gravity = vector![0.0, self.config.gravity_mps2() * self.config.air_density];
+        // An atmosphere affects wind and lift, not gravity in a vacuum.
+        let gravity = vector![0.0, self.config.gravity_mps2()];
         self.physics_pipeline.step(
             &gravity,
             &ip,
@@ -3319,6 +3320,30 @@ mod tests {
             saw_lean && saw_impact,
             "moving rigid assembly must lean and land"
         );
+    }
+
+    #[test]
+    fn inert_free_fall_does_not_depend_on_air_density() {
+        let altitude = |g, air| {
+            let mut w = World::new(
+                7,
+                WorldConfig {
+                    gravity: g,
+                    air_density: air,
+                    ..Default::default()
+                },
+            );
+            w.request_spawn_at("stone", [3.0, 1.0]);
+            run_ticks(&mut w, 30);
+            assert_eq!(w.snapshot().quarantine_count, 0);
+            w.entities[0].pos[1]
+        };
+        let falling = altitude(162.0, 1.0);
+        assert!(falling > 1.15 && falling < 1.3);
+        for air in [0.0, 0.25, 1.0] {
+            assert_eq!(altitude(162.0, air), falling);
+            assert_eq!(altitude(0.0, air), 1.0);
+        }
     }
 
     #[test]

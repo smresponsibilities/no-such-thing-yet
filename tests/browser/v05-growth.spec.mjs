@@ -404,6 +404,51 @@ try {
     await ctx.close();
   }
 
+  // Independent gravity vs atmospheric forces on the actual compiled clients. Compare each
+  // engine only to itself (JS uses pixels; Rapier and the fallback use metres).
+  {
+    const ctx = await browser.newContext();
+    try {
+      const page = await ctx.newPage();
+      await page.goto(base + '/index.html');
+      const samples = await page.evaluate(async () => {
+        const { World, DEFAULT_WORLD } = await import('/dist/core.js');
+        const { MockAdapter } = await import('/dist/worker/mock-adapter.js');
+        const wasm = await import('/dist/wasm/nsty_sim.js');
+        await wasm.default();
+        const drop = (engine, gravity, airDensity, noun, wind) => {
+          const cfg = { ...DEFAULT_WORLD, gravity, airDensity, wind };
+          const js = engine === 'js' ? new World(7, cfg) : null;
+          const mock = engine === 'mock' ? new MockAdapter(7, cfg) : null;
+          const real = engine === 'wasm' ? new wasm.SimHandle(7, JSON.stringify(cfg)) : null;
+          try {
+            const stone = js?.spawn(noun, 300, 180);
+            mock?.requestSpawnAt(noun, 3, 1.8); real?.request_spawn_at(noun, 3, 1.8);
+            for (let k = 0; k < 30; k++) { js?.step(); mock?.step(); real?.step(); }
+            const xy = stone ? [stone.x / 100, stone.y / 100] : Array.from((mock ?? real).frame().slice(0, 2));
+            return xy;
+          } finally { real?.free(); }
+        };
+        return ['js', 'mock', 'wasm'].map(engine => ({
+          engine, normal: drop(engine, 162, 1, 'stone', 0), thin: drop(engine, 162, .25, 'stone', 0),
+          vacuum: drop(engine, 162, 0, 'stone', 0), zero: drop(engine, 0, 0, 'stone', 0),
+          // Use a single noun to avoid comparing unlike part origins.
+          balloonCalm: drop(engine, 0, 0, 'balloon', 0), balloonWind: drop(engine, 0, 0, 'balloon', 900),
+          balloonAir: drop(engine, 0, 1, 'balloon', 900),
+        }));
+      });
+      for (const s of samples) {
+        for (const v of Object.values(s).filter(Array.isArray)) assert.ok(v.every(Number.isFinite), s.engine);
+        assert.deepEqual(s.vacuum, s.normal, s.engine + ': vacuum must not switch gravity off');
+        assert.deepEqual(s.thin, s.normal, s.engine + ': changing only air does not change free fall');
+        assert.ok(s.vacuum[1] > s.zero[1] + .15, s.engine + ': lunar gravity moves an inert body');
+        assert.deepEqual(s.balloonWind, s.balloonCalm, s.engine + ': zero air produces no wind');
+        assert.ok(s.balloonAir[1] < s.balloonCalm[1], s.engine + ': balloon lift needs air');
+      }
+      results.push('world config: JS, fallback and real WASM independently keep gravity in vacuum; atmospheric lift and wind stop');
+    } finally { await ctx.close(); }
+  }
+
   for (const line of results) console.log('ok v05 ' + line);
   console.log(`ok v05 growth e2e: ${results.length} checks passed`);
 } finally {
