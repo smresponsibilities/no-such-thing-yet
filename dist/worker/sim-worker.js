@@ -1,0 +1,252 @@
+import { PART_BYTES, PART_FLOATS, RING_SLOTS, EVENT_RING_SLOTS, } from './protocol.js';
+import { EventRing, FrameRing } from './ring.js';
+import { MockAdapter } from './mock-adapter.js';
+export const MAX_PARTS = 4000; // 192 KB per ring slot (4000 * 48 bytes)
+/** Load the wasm-pack glue from /dist/wasm/nsty_sim.js when present, else fall back to the mock adapter. */
+export async function loadDefaultAdapter(seed, config) {
+    try {
+        const url = new URL('../wasm/nsty_sim.js', import.meta.url).href;
+        const mod = await import(/* webpackIgnore: true */ url);
+        const SimHandle = mod.SimHandle ?? mod.default?.SimHandle;
+        if (!SimHandle)
+            throw new Error('SimHandle missing');
+        await (mod.default ?? (async () => undefined))();
+        const handle = new SimHandle(seed >>> 0, config ? JSON.stringify(config) : '');
+        return new WasmAdapter(mod, handle);
+    }
+    catch {
+        return new MockAdapter(seed, config);
+    }
+}
+/** Adapter around the wasm-bindgen SimHandle. */
+class WasmAdapter {
+    mod;
+    handle;
+    name = 'wasm';
+    constructor(mod, handle) {
+        this.mod = mod;
+        this.handle = handle;
+    }
+    requestSpawn(prompt) { this.handle.request_spawn(prompt); }
+    requestSpawnAt(prompt, x, y) { this.handle.request_spawn_at(prompt, x, y); }
+    step() { this.handle.step(); }
+    frame() { return this.handle.frame(); }
+    drainEvents() {
+        try {
+            return JSON.parse(this.handle.events_json());
+        }
+        catch {
+            return [];
+        }
+    }
+    stats() {
+        try {
+            return JSON.parse(this.handle.stats_json());
+        }
+        catch {
+            return { tick: 0, bodies: 0, parts: 0, queuedSpawns: 0, quarantined: 0, evictions: 0, rngDraws: 0 };
+        }
+    }
+    setConfig(cfg) { this.handle.set_config_json(JSON.stringify(cfg)); }
+    injectNan(bodyId) { this.handle.inject_nan(bodyId); }
+    clear(seed) {
+        const s = seed ?? 42;
+        this.handle.free?.();
+        const SimHandle = this.mod.SimHandle ?? this.mod.default?.SimHandle;
+        this.handle = new SimHandle(s >>> 0, '');
+    }
+}
+function percentile(sorted, p) {
+    if (sorted.length === 0)
+        return 0;
+    const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+    return sorted[idx];
+}
+export function summarizeMs(samples) {
+    const s = [...samples].sort((a, b) => a - b);
+    const r = (n) => Math.round(n * 1000) / 1000;
+    return { p50: r(percentile(s, 50)), p95: r(percentile(s, 95)), p99: r(percentile(s, 99)) };
+}
+/**
+ * Worker-side core. Kept DOM-free so Node unit tests can drive it directly.
+ */
+export class WorkerCore {
+    ring;
+    eventRing;
+    adapter = null;
+    post;
+    factory;
+    framesPosted = 0;
+    lastEventsAppended = 0;
+    constructor(post, factory = loadDefaultAdapter) {
+        this.post = post;
+        this.factory = factory;
+        this.ring = new FrameRing(MAX_PARTS * PART_BYTES);
+        this.eventRing = new EventRing(EVENT_RING_SLOTS);
+    }
+    get engine() {
+        return this.adapter;
+    }
+    async init(seed, config) {
+        this.adapter = await this.factory(seed, config);
+        this.post({ type: 'ready', adapter: this.adapter.name });
+    }
+    initSync(seed, config) {
+        const a = this.factory(seed, config);
+        if (a instanceof Promise)
+            throw new Error('factory is async; use init()');
+        this.adapter = a;
+        this.post({ type: 'ready', adapter: a.name });
+    }
+    handleMessage(msg) {
+        switch (msg.type) {
+            case 'init':
+                void this.init(msg.seed, msg.config);
+                break;
+            case 'config':
+                this.adapter?.setConfig(msg.config);
+                break;
+            case 'spawn':
+                if (msg.x !== undefined && msg.y !== undefined)
+                    this.adapter?.requestSpawnAt(msg.prompt, msg.x, msg.y);
+                else
+                    this.adapter?.requestSpawn(msg.prompt);
+                break;
+            case 'step':
+                for (let i = 0; i < msg.frames; i++)
+                    this.tick();
+                break;
+            case 'clear':
+                this.adapter?.clear(msg.seed);
+                break;
+            case 'inject-nan':
+                this.adapter?.injectNan(msg.bodyId);
+                break;
+            case 'ack': {
+                this.ring.reclaim(msg.slot, msg.buffer);
+                break;
+            }
+            case 'ack-events': {
+                this.eventRing.acknowledge(msg.eventSeq);
+                break;
+            }
+            case 'start-bench':
+                this.runBench(msg.mode, msg.frames);
+                break;
+            default:
+                break;
+        }
+    }
+    writeFrame(frame) {
+        const buf = this.ring.writeBuffer;
+        const srcFloats = Math.min(frame.length, MAX_PARTS * PART_FLOATS);
+        const dst = new Float32Array(buf, 0, srcFloats);
+        dst.set(frame.subarray(0, srcFloats));
+        return Math.floor(srcFloats / PART_FLOATS);
+    }
+    stats(extra) {
+        const st = this.adapter?.stats();
+        return {
+            tick: st?.tick ?? 0,
+            bodies: st?.bodies ?? 0,
+            parts: st?.parts ?? 0,
+            drawCalls: 0,
+            queuedSpawns: st?.queuedSpawns ?? 0,
+            quarantined: st?.quarantined ?? 0,
+            evictions: st?.evictions ?? 0,
+            rngDraws: st?.rngDraws ?? 0,
+            eventBacklog: this.eventRing.backlog,
+            eventDropped: this.eventRing.dropped,
+            ...extra,
+        };
+    }
+    /** One simulation tick: step, queue discrete events, publish coalesced frame if possible. */
+    tick() {
+        if (!this.adapter)
+            return null;
+        const t0 = performance.now();
+        this.adapter.step();
+        const stepMs = performance.now() - t0;
+        const evs = this.adapter.drainEvents();
+        this.eventRing.appendAll(evs);
+        this.lastEventsAppended = evs.length;
+        const partCount = this.writeFrame(this.adapter.frame());
+        return this.publish(partCount, stepMs);
+    }
+    publish(partCount, stepMs) {
+        const sent = this.ring.publish();
+        if (!sent)
+            return null;
+        this.framesPosted++;
+        const msg = {
+            type: 'frame',
+            slot: sent.slot,
+            seq: sent.seq,
+            partCount,
+            buffer: sent.buffer,
+            events: this.eventRing.unacked(),
+            eventHighWater: this.eventRing.currentSeq,
+            stats: this.stats(stepMs !== undefined ? { stepMsP50: stepMs } : undefined),
+        };
+        this.post(msg, [sent.buffer]);
+        return msg;
+    }
+    /** Force-publish the current transform snapshot (used after coalesced ticks). */
+    flush() {
+        if (!this.adapter)
+            return null;
+        const partCount = Math.floor(Math.min(this.adapter.frame().length, MAX_PARTS * PART_FLOATS) / PART_FLOATS);
+        return this.publish(partCount);
+    }
+    runBench(mode, frames) {
+        if (!this.adapter)
+            return;
+        const stepSamples = [];
+        let partCount = 0;
+        for (let i = 0; i < frames; i++) {
+            const t0 = performance.now();
+            this.adapter.step();
+            const dt = performance.now() - t0;
+            stepSamples.push(dt);
+            this.eventRing.appendAll(this.adapter.drainEvents());
+            partCount = Math.floor(this.adapter.frame().length / PART_FLOATS);
+        }
+        const st = this.adapter.stats();
+        const result = {
+            mode,
+            frames,
+            stepMs: summarizeMs(stepSamples),
+            renderMs: { p50: 0, p95: 0, p99: 0 },
+            drawCalls: 0,
+            quarantined: st.quarantined,
+            bodies: st.bodies,
+            parts: Math.min(partCount, MAX_PARTS),
+        };
+        // Publish one final frame so the main thread can render the bench scene.
+        this.writeFrame(this.adapter.frame());
+        this.publish(Math.min(partCount, MAX_PARTS));
+        this.post({ type: 'bench-result', result });
+    }
+}
+/** Browser worker entry: wire WorkerCore to the DedicatedWorkerGlobalScope. */
+export function isWorkerScope() {
+    return typeof self !== 'undefined' && typeof self.postMessage === 'function' && typeof window === 'undefined';
+}
+let coreInstance = null;
+export function getWorkerCore() {
+    if (!coreInstance) {
+        coreInstance = new WorkerCore((msg, transfer) => {
+            self.postMessage(msg, transfer ?? []);
+        });
+    }
+    return coreInstance;
+}
+if (isWorkerScope()) {
+    const core = getWorkerCore();
+    self.addEventListener('message', (ev) => {
+        core.handleMessage(ev.data);
+    });
+    // Expose for tests / debugging inside the worker.
+    self.__nstyWorkerCore = core;
+}
+export { RING_SLOTS, PART_BYTES };
