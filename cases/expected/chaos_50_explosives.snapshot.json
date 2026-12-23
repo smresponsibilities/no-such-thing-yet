@@ -1,0 +1,20 @@
+{
+  "name": "chaos_50_explosives",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 99,
+    "tick": 360,
+    "rngDraws": 100,
+    "stepHash": "e379882abe3a241e",
+    "entityCount": 50,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 1641,
+    "spawn": 50
+  },
+  "eventsTotal": 1691
+}

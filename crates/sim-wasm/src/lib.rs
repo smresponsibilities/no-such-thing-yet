@@ -1,0 +1,110 @@
+//! sim-wasm: wasm-bindgen wrapper that exposes sim-core to the Web Worker.
+#![forbid(unsafe_code)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::too_many_arguments,
+    clippy::type_complexity
+)]
+use sim_core::{SimEvent, Snapshot, World, WorldConfig};
+use wasm_bindgen::prelude::*;
+
+#[wasm_bindgen]
+pub struct SimHandle {
+    world: World,
+}
+
+#[wasm_bindgen]
+impl SimHandle {
+    /// Create a world. `config_json` may be empty for Earth defaults.
+    #[wasm_bindgen(constructor)]
+    pub fn new(seed: u32, config_json: &str) -> Result<SimHandle, JsValue> {
+        let cfg: WorldConfig = if config_json.trim().is_empty() {
+            WorldConfig::default()
+        } else {
+            serde_json::from_str(config_json).map_err(|e| JsValue::from_str(&e.to_string()))?
+        };
+        Ok(SimHandle {
+            world: World::new(seed as u64, cfg),
+        })
+    }
+
+    pub fn request_spawn(&mut self, prompt: &str) {
+        self.world.request_spawn(prompt);
+    }
+
+    pub fn request_spawn_at(&mut self, prompt: &str, x: f32, y: f32) {
+        self.world.request_spawn_at(prompt, [x, y]);
+    }
+
+    pub fn step(&mut self) {
+        self.world.step();
+    }
+
+    pub fn step_many(&mut self, n: u32) {
+        for _ in 0..n {
+            self.world.step();
+        }
+    }
+
+    /// Flat frame: 12 f32 per visible part (48 bytes). Upload directly to WebGL2.
+    pub fn frame(&self) -> Vec<f32> {
+        self.world.export_frame()
+    }
+
+    pub fn events_json(&mut self) -> String {
+        let events: Vec<SimEvent> = self.world.drain_events();
+        serde_json::to_string(&events).unwrap_or_else(|_| "[]".into())
+    }
+
+    pub fn snapshot_json(&self) -> String {
+        let s: Snapshot = self.world.snapshot();
+        serde_json::to_string(&s).unwrap_or_else(|_| "{}".into())
+    }
+
+    pub fn stats_json(&self) -> String {
+        format!(
+            "{{\"tick\":{},\"bodies\":{},\"queue\":{},\"rngDraws\":{},\"quarantined\":{},\"evictions\":{}}}",
+            self.world.tick,
+            self.world.entities.len(),
+            self.world.queue.len(),
+            self.world.rng_draws,
+            self.world.quarantine_count,
+            self.world.eviction_count
+        )
+    }
+
+    pub fn set_config_json(&mut self, config_json: &str) -> Result<(), JsValue> {
+        let cfg: WorldConfig =
+            serde_json::from_str(config_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        self.world.config = cfg;
+        Ok(())
+    }
+
+    pub fn inject_nan(&mut self, body_id: u32) {
+        self.world.inject_nan(body_id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn handle_smoke() {
+        let mut h = SimHandle::new(42, "").unwrap();
+        h.request_spawn("giant anvil");
+        h.step_many(10);
+        let f = h.frame();
+        assert!(f.len() >= 12);
+        let ev = h.events_json();
+        assert!(ev.contains("spawn"));
+        let snap = h.snapshot_json();
+        assert!(snap.contains("replayVersion"));
+        h.set_config_json(
+            "{\"gravity\":150,\"temperatureC\":20,\"wind\":0,\"airDensity\":1,\"oxygen\":1}",
+        )
+        .unwrap();
+        h.step();
+        assert!(h.stats_json().contains("tick"));
+    }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "world_config_low_oxygen",
+  "seed": 21,
+  "config": {
+    "gravity": 300,
+    "temperatureC": 20,
+    "wind": 120,
+    "airDensity": 1,
+    "oxygen": 0.05
+  },
+  "steps": 200,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "fire",
+      "x": 300,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 330,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "flaming balloon",
+      "x": 400,
+      "y": 200
+    }
+  ]
+}

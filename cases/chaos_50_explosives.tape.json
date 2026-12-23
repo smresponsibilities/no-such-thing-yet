@@ -1,0 +1,207 @@
+{
+  "name": "chaos_50_explosives",
+  "seed": 99,
+  "steps": 360,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 1,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 2,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 3,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 4,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 5,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 6,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 7,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 8,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 9,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 10,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 11,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 12,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 13,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 14,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 15,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 16,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 17,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 18,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 19,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 20,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 21,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 22,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 23,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 24,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 25,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 26,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 27,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 28,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 29,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 30,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 31,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 32,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 33,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 34,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 35,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 36,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 37,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 38,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 39,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 40,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 41,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 42,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 43,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 44,
+      "prompt": "giant flaming rubber ball"
+    },
+    {
+      "tick": 45,
+      "prompt": "giant flaming wood"
+    },
+    {
+      "tick": 46,
+      "prompt": "giant flaming crate"
+    },
+    {
+      "tick": 47,
+      "prompt": "giant flaming balloon"
+    },
+    {
+      "tick": 48,
+      "prompt": "giant fire"
+    },
+    {
+      "tick": 49,
+      "prompt": "giant flaming rubber ball"
+    }
+  ]
+}

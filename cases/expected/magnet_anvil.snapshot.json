@@ -1,0 +1,20 @@
+{
+  "name": "magnet_anvil",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 15,
+    "tick": 240,
+    "rngDraws": 0,
+    "stepHash": "b0121765c6158f19",
+    "entityCount": 3,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 1,
+    "spawn": 3
+  },
+  "eventsTotal": 4
+}

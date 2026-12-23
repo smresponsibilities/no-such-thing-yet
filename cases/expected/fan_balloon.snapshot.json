@@ -1,0 +1,19 @@
+{
+  "name": "fan_balloon",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 3,
+    "tick": 240,
+    "rngDraws": 0,
+    "stepHash": "9e589ea22e7ba7ef",
+    "entityCount": 3,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 3
+  },
+  "eventsTotal": 3
+}

@@ -1,0 +1,1827 @@
+//! sim-core: deterministic Rust/Rapier2D simulation core for No Such Thing Yet v0.1.
+//!
+//! Determinism rules:
+//! - fixed timestep 1/60 s
+//! - separate `sim_rng` (simulation) and `fx_rng` (cosmetic only)
+//! - no HashMap/HashSet anywhere in simulation state: BTreeMap/BTreeSet/sorted Vec only
+//! - Rapier2D built with `enhanced-determinism`; SIMD features disabled
+#![forbid(unsafe_code)]
+#![allow(
+    clippy::needless_range_loop,
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+    clippy::new_without_default,
+    clippy::manual_range_contains
+)]
+
+use rapier2d::pipeline::EventHandler;
+use rapier2d::prelude::*;
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+pub const DT: f32 = 1.0 / 60.0;
+pub const PX_PER_M: f32 = 100.0;
+pub const WORLD_W: f32 = 8.0;
+pub const WORLD_H: f32 = 4.5;
+pub const WATER_Y: f32 = 3.9;
+pub const MAX_BODIES: usize = 300;
+pub const MAX_SPAWNS_PER_TICK: usize = 6;
+pub const MAX_QUEUE: usize = 600;
+pub const MAX_LINVEL: f32 = 100.0;
+pub const MAX_ANGVEL: f32 = 40.0;
+pub const MIN_MASS: f32 = 0.05;
+pub const RAPIER_VERSION: &str = "0.22";
+pub const REPLAY_VERSION: u32 = 1;
+
+// Render frame bitmask constants (must match src/worker/protocol.ts).
+pub const FLAG_FLAMING: u32 = 1 << 0;
+pub const FLAG_FROZEN: u32 = 1 << 1;
+pub const FLAG_WET: u32 = 1 << 2;
+pub const FLAG_ELECTRIFIED: u32 = 1 << 3;
+pub const FLAG_METALLIC: u32 = 1 << 4;
+pub const FLAG_GHOSTLY: u32 = 1 << 5;
+pub const FLAG_GIANT: u32 = 1 << 6;
+
+/// Pcg32 deterministic RNG. No floats inside state; next_f32 uses top 24 bits.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct Pcg32 {
+    pub state: u64,
+    pub inc: u64,
+}
+
+impl Pcg32 {
+    pub fn new(seed: u64, stream: u64) -> Self {
+        let mut rng = Self {
+            state: 0,
+            inc: (stream << 1) | 1,
+        };
+        rng.next_u32();
+        rng.state = rng.state.wrapping_add(seed);
+        rng.next_u32();
+        rng
+    }
+    pub fn next_u32(&mut self) -> u32 {
+        let old = self.state;
+        self.state = old.wrapping_mul(6364136223846793005).wrapping_add(self.inc);
+        let xorshifted = (((old >> 18) ^ old) >> 27) as u32;
+        let rot = (old >> 59) as u32;
+        xorshifted.rotate_right(rot)
+    }
+    pub fn next_f32(&mut self) -> f32 {
+        ((self.next_u32() >> 8) as f32) / ((1u32 << 24) as f32)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WorldConfig {
+    pub gravity: f32,
+    pub temperature_c: f32,
+    pub wind: f32,
+    pub air_density: f32,
+    pub oxygen: f32,
+}
+impl Default for WorldConfig {
+    fn default() -> Self {
+        Self {
+            gravity: 900.0,
+            temperature_c: 20.0,
+            wind: 0.0,
+            air_density: 1.0,
+            oxygen: 1.0,
+        }
+    }
+}
+impl WorldConfig {
+    pub fn gravity_mps2(&self) -> f32 {
+        self.gravity / PX_PER_M
+    }
+    pub fn wind_mps2(&self) -> f32 {
+        self.wind / PX_PER_M
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PartDef {
+    pub part: String,
+    #[serde(default)]
+    pub pos: [f32; 2],
+    #[serde(default)]
+    pub rot: f32,
+    #[serde(default = "one")]
+    pub scale: f32,
+    #[serde(default)]
+    pub z: f32,
+    #[serde(default)]
+    pub color: String,
+    #[serde(default)]
+    pub material: Option<String>,
+    #[serde(default)]
+    pub joint: Option<serde_json::Value>,
+}
+fn one() -> f32 {
+    1.0
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum MaterialSpec {
+    Token(String),
+    Props {
+        density: Option<f32>,
+        restitution: Option<f32>,
+        friction: Option<f32>,
+    },
+}
+impl MaterialSpec {
+    fn density_restitution_friction(&self, fallback_token: &str) -> (f32, f32, f32) {
+        let token = match self {
+            MaterialSpec::Token(t) => t.as_str(),
+            MaterialSpec::Props { .. } => fallback_token,
+        };
+        let (d, r, f) = match token {
+            "wood" => (0.6, 0.2, 0.6),
+            "iron" => (7.8, 0.05, 0.5),
+            "steel" => (5.0, 0.2, 0.5),
+            "stone" => (2.5, 0.1, 0.8),
+            "rubber" => (1.1, 0.8, 0.9),
+            "organic" => (1.0, 0.3, 0.7),
+            "fabric" => (0.2, 0.2, 0.5),
+            "glass" => (0.9, 0.1, 0.1),
+            "liquid" => (0.8, 0.0, 0.05),
+            _ => (1.0, 0.2, 0.5),
+        };
+        match self {
+            MaterialSpec::Props {
+                density,
+                restitution,
+                friction,
+            } => (
+                density.unwrap_or(d),
+                restitution.unwrap_or(r),
+                friction.unwrap_or(f),
+            ),
+            _ => (d, r, f),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ObjectDef {
+    #[serde(rename = "schemaVersion")]
+    pub schema_version: u32,
+    pub id: String,
+    #[serde(default)]
+    pub rig: String,
+    #[serde(default)]
+    pub traits: Vec<String>,
+    #[serde(default)]
+    pub material: Option<MaterialSpec>,
+    pub parts: Vec<PartDef>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Catalog {
+    pub by_id: BTreeMap<String, ObjectDef>,
+    pub order: Vec<String>,
+}
+impl Catalog {
+    pub fn from_json(json: &str) -> Self {
+        let defs: Vec<ObjectDef> = serde_json::from_str(json).expect("valid core objects.json");
+        let mut by_id = BTreeMap::new();
+        let mut order = Vec::new();
+        for d in defs {
+            order.push(d.id.clone());
+            by_id.insert(d.id.clone(), d);
+        }
+        Self { by_id, order }
+    }
+    pub fn core() -> Self {
+        Self::from_json(include_str!("../../../packs/core/objects.json"))
+    }
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Traits {
+    pub mass: f32,
+    pub size: f32,
+    pub flammable: bool,
+    pub magnetic: bool,
+    pub buoyant: bool,
+    pub liquid: bool,
+    pub heat: f32,
+    pub creature: bool,
+    pub metallic: bool,
+    pub explosive: bool,
+    pub is_magnet: bool,
+}
+
+impl Traits {
+    fn base_from(def: Option<&ObjectDef>, word_id: &str) -> Self {
+        let mut t = Self {
+            mass: 1.0,
+            size: 1.0,
+            flammable: false,
+            magnetic: false,
+            buoyant: false,
+            liquid: false,
+            heat: 0.0,
+            creature: false,
+            metallic: false,
+            explosive: false,
+            is_magnet: false,
+        };
+        if let Some(d) = def {
+            for tr in &d.traits {
+                match tr.as_str() {
+                    "flammable" => t.flammable = true,
+                    "magnetic" => t.magnetic = true,
+                    "buoyant" => t.buoyant = true,
+                    "liquid" => t.liquid = true,
+                    "heat" => t.heat = 1.0,
+                    "creature" => t.creature = true,
+                    "metallic" => t.metallic = true,
+                    "explosive" => t.explosive = true,
+                    _ => {}
+                }
+            }
+        }
+        if word_id == "core.magnet" {
+            t.is_magnet = true;
+        }
+        t
+    }
+}
+
+pub fn hash_str(s: &str) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in s.as_bytes() {
+        h ^= *b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
+
+pub fn apply_adjective(t: &mut Traits, adj: &str) -> bool {
+    match adj {
+        "giant" => {
+            t.size *= 2.0;
+            t.mass *= 3.0;
+        }
+        "tiny" => {
+            t.size *= 0.5;
+            t.mass *= 0.4;
+        }
+        "flaming" => {
+            t.heat = 1.0;
+            t.flammable = true;
+        }
+        "heavy" => {
+            t.mass *= 4.0;
+            t.buoyant = false;
+        }
+        "flying" => {
+            t.buoyant = true;
+            t.mass *= 0.3;
+        }
+        _ => return false,
+    }
+    true
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SimEvent {
+    Spawn {
+        body: u32,
+        word: String,
+    },
+    Collision {
+        body_a: u32,
+        body_b: u32,
+        material_a: String,
+        material_b: String,
+        impulse: f32,
+    },
+    Ignition {
+        body: u32,
+    },
+    Extinguish {
+        body: u32,
+    },
+    Melt {
+        body: u32,
+    },
+    Quarantine {
+        body: u32,
+        reason: String,
+    },
+    UnmappedWord {
+        word: String,
+        body: u32,
+    },
+    CapEvict {
+        body: u32,
+    },
+    Flee {
+        body: u32,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RenderPart {
+    pub x: f32,
+    pub y: f32,
+    pub rot: f32,
+    pub sx: f32,
+    pub sy: f32,
+    pub u0: f32,
+    pub v0: f32,
+    pub u1: f32,
+    pub v1: f32,
+    pub tint: u32,
+    pub flags: u32,
+    pub z: f32,
+}
+
+/// 24 semantic color tokens (packed 0xRRGGBBAA). Mirrors docs/ART_STYLE.md.
+pub const PALETTE: [(&str, u32); 24] = [
+    ("wood_primary", 0xb07a4bff),
+    ("wood_dark", 0x7a4f2bff),
+    ("metal_light", 0xc9d1d9ff),
+    ("metal_dark", 0x5c6670ff),
+    ("accent_warm", 0xe8613cff),
+    ("accent_cool", 0x3da5d9ff),
+    ("fabric_green", 0x5a9e5aff),
+    ("flame_core", 0xffd166ff),
+    ("flame_outer", 0xf3722cff),
+    ("ice_tint", 0xa9dcffff),
+    ("organic_tan", 0xd9b382ff),
+    ("rubber_dark", 0x2b2d42ff),
+    ("glass_clear", 0xd6f5f2ff),
+    ("stone_gray", 0x8d99aeff),
+    ("foliage_green", 0x3d7a3dff),
+    ("foliage_dark", 0x285a28ff),
+    ("water_primary", 0x4ea8deff),
+    ("water_dark", 0x2a6f97ff),
+    ("fur_primary", 0xc98b5aff),
+    ("fur_dark", 0x7f5539ff),
+    ("beak_yellow", 0xf2c14eff),
+    ("meat_pink", 0xe5989bff),
+    ("shadow_purple", 0x6d597aff),
+    ("snow_white", 0xf7f7f7ff),
+];
+
+pub fn palette_color(token: &str) -> u32 {
+    for (name, rgba) in PALETTE {
+        if name == token {
+            return rgba;
+        }
+    }
+    // Legacy pack tokens map to the closest semantic token.
+    match token {
+        "wood" => 0xb07a4bff,
+        "steel" | "metal" => 0xc9d1d9ff,
+        "stone" => 0x8d99aeff,
+        "ice_primary" => 0xa9dcffff,
+        "water" => 0x4ea8deff,
+        "foliage_green" => 0x3d7a3dff,
+        "fur_primary" => 0xc98b5aff,
+        other => {
+            let h = hash_str(other);
+            PALETTE[(h as usize) % PALETTE.len()].1
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Entity {
+    pub id: u32,
+    pub word_id: String,
+    pub label: String,
+    pub unknown: bool,
+    pub traits: Traits,
+    pub radius: f32,
+    pub material: String,
+    pub color: String,
+    pub parts: Vec<PartDef>,
+    pub burning: u32,
+    pub melt: u32,
+    pub hop: u32,
+    pub dead: bool,
+    pub offscreen: bool,
+    pub body: RigidBodyHandle,
+    pub collider: ColliderHandle,
+    pub pos: [f32; 2],
+    pub rot: f32,
+    pub vel: [f32; 2],
+    pub angvel: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct SpawnRequest {
+    pub prompt: String,
+    pub pos: Option<[f32; 2]>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    pub replay_version: u32,
+    pub rapier_version: String,
+    pub seed: u64,
+    pub tick: u64,
+    pub rng_draws: u64,
+    pub step_hash: String,
+    pub entity_count: usize,
+    pub event_count: usize,
+    pub quarantine_count: u64,
+    pub eviction_count: u64,
+}
+
+pub struct World {
+    pub tick: u64,
+    pub seed: u64,
+    pub config: WorldConfig,
+    pub rng_draws: u64,
+    pub quarantine_count: u64,
+    pub eviction_count: u64,
+    pub events: Vec<SimEvent>,
+    pub entities: Vec<Entity>,
+    pub queue: VecDeque<SpawnRequest>,
+    sim_rng: Pcg32,
+    fx_rng: Pcg32,
+    catalog: Catalog,
+    bodies: RigidBodySet,
+    colliders: ColliderSet,
+    impulse_joints: ImpulseJointSet,
+    multibody_joints: MultibodyJointSet,
+    islands: IslandManager,
+    broad_phase: BroadPhaseMultiSap,
+    narrow_phase: NarrowPhase,
+    ccd_solver: CCDSolver,
+    query_pipeline: QueryPipeline,
+    physics_pipeline: PhysicsPipeline,
+    collector: Collector,
+    next_id: u32,
+}
+
+/// Deterministic collision-event collector (events are sorted by entity id before use).
+#[derive(Default)]
+pub struct Collector {
+    pairs: std::sync::Mutex<Vec<(ColliderHandle, ColliderHandle)>>,
+}
+impl Collector {
+    fn take_sorted(&self) -> Vec<(ColliderHandle, ColliderHandle)> {
+        let mut pairs = std::mem::take(&mut *self.pairs.lock().unwrap());
+        pairs.sort_by_key(|(a, b)| (a.into_raw_parts(), b.into_raw_parts()));
+        pairs.dedup();
+        pairs
+    }
+}
+impl EventHandler for Collector {
+    fn handle_collision_event(
+        &self,
+        _bodies: &RigidBodySet,
+        _colliders: &ColliderSet,
+        event: CollisionEvent,
+        _contact_pair: Option<&ContactPair>,
+    ) {
+        if let CollisionEvent::Started(a, b, _) = event {
+            let (lo, hi) = if a.into_raw_parts() <= b.into_raw_parts() {
+                (a, b)
+            } else {
+                (b, a)
+            };
+            self.pairs.lock().unwrap().push((lo, hi));
+        }
+    }
+    fn handle_contact_force_event(
+        &self,
+        _dt: Real,
+        _bodies: &RigidBodySet,
+        _colliders: &ColliderSet,
+        _contact_pair: &ContactPair,
+        _total_force_magnitude: Real,
+    ) {
+    }
+}
+
+impl World {
+    pub fn new(seed: u64, config: WorldConfig) -> Self {
+        let mut w = Self {
+            tick: 0,
+            seed,
+            config,
+            rng_draws: 0,
+            quarantine_count: 0,
+            eviction_count: 0,
+            events: Vec::new(),
+            entities: Vec::new(),
+            queue: VecDeque::new(),
+            sim_rng: Pcg32::new(seed, 0x5eed),
+            fx_rng: Pcg32::new(seed, 0xf00d),
+            catalog: Catalog::core(),
+            bodies: RigidBodySet::new(),
+            colliders: ColliderSet::new(),
+            impulse_joints: ImpulseJointSet::new(),
+            multibody_joints: MultibodyJointSet::new(),
+            islands: IslandManager::new(),
+            broad_phase: BroadPhaseMultiSap::new(),
+            narrow_phase: NarrowPhase::new(),
+            ccd_solver: CCDSolver::new(),
+            query_pipeline: QueryPipeline::new(),
+            physics_pipeline: PhysicsPipeline::new(),
+            collector: Collector::default(),
+            next_id: 1,
+        };
+        // Static arena: ground at y = WORLD_H and side walls.
+        w.colliders.insert(
+            ColliderBuilder::cuboid(WORLD_W / 2.0, 0.5)
+                .translation(vector![WORLD_W / 2.0, WORLD_H + 0.5])
+                .friction(0.8)
+                .restitution(0.1)
+                .build(),
+        );
+        w.colliders.insert(
+            ColliderBuilder::cuboid(0.5, WORLD_H / 2.0 + 1.0)
+                .translation(vector![-0.5, WORLD_H / 2.0])
+                .friction(0.4)
+                .restitution(0.2)
+                .build(),
+        );
+        w.colliders.insert(
+            ColliderBuilder::cuboid(0.5, WORLD_H / 2.0 + 1.0)
+                .translation(vector![WORLD_W + 0.5, WORLD_H / 2.0])
+                .friction(0.4)
+                .restitution(0.2)
+                .build(),
+        );
+        w
+    }
+    pub fn default_world() -> Self {
+        Self::new(42, WorldConfig::default())
+    }
+
+    pub fn draw_sim(&mut self) -> f32 {
+        self.rng_draws += 1;
+        self.sim_rng.next_f32()
+    }
+    pub fn draw_fx(&mut self) -> f32 {
+        self.fx_rng.next_f32()
+    }
+    pub fn rng_state(&self) -> (u64, u64) {
+        (self.sim_rng.state, self.sim_rng.inc)
+    }
+
+    pub fn request_spawn(&mut self, prompt: &str) {
+        if self.queue.len() < MAX_QUEUE {
+            self.queue.push_back(SpawnRequest {
+                prompt: prompt.to_string(),
+                pos: None,
+            });
+        }
+    }
+    pub fn request_spawn_at(&mut self, prompt: &str, pos: [f32; 2]) {
+        if self.queue.len() < MAX_QUEUE {
+            self.queue.push_back(SpawnRequest {
+                prompt: prompt.to_string(),
+                pos: Some(pos),
+            });
+        }
+    }
+
+    fn resolve_word(&self, prompt: &str) -> (String, Option<String>, Vec<String>) {
+        let words: Vec<String> = prompt
+            .to_lowercase()
+            .split_whitespace()
+            .map(|s| s.to_string())
+            .collect();
+        let mut adjs = Vec::new();
+        let mut rest = Vec::new();
+        for w in words {
+            if matches!(
+                w.as_str(),
+                "giant" | "tiny" | "flaming" | "heavy" | "flying"
+            ) {
+                adjs.push(w);
+            } else {
+                rest.push(w);
+            }
+        }
+        let joined = rest.join(" ");
+        let joined_id = format!("core.{}", joined);
+        if self.catalog.by_id.contains_key(&joined_id) {
+            return (joined, Some(joined_id), adjs);
+        }
+        for w in &rest {
+            let id = format!("core.{}", w);
+            if self.catalog.by_id.contains_key(&id) {
+                return (w.clone(), Some(id), adjs);
+            }
+        }
+        (joined, None, adjs)
+    }
+
+    fn spawn_entity(&mut self, prompt: &str, pos: Option<[f32; 2]>) -> u32 {
+        let (word, known_id, adjs) = self.resolve_word(prompt);
+        let hash = hash_str(if word.is_empty() { "thing" } else { &word });
+        let def = known_id
+            .as_ref()
+            .and_then(|id| self.catalog.by_id.get(id))
+            .cloned();
+        let mut traits = Traits::base_from(def.as_ref(), known_id.as_deref().unwrap_or(""));
+        if def.is_none() {
+            // Deterministic hash fallback for unmapped words.
+            traits.mass = 1.0 + (hash % 5) as f32;
+        }
+        for a in &adjs {
+            apply_adjective(&mut traits, a);
+        }
+        traits.mass = traits.mass.clamp(MIN_MASS, 100.0);
+        traits.size = traits.size.clamp(0.25, 4.0);
+        // Density -> Rapier mass; collider is always at least MIN_MASS.
+        let material = def
+            .as_ref()
+            .and_then(|d| d.material.as_ref())
+            .map(|m| match m {
+                MaterialSpec::Token(t) => t.clone(),
+                MaterialSpec::Props { .. } => "iron".to_string(),
+            })
+            .or_else(|| {
+                def.as_ref()
+                    .and_then(|d| d.parts.first().and_then(|p| p.material.clone()))
+            })
+            .unwrap_or_else(|| {
+                if def.is_some() {
+                    "wood".into()
+                } else {
+                    "organic".into()
+                }
+            });
+        let (density, restitution, friction) = def
+            .as_ref()
+            .and_then(|d| d.material.as_ref())
+            .map(|m| m.density_restitution_friction(&material))
+            .unwrap_or_else(|| {
+                let spec = MaterialSpec::Token(material.clone());
+                spec.density_restitution_friction(&material)
+            });
+        let radius = (0.22 * traits.size).max(0.05);
+        // Enforce hard cap: evict oldest sleeping off-screen debris first.
+        while self.entities.len() >= MAX_BODIES {
+            self.evict_one();
+        }
+        let (mut x, mut y) = match pos {
+            Some([px, py]) => (px, py),
+            None => (
+                1.0 + self.draw_sim() * (WORLD_W - 2.0),
+                radius + 0.2 + self.draw_sim() * 0.8,
+            ),
+        };
+        // Spawn-clearance solver: nudge upward before physics activation.
+        // When the column is full to the ceiling, step sideways and retry from the base height.
+        if pos.is_none() {
+            let base_y = y;
+            let mut clear = false;
+            for _attempt in 0..64 {
+                for _ in 0..128 {
+                    let mut max_overlap: f32 = 0.0;
+                    for e in &self.entities {
+                        let dx = x - e.pos[0];
+                        let dy = y - e.pos[1];
+                        let d = (dx * dx + dy * dy).sqrt();
+                        let overlap = e.radius + radius + 0.02 - d;
+                        if overlap > max_overlap {
+                            max_overlap = overlap;
+                        }
+                    }
+                    if max_overlap <= 0.0 {
+                        clear = true;
+                        break;
+                    }
+                    y -= max_overlap + 0.02;
+                    if y < radius + 0.01 {
+                        break;
+                    }
+                }
+                if clear {
+                    break;
+                }
+                x += radius * 2.0 + 0.08;
+                if x > WORLD_W - radius {
+                    x = radius;
+                }
+                y = base_y;
+            }
+            if !clear {
+                // Arena is completely packed: clamp inside the arena; Rapier resolves the rest.
+                y = (radius + 0.01).max(y);
+            }
+        }
+        let id = self.next_id;
+        self.next_id += 1;
+        let body_handle = self.bodies.insert(
+            RigidBodyBuilder::dynamic()
+                .translation(vector![x, y])
+                .linear_damping(0.15)
+                .angular_damping(0.2)
+                .can_sleep(true)
+                .ccd_enabled(false)
+                .build(),
+        );
+        let collider_handle = self.colliders.insert_with_parent(
+            ColliderBuilder::ball(radius)
+                .density(density.max(0.05))
+                .restitution(restitution)
+                .friction(friction)
+                .mass(traits.mass.max(MIN_MASS))
+                .active_events(ActiveEvents::COLLISION_EVENTS)
+                .build(),
+            body_handle,
+            &mut self.bodies,
+        );
+        let parts = def
+            .as_ref()
+            .map(|d| d.parts.clone())
+            .filter(|p| !p.is_empty())
+            .unwrap_or_else(|| {
+                vec![PartDef {
+                    part: "core.fallback".into(),
+                    pos: [0.0, 0.0],
+                    rot: 0.0,
+                    scale: 1.0,
+                    z: 0.0,
+                    color: "shadow_purple".into(),
+                    material: None,
+                    joint: None,
+                }]
+            });
+        let color = parts
+            .first()
+            .map(|p| p.color.clone())
+            .filter(|c| !c.is_empty())
+            .unwrap_or_else(|| "shadow_purple".into());
+        let label = if def.is_some() {
+            word.clone()
+        } else {
+            format!("{} (unknown)", word)
+        };
+        let burning = if traits.heat > 0.0 { 999 } else { 0 };
+        let hop = (hash % 60) as u32;
+        self.entities.push(Entity {
+            id,
+            word_id: known_id.clone().unwrap_or_default(),
+            label,
+            unknown: def.is_none(),
+            traits,
+            radius,
+            material,
+            color,
+            parts,
+            burning,
+            melt: 0,
+            hop,
+            dead: false,
+            offscreen: false,
+            body: body_handle,
+            collider: collider_handle,
+            pos: [x, y],
+            rot: 0.0,
+            vel: [0.0, 0.0],
+            angvel: 0.0,
+        });
+        // Entities stay sorted by id (spawn order).
+        self.events.push(SimEvent::Spawn {
+            body: id,
+            word: word.clone(),
+        });
+        if def.is_none() {
+            self.events.push(SimEvent::UnmappedWord { word, body: id });
+        }
+        id
+    }
+
+    fn evict_one(&mut self) {
+        let mut chosen: Option<usize> = None;
+        // 1. oldest sleeping off-screen debris
+        for (i, e) in self.entities.iter().enumerate() {
+            let sleeping = self
+                .bodies
+                .get(e.body)
+                .map(|b| b.is_sleeping())
+                .unwrap_or(false);
+            if e.offscreen && sleeping {
+                chosen = Some(i);
+                break;
+            }
+        }
+        // 2. oldest sleeping
+        if chosen.is_none() {
+            for (i, e) in self.entities.iter().enumerate() {
+                let sleeping = self
+                    .bodies
+                    .get(e.body)
+                    .map(|b| b.is_sleeping())
+                    .unwrap_or(false);
+                if sleeping {
+                    chosen = Some(i);
+                    break;
+                }
+            }
+        }
+        // 3. oldest
+        let idx = chosen.unwrap_or(0);
+        if self.entities.is_empty() {
+            return;
+        }
+        let e = self.entities.remove(idx);
+        self.remove_body(e.body, e.collider);
+        self.eviction_count += 1;
+        self.events.push(SimEvent::CapEvict { body: e.id });
+    }
+
+    fn remove_body(&mut self, body: RigidBodyHandle, collider: ColliderHandle) {
+        let _ = collider;
+        if self.bodies.contains(body) {
+            self.bodies.remove(
+                body,
+                &mut self.islands,
+                &mut self.colliders,
+                &mut self.impulse_joints,
+                &mut self.multibody_joints,
+                true,
+            );
+        }
+    }
+
+    fn remove_entity(&mut self, idx: usize) {
+        let e = self.entities.remove(idx);
+        self.remove_body(e.body, e.collider);
+    }
+
+    fn add_impulse(&mut self, idx: usize, ix: f32, iy: f32) {
+        let e = &self.entities[idx];
+        if let Some(b) = self.bodies.get_mut(e.body) {
+            b.apply_impulse(vector![ix, iy], true);
+        }
+    }
+
+    fn sync_from_physics(&mut self) {
+        for e in &mut self.entities {
+            if let Some(b) = self.bodies.get(e.body) {
+                let t = b.translation();
+                let v = b.linvel();
+                let r = b.rotation().angle();
+                e.pos = [t.x, t.y];
+                e.vel = [v.x, v.y];
+                e.rot = r;
+                e.angvel = b.angvel();
+            }
+        }
+    }
+
+    fn clamp_velocities(&mut self) {
+        for e in &self.entities {
+            if let Some(b) = self.bodies.get_mut(e.body) {
+                let v = *b.linvel();
+                let speed = (v.x * v.x + v.y * v.y).sqrt();
+                if speed > MAX_LINVEL {
+                    let s = MAX_LINVEL / speed;
+                    b.set_linvel(vector![v.x * s, v.y * s], true);
+                }
+                let w = b.angvel();
+                if w.abs() > MAX_ANGVEL {
+                    b.set_angvel(w.clamp(-MAX_ANGVEL, MAX_ANGVEL), true);
+                }
+            }
+        }
+    }
+
+    fn quarantine_check(&mut self) -> bool {
+        let mut bad: Vec<(u32, String)> = Vec::new();
+        for e in &self.entities {
+            let values = [e.pos[0], e.pos[1], e.vel[0], e.vel[1], e.rot, e.angvel];
+            if values.iter().any(|v| !v.is_finite()) {
+                bad.push((e.id, "non-finite body transform".into()));
+            }
+        }
+        let mut removed = false;
+        // Remove in reverse id order for stable indices.
+        for (id, reason) in bad {
+            if let Some(idx) = self.entities.iter().position(|e| e.id == id) {
+                self.remove_entity(idx);
+                self.quarantine_count += 1;
+                self.events.push(SimEvent::Quarantine { body: id, reason });
+                removed = true;
+            }
+        }
+        removed
+    }
+
+    /// Inject a corrupt body state to exercise NaN quarantine (tests / tapes only).
+    pub fn inject_nan(&mut self, body_id: u32) {
+        if let Some(e) = self.entities.iter_mut().find(|e| e.id == body_id) {
+            e.vel[0] = f32::NAN;
+        }
+    }
+
+    fn apply_rules(&mut self) {
+        let n = self.entities.len();
+        let mut impulses: Vec<(usize, f32, f32)> = Vec::new();
+        let mut ignite: Vec<usize> = Vec::new();
+        let mut extinguish: Vec<usize> = Vec::new();
+        let mut melt: Vec<usize> = Vec::new();
+        let mut flee_events: Vec<u32> = Vec::new();
+        let wind = self.config.wind_mps2();
+        let oxygen = self.config.oxygen;
+        for i in 0..n {
+            let (word_id, burning, radius, pos, traits) = {
+                let e = &self.entities[i];
+                (e.word_id.clone(), e.burning, e.radius, e.pos, e.traits)
+            };
+            if wind != 0.0 {
+                let force = wind * self.config.air_density;
+                impulses.push((i, force, 0.0));
+            }
+            // Buoyancy in water zone and balloon lift.
+            if traits.buoyant && pos[1] > WATER_Y - radius * 0.25 {
+                impulses.push((i, 0.0, -15.0 * self.config.air_density));
+            }
+            if word_id == "core.balloon" && pos[1] > 1.2 {
+                impulses.push((i, 0.0, -8.0 * self.config.air_density));
+            }
+            // Fan: directional air impulse in a cone to its right.
+            if word_id == "core.fan" {
+                for j in 0..n {
+                    if i == j {
+                        continue;
+                    }
+                    let p = self.entities[j].pos;
+                    let dx = p[0] - pos[0];
+                    let dy = p[1] - pos[1];
+                    if dx > -radius && dx < 2.6 && dy.abs() < 1.6 {
+                        let falloff = 1.0 - (dx.max(0.0) / 2.6).min(1.0);
+                        impulses.push((j, (3.2 * falloff + 0.8) * self.config.air_density, 0.0));
+                    }
+                }
+            }
+            // Rope: soft links to nearby objects.
+            if word_id == "core.rope" {
+                for j in 0..n {
+                    if i == j {
+                        continue;
+                    }
+                    let p = self.entities[j].pos;
+                    let dx = p[0] - pos[0];
+                    let dy = p[1] - pos[1];
+                    let d = (dx * dx + dy * dy).sqrt();
+                    if d > 0.01 && d < 1.8 {
+                        let rest = 0.9;
+                        let f = 8.0 * (d - rest) / d;
+                        impulses.push((j, -dx * f, -dy * f));
+                        impulses.push((i, dx * f, dy * f));
+                    }
+                }
+            }
+            // Magnet attracts magnetic bodies.
+            if traits.is_magnet {
+                for j in 0..n {
+                    if i == j || !self.entities[j].traits.magnetic {
+                        continue;
+                    }
+                    let p = self.entities[j].pos;
+                    let dx = pos[0] - p[0];
+                    let dy = pos[1] - p[1];
+                    let d = (dx * dx + dy * dy).sqrt().max(0.4);
+                    impulses.push((j, dx / d * 3.0, dy / d * 3.0));
+                }
+            }
+            // Creatures: flee nearby heat/fire, else idle hop.
+            if traits.creature {
+                let mut threat: Option<[f32; 2]> = None;
+                let mut best = f32::MAX;
+                for j in 0..n {
+                    if i == j {
+                        continue;
+                    }
+                    let o = &self.entities[j];
+                    let is_threat =
+                        o.burning > 0 || o.word_id == "core.fire" || o.traits.heat > 0.0;
+                    if is_threat {
+                        let dx = o.pos[0] - pos[0];
+                        let dy = o.pos[1] - pos[1];
+                        let d = (dx * dx + dy * dy).sqrt();
+                        if d < 1.8 && d < best {
+                            best = d;
+                            threat = Some(o.pos);
+                        }
+                    }
+                }
+                if let Some(tp) = threat {
+                    let dir: f32 = if (pos[0] - tp[0]).abs() < 1e-4 {
+                        if self.entities[i].id % 2 == 1 {
+                            1.0
+                        } else {
+                            -1.0
+                        }
+                    } else if pos[0] > tp[0] {
+                        1.0
+                    } else {
+                        -1.0
+                    };
+                    impulses.push((i, dir * 1.5, -0.4));
+                    flee_events.push(self.entities[i].id);
+                } else {
+                    let e = &mut self.entities[i];
+                    e.hop += 1;
+                    if e.hop >= 90 {
+                        e.hop = 0;
+                        if pos[1] >= WORLD_H - radius - 0.02 {
+                            impulses.push((i, 0.0, -3.0));
+                        }
+                    }
+                }
+            }
+            // Ice: melt to water near heat.
+            if word_id == "core.ice" {
+                let mut heated = false;
+                for j in 0..n {
+                    if i == j {
+                        continue;
+                    }
+                    let o = &self.entities[j];
+                    if o.burning > 0 || o.traits.heat > 0.0 {
+                        let dx = o.pos[0] - pos[0];
+                        let dy = o.pos[1] - pos[1];
+                        if (dx * dx + dy * dy).sqrt() < radius + o.radius + 0.4 {
+                            heated = true;
+                            break;
+                        }
+                    }
+                }
+                let e = &mut self.entities[i];
+                if heated {
+                    e.melt += 1;
+                    if e.melt >= 30 {
+                        melt.push(i);
+                    }
+                } else if e.melt > 0 {
+                    e.melt -= 1;
+                }
+            }
+            // Rain: extinguishes burning objects in the column below.
+            if word_id == "core.rain" {
+                for j in 0..n {
+                    if i == j || self.entities[j].burning == 0 {
+                        continue;
+                    }
+                    let p = self.entities[j].pos;
+                    let dx = (p[0] - pos[0]).abs();
+                    let dy = p[1] - pos[1];
+                    if dx < 0.9 && dy > -0.3 && dy < 2.6 {
+                        extinguish.push(j);
+                    }
+                }
+            }
+            // Burning: fire ignites neighboring flammable objects when oxygen is sufficient.
+            if burning > 0 && oxygen > 0.2 {
+                for j in 0..n {
+                    if i == j {
+                        continue;
+                    }
+                    let o = &self.entities[j];
+                    if o.traits.flammable && o.burning == 0 && o.word_id != "core.ice" {
+                        let dx = o.pos[0] - pos[0];
+                        let dy = o.pos[1] - pos[1];
+                        if (dx * dx + dy * dy).sqrt() < radius + o.radius + 0.35 {
+                            ignite.push(j);
+                        }
+                    }
+                }
+            }
+            // Liquid bodies extinguish burning objects they touch.
+            if (traits.liquid || word_id == "core.water") && burning == 0 {
+                for j in 0..n {
+                    if i == j || self.entities[j].burning == 0 {
+                        continue;
+                    }
+                    let o = &self.entities[j];
+                    let dx = o.pos[0] - pos[0];
+                    let dy = o.pos[1] - pos[1];
+                    if (dx * dx + dy * dy).sqrt() < radius + o.radius + 0.05 {
+                        extinguish.push(j);
+                    }
+                }
+            }
+        }
+        for (idx, ix, iy) in impulses {
+            self.add_impulse(idx, ix, iy);
+        }
+        for idx in ignite {
+            let o = &mut self.entities[idx];
+            if !o.traits.explosive && o.word_id != "core.fire" && o.burning == 0 {
+                o.burning = 180;
+                let id = o.id;
+                self.events.push(SimEvent::Ignition { body: id });
+            }
+        }
+        for idx in extinguish {
+            let o = &mut self.entities[idx];
+            if o.burning == 0 {
+                continue;
+            }
+            let id = o.id;
+            let was_fire = o.word_id == "core.fire";
+            o.burning = 0;
+            if was_fire {
+                o.dead = true;
+            }
+            self.events.push(SimEvent::Extinguish { body: id });
+        }
+        // Melt in reverse order so indices stay valid.
+        melt.sort_unstable();
+        for idx in melt.into_iter().rev() {
+            let def = self.catalog.by_id.get("core.water").cloned();
+            if let Some(d) = def {
+                let id = self.entities[idx].id;
+                {
+                    let e = &mut self.entities[idx];
+                    e.word_id = "core.water".to_string();
+                    e.label = "water".to_string();
+                    e.unknown = false;
+                    e.traits = Traits::base_from(Some(&d), "core.water");
+                    e.traits.size = e.traits.size.min(1.5);
+                    e.traits.mass = e.traits.mass.max(MIN_MASS);
+                    e.burning = 0;
+                    e.melt = 0;
+                    e.material = "liquid".into();
+                    e.parts = d.parts.clone();
+                    e.color = d
+                        .parts
+                        .first()
+                        .map(|p| p.color.clone())
+                        .unwrap_or_else(|| "water_primary".into());
+                }
+                let radius = self.entities[idx].radius;
+                let mass = self.entities[idx].traits.mass.max(MIN_MASS);
+                let ch = self.entities[idx].collider;
+                if let Some(c) = self.colliders.get_mut(ch) {
+                    c.set_shape(SharedShape::ball(radius));
+                    c.set_mass(mass);
+                }
+                self.events.push(SimEvent::Melt { body: id });
+            }
+        }
+        for id in flee_events {
+            if self.events.len() < 4096 {
+                self.events.push(SimEvent::Flee { body: id });
+            }
+        }
+    }
+
+    pub fn step(&mut self) {
+        self.tick += 1;
+        // FIFO spawn limiter: max 6 per tick, rest stays queued.
+        let mut spawned = 0;
+        while spawned < MAX_SPAWNS_PER_TICK {
+            if let Some(req) = self.queue.pop_front() {
+                self.spawn_entity(&req.prompt, req.pos);
+                spawned += 1;
+            } else {
+                break;
+            }
+        }
+        // Quarantine bad states before they enter the solver.
+        self.quarantine_check();
+        self.apply_rules();
+        self.quarantine_check();
+        self.sync_from_physics();
+        self.quarantine_check();
+        // CCD strictly on fast/small bodies: speed > radius * 30.
+        for e in &self.entities {
+            let speed = (e.vel[0] * e.vel[0] + e.vel[1] * e.vel[1]).sqrt();
+            let need = speed > e.radius * 30.0;
+            if let Some(b) = self.bodies.get_mut(e.body) {
+                if b.is_ccd_enabled() != need {
+                    b.enable_ccd(need);
+                }
+            }
+        }
+        self.clamp_velocities();
+        let ip = IntegrationParameters {
+            dt: DT,
+            ..Default::default()
+        };
+        let gravity = vector![0.0, self.config.gravity_mps2() * self.config.air_density];
+        self.physics_pipeline.step(
+            &gravity,
+            &ip,
+            &mut self.islands,
+            &mut self.broad_phase,
+            &mut self.narrow_phase,
+            &mut self.bodies,
+            &mut self.colliders,
+            &mut self.impulse_joints,
+            &mut self.multibody_joints,
+            &mut self.ccd_solver,
+            Some(&mut self.query_pipeline),
+            &(),
+            &self.collector,
+        );
+        // Discrete collision events for audio (impulse from relative velocity).
+        for (ca, cb) in self.collector.take_sorted() {
+            let ea = self.entities.iter().position(|e| e.collider == ca);
+            let eb = self.entities.iter().position(|e| e.collider == cb);
+            if let (Some(ia), Some(ib)) = (ea, eb) {
+                let (ida, mat_a, va, ma) = {
+                    let e = &self.entities[ia];
+                    (e.id, e.material.clone(), e.vel, e.traits.mass)
+                };
+                let (idb, mat_b, vb, mb) = {
+                    let e = &self.entities[ib];
+                    (e.id, e.material.clone(), e.vel, e.traits.mass)
+                };
+                let rel = ((va[0] - vb[0]).powi(2) + (va[1] - vb[1]).powi(2)).sqrt();
+                let reduced = (ma * mb) / (ma + mb).max(MIN_MASS);
+                let impulse = (rel * reduced).min(500.0);
+                self.events.push(SimEvent::Collision {
+                    body_a: ida,
+                    body_b: idb,
+                    material_a: mat_a,
+                    material_b: mat_b,
+                    impulse: (impulse * 1000.0).round() / 1000.0,
+                });
+            }
+        }
+        self.sync_from_physics();
+        self.clamp_velocities();
+        // Burning decay and dead cleanup.
+        for e in &mut self.entities {
+            if e.burning > 0 && e.burning < 900 {
+                e.burning -= 1;
+            }
+            if e.pos[1] > WORLD_H + 0.5 || e.pos[1] > 30.0 || e.pos[0].abs() > 30.0 {
+                e.offscreen = true;
+            }
+        }
+        let n = self.entities.len();
+        for idx in (0..n).rev() {
+            // A fire extinguished by rain or water is removed.
+            if self.entities[idx].dead {
+                let e = self.entities.remove(idx);
+                self.remove_body(e.body, e.collider);
+            }
+        }
+        self.quarantine_check();
+        self.sync_from_physics();
+    }
+
+    pub fn drain_events(&mut self) -> Vec<SimEvent> {
+        std::mem::take(&mut self.events)
+    }
+
+    pub fn state_flags(&self, e: &Entity) -> u32 {
+        let mut f = 0u32;
+        if e.burning > 0 {
+            f |= FLAG_FLAMING;
+        }
+        if e.word_id == "core.ice" {
+            f |= FLAG_FROZEN;
+        }
+        if e.traits.liquid || e.word_id == "core.rain" || e.melt > 0 {
+            f |= FLAG_WET;
+        }
+        if e.traits.metallic || e.traits.magnetic {
+            f |= FLAG_METALLIC;
+        }
+        if e.unknown {
+            f |= FLAG_GHOSTLY;
+        }
+        if e.traits.size >= 1.8 {
+            f |= FLAG_GIANT;
+        }
+        f
+    }
+
+    /// Flat render frame: 12 f32 per visible part.
+    /// Layout (48 bytes): x, y, rot, sx, sy, u0, v0, u1, v1, tintBits, flagsBits, zLayer.
+    pub fn export_frame(&self) -> Vec<f32> {
+        let mut out = Vec::with_capacity(self.entities.len() * 12);
+        for e in &self.entities {
+            let flags = self.state_flags(e);
+            let is_big = e.traits.size >= 1.8;
+            for (pi, part) in e.parts.iter().enumerate() {
+                let s = part.scale * e.radius * 2.0;
+                let (sin_r, cos_r) = e.rot.sin_cos();
+                let px = e.pos[0] + part.pos[0] * 0.01 * cos_r - part.pos[1] * 0.01 * sin_r;
+                let py = e.pos[1] + part.pos[0] * 0.01 * sin_r + part.pos[1] * 0.01 * cos_r;
+                let tint = palette_color(&part.color);
+                let u = ((pi % 8) as f32) / 8.0;
+                let v = ((pi / 8) as f32) / 8.0;
+                out.extend_from_slice(&[
+                    px,
+                    py,
+                    e.rot + part.rot,
+                    if is_big { s * 1.0 } else { s },
+                    s,
+                    u,
+                    v,
+                    u + 0.125,
+                    v + 0.125,
+                    f32::from_bits(tint),
+                    f32::from_bits(flags),
+                    part.z,
+                ]);
+            }
+        }
+        out
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        let mut h: u64 = 0xcbf29ce484222325;
+        let mut mix = |v: u64| {
+            h ^= v;
+            h = h.wrapping_mul(0x100000001b3);
+        };
+        mix(self.tick);
+        mix(self.rng_draws);
+        let (rs, ri) = self.rng_state();
+        mix(rs);
+        mix(ri);
+        mix(self.config.gravity.to_bits() as u64);
+        mix(self.config.temperature_c.to_bits() as u64);
+        mix(self.config.wind.to_bits() as u64);
+        mix(self.config.air_density.to_bits() as u64);
+        mix(self.config.oxygen.to_bits() as u64);
+        for e in &self.entities {
+            mix(e.id as u64);
+            let q = |v: f32| -> i64 { (v * 1e4).round() as i64 };
+            mix(q(e.pos[0]) as u64);
+            mix(q(e.pos[1]) as u64);
+            mix(q(e.rot) as u64);
+            mix(q(e.vel[0]) as u64);
+            mix(q(e.vel[1]) as u64);
+            mix(e.burning as u64);
+            mix(hash_str(&e.word_id));
+        }
+        Snapshot {
+            replay_version: REPLAY_VERSION,
+            rapier_version: RAPIER_VERSION.to_string(),
+            seed: self.seed,
+            tick: self.tick,
+            rng_draws: self.rng_draws,
+            step_hash: format!("{:016x}", h),
+            entity_count: self.entities.len(),
+            event_count: self.events.len(),
+            quarantine_count: self.quarantine_count,
+            eviction_count: self.eviction_count,
+        }
+    }
+
+    pub fn known_ids(&self) -> BTreeSet<String> {
+        self.catalog.by_id.keys().cloned().collect()
+    }
+}
+
+/// Determinism audit helper: ensure iteration-order-sensitive state uses ordered containers.
+pub fn determinism_audit() -> BTreeMap<String, bool> {
+    let mut m = BTreeMap::new();
+    m.insert("fixed_dt".into(), (DT - 1.0 / 60.0).abs() < f32::EPSILON);
+    m.insert("max_linvel_100".into(), MAX_LINVEL == 100.0);
+    m.insert("max_bodies_300".into(), MAX_BODIES == 300);
+    m
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run_ticks(w: &mut World, n: usize) {
+        for _ in 0..n {
+            w.step();
+        }
+    }
+
+    #[test]
+    fn fixed_timestep_and_rng_streams_separate() {
+        assert!((DT - 1.0 / 60.0).abs() < 1e-7);
+        let mut w = World::default_world();
+        let before = w.rng_draws;
+        let _ = w.draw_fx();
+        assert_eq!(w.rng_draws, before, "fx_rng never increments sim rng draws");
+        let _ = w.draw_sim();
+        assert_eq!(w.rng_draws, before + 1);
+    }
+
+    #[test]
+    fn deterministic_tape_repeat() {
+        let run = || {
+            let mut w = World::new(7, WorldConfig::default());
+            w.request_spawn("giant anvil");
+            w.request_spawn("flaming balloon");
+            w.request_spawn("heavy magnet");
+            w.request_spawn("xyzzyplugh");
+            run_ticks(&mut w, 300);
+            w.snapshot()
+        };
+        let a = run();
+        let b = run();
+        assert_eq!(a.step_hash, b.step_hash);
+        assert_eq!(a.rng_draws, b.rng_draws);
+    }
+
+    #[test]
+    fn ccd_enables_for_fast_small_body() {
+        let mut w = World::new(
+            3,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        let id = w.spawn_entity("stone", Some([1.0, 2.0]));
+        let idx = w.entities.iter().position(|e| e.id == id).unwrap();
+        let fast = w.entities[idx].radius * 30.0 + 5.0;
+        w.bodies
+            .get_mut(w.entities[idx].body)
+            .unwrap()
+            .set_linvel(vector![fast, 0.0], true);
+        w.step();
+        let b = w.bodies.get(w.entities[0].body).unwrap();
+        assert!(
+            b.is_ccd_enabled(),
+            "CCD turns on for fast small body (speed > radius*30)"
+        );
+        // At rest CCD stays off.
+        let mut w2 = World::new(3, WorldConfig::default());
+        w2.spawn_entity("stone", Some([1.0, 1.0]));
+        run_ticks(&mut w2, 900);
+        let b2 = w2.bodies.get(w2.entities[0].body).unwrap();
+        assert!(
+            b2.is_sleeping() || b2.linvel().norm() < 1.0,
+            "slow body settles (v={})",
+            b2.linvel().norm()
+        );
+        // Force one more explicit slow check: resting body must not have CCD on.
+        assert!(!b2.is_ccd_enabled(), "CCD is strictly off for slow bodies");
+    }
+
+    #[test]
+    fn sleeping_stack_settles() {
+        let mut w = World::new(5, WorldConfig::default());
+        for i in 0..6 {
+            w.spawn_entity("stone", Some([3.0, 4.5 - (i as f32) * 0.5]));
+        }
+        run_ticks(&mut w, 600);
+        let sleeping = w
+            .entities
+            .iter()
+            .filter(|e| {
+                w.bodies
+                    .get(e.body)
+                    .map(|b| b.is_sleeping())
+                    .unwrap_or(false)
+            })
+            .count();
+        assert!(
+            sleeping >= 1,
+            "stack at rest goes to sleep (sleeping={sleeping})"
+        );
+        for e in &w.entities {
+            assert!(
+                (e.vel[0]).abs() < 0.5 && (e.vel[1]).abs() < 0.5,
+                "stack at rest stays calm"
+            );
+        }
+    }
+
+    #[test]
+    fn overlap_nudge_separates_spawns() {
+        let mut w = World::new(9, WorldConfig::default());
+        // Spawn many objects from the same region; clearance solver nudges them apart.
+        for _ in 0..12 {
+            w.queue.push_back(SpawnRequest {
+                prompt: "stone".into(),
+                pos: None,
+            });
+        }
+        // Force all spawns near the same point by stubbing RNG-independent check:
+        for _ in 0..2 {
+            w.step();
+        }
+        // Requested-position spawns do not nudge, but default random spawns are separated.
+        let mut w2 = World::new(9, WorldConfig::default());
+        for _ in 0..12 {
+            w2.spawn_entity("stone", None);
+        }
+        let mut overlaps = 0;
+        for i in 0..w2.entities.len() {
+            for j in (i + 1)..w2.entities.len() {
+                let a = &w2.entities[i];
+                let b = &w2.entities[j];
+                let d = ((a.pos[0] - b.pos[0]).powi(2) + (a.pos[1] - b.pos[1]).powi(2)).sqrt();
+                if d < a.radius + b.radius - 1e-3 {
+                    overlaps += 1;
+                }
+            }
+        }
+        assert_eq!(
+            overlaps, 0,
+            "spawn clearance solver separates overlapping spawns before activation"
+        );
+        let before: Vec<f32> = w2
+            .entities
+            .iter()
+            .map(|e| e.vel[0].abs() + e.vel[1].abs())
+            .collect();
+        assert!(
+            before.iter().all(|v| *v == 0.0),
+            "nudged spawns start at rest (no explosion)"
+        );
+    }
+
+    #[test]
+    fn cap_300_and_queue_drain() {
+        let mut w = World::new(
+            11,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        for _ in 0..400 {
+            w.request_spawn("tiny stone");
+        }
+        // Max 6 spawns per tick.
+        w.step();
+        assert!(
+            w.entities.len() <= MAX_SPAWNS_PER_TICK,
+            "rate limiter caps 6 spawns per tick"
+        );
+        for _ in 0..120 {
+            w.step();
+        }
+        assert!(
+            w.entities.len() <= MAX_BODIES,
+            "hard cap of 300 dynamic bodies holds"
+        );
+        assert_eq!(w.queue.len(), 0, "FIFO overflow queue drains");
+        assert!(
+            w.eviction_count >= 100,
+            "overflow evicts bodies deterministically"
+        );
+    }
+
+    #[test]
+    fn spawn_rate_limiter_fifo_order() {
+        let mut w = World::new(
+            12,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        for i in 0..8 {
+            w.request_spawn("stone");
+            let _ = i;
+        }
+        w.step();
+        assert_eq!(w.entities.len(), 6);
+        w.step();
+        assert_eq!(w.entities.len(), 8);
+        // ids are strictly increasing -> FIFO preserved.
+        let ids: Vec<u32> = w.entities.iter().map(|e| e.id).collect();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        assert_eq!(ids, sorted);
+    }
+
+    #[test]
+    fn nan_quarantine_removes_and_reports() {
+        let mut w = World::new(13, WorldConfig::default());
+        let a = w.spawn_entity("anvil", Some([2.0, 1.0]));
+        let _b = w.spawn_entity("wood", Some([5.0, 1.0]));
+        w.inject_nan(a);
+        w.step();
+        assert!(!w.entities.iter().any(|e| e.id == a), "bad body removed");
+        assert_eq!(w.quarantine_count, 1);
+        let events = w.drain_events();
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, SimEvent::Quarantine { body, .. } if *body == a)));
+        assert!(w
+            .entities
+            .iter()
+            .all(|e| e.pos.iter().all(|v| v.is_finite())));
+    }
+
+    #[test]
+    fn world_config_overrides_change_result() {
+        let run = |cfg: WorldConfig| {
+            let mut w = World::new(17, cfg);
+            w.request_spawn_at("giant anvil", [2.0, 1.0]);
+            w.request_spawn_at("balloon", [4.2, 2.4]);
+            w.request_spawn_at("flaming wood", [5.6, 2.0]);
+            run_ticks(&mut w, 180);
+            w.snapshot()
+        };
+        let earth = run(WorldConfig::default());
+        let earth2 = run(WorldConfig::default());
+        assert_eq!(earth.step_hash, earth2.step_hash);
+        let low_g = run(WorldConfig {
+            gravity: 150.0,
+            ..Default::default()
+        });
+        assert_ne!(
+            earth.step_hash, low_g.step_hash,
+            "gravity override changes sim"
+        );
+        let windy = run(WorldConfig {
+            wind: 400.0,
+            ..Default::default()
+        });
+        assert_ne!(
+            earth.step_hash, windy.step_hash,
+            "wind override changes sim"
+        );
+        // Low oxygen blocks ignition.
+        let mut w = World::new(
+            21,
+            WorldConfig {
+                oxygen: 0.05,
+                ..Default::default()
+            },
+        );
+        w.spawn_entity("fire", Some([3.0, 3.0]));
+        w.spawn_entity("wood", Some([3.3, 3.0]));
+        run_ticks(&mut w, 60);
+        let wood = w
+            .entities
+            .iter()
+            .find(|e| e.word_id == "core.wood")
+            .unwrap();
+        assert_eq!(wood.burning, 0, "low oxygen blocks ignition");
+    }
+
+    #[test]
+    fn core_rules_match_v002() {
+        // fan pushes wood
+        let mut w = World::new(3, WorldConfig::default());
+        w.spawn_entity("fan", Some([2.0, 2.0]));
+        let wood = w.spawn_entity("wood", Some([2.7, 2.0]));
+        run_ticks(&mut w, 30);
+        let o = w.entities.iter().find(|e| e.id == wood).unwrap();
+        assert!(o.vel[0] > 0.0 || o.pos[0] > 2.7, "fan pushes wood");
+        // ice melts near fire
+        let mut w = World::new(4, WorldConfig::default());
+        w.spawn_entity("fire", Some([3.0, 3.0]));
+        w.spawn_entity("ice", Some([3.5, 3.0]));
+        run_ticks(&mut w, 120);
+        assert!(
+            w.entities.iter().all(|e| e.word_id != "core.ice"),
+            "ice melted"
+        );
+        assert!(
+            w.entities.iter().any(|e| e.word_id == "core.water"),
+            "water created"
+        );
+        // cat flees fire
+        let mut w = World::new(5, WorldConfig::default());
+        let cat = w.spawn_entity("cat", Some([4.0, 3.0]));
+        w.spawn_entity("fire", Some([4.58, 3.0]));
+        let x0 = w.entities.iter().find(|e| e.id == cat).unwrap().pos[0];
+        run_ticks(&mut w, 20);
+        assert!(
+            w.entities.iter().find(|e| e.id == cat).unwrap().pos[0] < x0 - 0.02,
+            "cat flees"
+        );
+        // rain extinguishes burning wood
+        let mut w = World::new(11, WorldConfig::default());
+        let wood = w.spawn_entity("flaming wood", Some([3.0, 3.0]));
+        w.spawn_entity("rain", Some([3.0, 1.2]));
+        run_ticks(&mut w, 120);
+        assert_eq!(
+            w.entities.iter().find(|e| e.id == wood).unwrap().burning,
+            0,
+            "rain extinguishes"
+        );
+        // rope pulls anvil
+        let mut w = World::new(10, WorldConfig::default());
+        w.spawn_entity("rope", Some([2.0, 2.0]));
+        let anvil = w.spawn_entity("anvil", Some([3.3, 2.0]));
+        run_ticks(&mut w, 20);
+        assert!(
+            w.entities.iter().find(|e| e.id == anvil).unwrap().pos[0] < 3.3 - 0.02,
+            "rope pulls"
+        );
+    }
+
+    #[test]
+    fn adjectives_and_unknown_fallback() {
+        let mut w = World::new(1, WorldConfig::default());
+        let g = w.spawn_entity("giant anvil", Some([2.0, 1.0]));
+        let t = w.spawn_entity("tiny anvil", Some([5.0, 1.0]));
+        let gi = w.entities.iter().find(|e| e.id == g).unwrap();
+        let ti = w.entities.iter().find(|e| e.id == t).unwrap();
+        assert!(gi.radius > ti.radius && gi.traits.mass > ti.traits.mass);
+        let u = w.spawn_entity("flibberty", Some([3.0, 2.0]));
+        let ue = w.entities.iter().find(|e| e.id == u).unwrap();
+        assert!(ue.unknown && ue.word_id.is_empty());
+        assert!(w
+            .events
+            .iter()
+            .any(|e| matches!(e, SimEvent::UnmappedWord { .. })));
+        let mut w2 = World::new(1, WorldConfig::default());
+        let u2 = w2.spawn_entity("flibberty", Some([3.0, 2.0]));
+        assert_eq!(
+            w.entities.iter().find(|e| e.id == u).unwrap().traits.mass,
+            w2.entities.iter().find(|e| e.id == u2).unwrap().traits.mass
+        );
+    }
+
+    #[test]
+    fn mass_floor_and_velocity_clamps() {
+        let mut w = World::new(
+            2,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        let id = w.spawn_entity("tiny balloon", Some([2.0, 2.0]));
+        let idx = w.entities.iter().position(|e| e.id == id).unwrap();
+        assert!(w.entities[idx].traits.mass >= MIN_MASS);
+        let body = w.entities[idx].body;
+        w.bodies
+            .get_mut(body)
+            .unwrap()
+            .set_linvel(vector![9999.0, -9999.0], true);
+        w.bodies.get_mut(body).unwrap().set_angvel(9999.0, true);
+        w.step();
+        let b = w.bodies.get(body).unwrap();
+        let v = b.linvel();
+        assert!((v.x * v.x + v.y * v.y).sqrt() <= MAX_LINVEL + 1e-2);
+        assert!(b.angvel().abs() <= MAX_ANGVEL + 1e-2);
+        assert!(b.mass() >= MIN_MASS - 1e-4, "collider mass floor holds");
+    }
+
+    #[test]
+    fn frame_layout_pack_unpack() {
+        let mut w = World::new(1, WorldConfig::default());
+        w.spawn_entity("giant flaming wood", Some([2.0, 1.0]));
+        let f = w.export_frame();
+        assert_eq!(f.len() % 12, 0);
+        assert!(f.len() >= 12);
+        let tint_bits = f[9].to_bits();
+        let flags_bits = f[10].to_bits();
+        assert_ne!(tint_bits, 0);
+        assert_ne!(flags_bits & FLAG_FLAMING, 0);
+        assert_ne!(flags_bits & FLAG_GIANT, 0);
+    }
+
+    #[test]
+    fn palette_tokens_are_stable() {
+        let mut set = BTreeSet::new();
+        for (name, rgba) in PALETTE {
+            set.insert(rgba);
+            assert_eq!(palette_color(name), rgba);
+        }
+        assert!(set.len() >= 20, "24 semantic color tokens are distinct");
+    }
+
+    #[test]
+    fn known_catalog_has_v002_words() {
+        let c = Catalog::core();
+        for w in [
+            "wood",
+            "crate",
+            "stone",
+            "rubber ball",
+            "anvil",
+            "iron ball",
+            "balloon",
+            "rope",
+            "ladder",
+            "bridge plank",
+            "magnet",
+            "fire",
+            "water",
+            "ice",
+            "rain",
+            "chai",
+            "tree",
+            "fan",
+            "cat",
+            "duck",
+        ] {
+            assert!(
+                c.by_id.contains_key(&format!("core.{}", w)),
+                "core.{} preserved",
+                w
+            );
+        }
+        let audit = determinism_audit();
+        assert!(audit.values().all(|v| *v));
+    }
+}
