@@ -26,9 +26,10 @@ Pack schema v1 (see `packs/example.json`): namespaced `id`, `rig`, `traits[]`, `
 ```
 
 ## Develop
-`npm test` · `npm run build` (TypeScript → `dist/`) · `npm run lint:packs` · `npm run build:itch` (`dist-itch.zip`) · `npm run cover:gif` (`docs/cover.gif`) · `npm run test:browser` (Playwright Chromium + WebKit)
+`cargo test --workspace` · `npm test` · `npm run build` (TypeScript → `dist/`) · `npm run build:wasm` · `npm run build:packs` · `npm run lint:packs` · `npm run build:itch` (`dist-itch.zip`) · `npm run cover:gif` (`docs/cover.gif`) · `npm run test:browser` · `npm run test:browser:v05`
 
 ## Changelog
+v0.5 (WASM preview `?engine=wasm`) — deterministic `#r=` replay sharing (`PhysicsRules` v1/v2), lazy 8s WebM/PNG clip recorder, Earth Coverage board, archetype squash-stretch/gait/cel-FX presentation, and cleaned 120-part semantic SVG kit (`CC0-1.0`).
 v0.0.2 — active fan/ice/rain/rope/cat/duck, namespaced `core.*` pack schema + `lint:packs`, trimmed mobile title + canonical/JSON-LD, relative `dist-itch.zip`, 630×500 cover GIF.
 v0.0.1 — playable micro-sandbox: 20 objects, 5 adjectives, 4 rules, unknown-word fallback.
 

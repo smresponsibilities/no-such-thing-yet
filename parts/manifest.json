@@ -147,19 +147,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 6,
-        "y": 6,
-        "w": 52,
-        "h": 52
+        "x": 4,
+        "y": 4,
+        "w": 56,
+        "h": 56
       },
       "sockets": {
         "socket_wheel_front": [
           0,
-          -26
+          -28
         ],
         "socket_wheel_rear": [
           0,
-          26
+          28
         ]
       }
     },
@@ -193,19 +193,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 28,
-        "h": 50
+        "x": 21,
+        "y": 6,
+        "w": 22,
+        "h": 52
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -26
         ],
         "socket_base": [
           0,
-          25
+          26
         ]
       }
     },
@@ -216,19 +216,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 28,
-        "h": 50
+        "x": 23,
+        "y": 6,
+        "w": 22,
+        "h": 52
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -26
         ],
         "socket_base": [
           0,
-          25
+          26
         ]
       }
     },
@@ -239,19 +239,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 28,
-        "h": 50
+        "x": 8,
+        "y": 24,
+        "w": 51,
+        "h": 18
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -9
         ],
         "socket_base": [
           0,
-          25
+          9
         ]
       }
     },
@@ -263,18 +263,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 8,
-        "y": 24,
-        "w": 50,
-        "h": 34
+        "y": 22,
+        "w": 51,
+        "h": 18
       },
       "sockets": {
         "socket_grip": [
           0,
-          -17
+          -9
         ],
         "socket_base": [
           0,
-          17
+          9
         ]
       }
     },
@@ -285,19 +285,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 28,
-        "h": 50
+        "x": 18,
+        "y": 6,
+        "w": 22,
+        "h": 52
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -26
         ],
         "socket_base": [
           0,
-          25
+          26
         ]
       }
     },
@@ -308,19 +308,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 28,
-        "h": 50
+        "x": 22,
+        "y": 6,
+        "w": 22,
+        "h": 52
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -26
         ],
         "socket_base": [
           0,
-          25
+          26
         ]
       }
     },
@@ -333,17 +333,17 @@
       "bounds": {
         "x": 8,
         "y": 24,
-        "w": 50,
-        "h": 34
+        "w": 51,
+        "h": 18
       },
       "sockets": {
         "socket_grip": [
           0,
-          -17
+          -9
         ],
         "socket_base": [
           0,
-          17
+          9
         ]
       }
     },
@@ -354,19 +354,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 28,
-        "h": 50
+        "x": 8,
+        "y": 22,
+        "w": 51,
+        "h": 18
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -9
         ],
         "socket_base": [
           0,
-          25
+          9
         ]
       }
     },
@@ -377,19 +377,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
+        "x": 16,
         "y": 8,
-        "w": 28,
-        "h": 50
+        "w": 32,
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -24
         ],
         "socket_base": [
           0,
-          25
+          24
         ]
       }
     },
@@ -400,19 +400,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
+        "x": 16,
         "y": 8,
-        "w": 28,
-        "h": 50
+        "w": 32,
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -24
         ],
         "socket_base": [
           0,
-          25
+          24
         ]
       }
     },
@@ -423,19 +423,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
+        "x": 8,
         "y": 14,
-        "w": 54,
-        "h": 44
+        "w": 48,
+        "h": 28
       },
       "sockets": {
         "socket_top": [
           0,
-          -22
+          -14
         ],
         "socket_base": [
           0,
-          22
+          14
         ]
       }
     },
@@ -446,19 +446,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
+        "x": 8,
         "y": 14,
-        "w": 54,
-        "h": 44
+        "w": 48,
+        "h": 28
       },
       "sockets": {
         "socket_top": [
           0,
-          -22
+          -14
         ],
         "socket_base": [
           0,
-          22
+          14
         ]
       }
     },
@@ -469,19 +469,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 14,
-        "w": 54,
-        "h": 44
+        "x": 6,
+        "y": 16,
+        "w": 52,
+        "h": 28
       },
       "sockets": {
         "socket_top": [
           0,
-          -22
+          -14
         ],
         "socket_base": [
           0,
-          22
+          14
         ]
       }
     },
@@ -492,19 +492,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 14,
-        "w": 54,
-        "h": 44
+        "x": 6,
+        "y": 16,
+        "w": 52,
+        "h": 28
       },
       "sockets": {
         "socket_top": [
           0,
-          -22
+          -14
         ],
         "socket_base": [
           0,
-          22
+          14
         ]
       }
     },
@@ -518,16 +518,16 @@
         "x": 6,
         "y": 10,
         "w": 52,
-        "h": 48
+        "h": 28
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -14
         ],
         "socket_base": [
           0,
-          24
+          14
         ]
       }
     },
@@ -541,16 +541,16 @@
         "x": 6,
         "y": 10,
         "w": 52,
-        "h": 48
+        "h": 28
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -14
         ],
         "socket_base": [
           0,
-          24
+          14
         ]
       }
     },
@@ -561,19 +561,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 14,
-        "w": 54,
-        "h": 44
+        "x": 6,
+        "y": 22,
+        "w": 52,
+        "h": 18
       },
       "sockets": {
         "socket_top": [
           0,
-          -22
+          -9
         ],
         "socket_base": [
           0,
-          22
+          9
         ]
       }
     },
@@ -584,19 +584,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 14,
-        "w": 54,
-        "h": 44
+        "x": 6,
+        "y": 22,
+        "w": 52,
+        "h": 18
       },
       "sockets": {
         "socket_top": [
           0,
-          -22
+          -9
         ],
         "socket_base": [
           0,
-          22
+          9
         ]
       }
     },
@@ -608,26 +608,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 6,
-        "y": 10,
+        "y": 28,
         "w": 52,
-        "h": 48
+        "h": 22
       },
       "sockets": {
         "socket_rider": [
           0,
-          -24
+          -11
         ],
         "socket_wheel_front": [
           0,
-          24
+          11
         ],
         "socket_wheel_rear": [
           0,
-          24
+          11
         ],
         "socket_base": [
           0,
-          24
+          11
         ]
       }
     },
@@ -639,26 +639,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 6,
-        "y": 10,
+        "y": 6,
         "w": 52,
-        "h": 48
+        "h": 44
       },
       "sockets": {
         "socket_rider": [
           0,
-          -24
+          -22
         ],
         "socket_wheel_front": [
           0,
-          24
+          22
         ],
         "socket_wheel_rear": [
           0,
-          24
+          22
         ],
         "socket_base": [
           0,
-          24
+          22
         ]
       }
     },
@@ -670,26 +670,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 6,
-        "y": 10,
+        "y": 28,
         "w": 52,
-        "h": 48
+        "h": 22
       },
       "sockets": {
         "socket_rider": [
           0,
-          -24
+          -11
         ],
         "socket_wheel_front": [
           0,
-          24
+          11
         ],
         "socket_wheel_rear": [
           0,
-          24
+          11
         ],
         "socket_base": [
           0,
-          24
+          11
         ]
       }
     },
@@ -701,26 +701,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 6,
-        "y": 10,
+        "y": 28,
         "w": 52,
-        "h": 48
+        "h": 22
       },
       "sockets": {
         "socket_rider": [
           0,
-          -24
+          -11
         ],
         "socket_wheel_front": [
           0,
-          24
+          11
         ],
         "socket_wheel_rear": [
           0,
-          24
+          11
         ],
         "socket_base": [
           0,
-          24
+          11
         ]
       }
     },
@@ -732,26 +732,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 6,
-        "y": 10,
+        "y": 28,
         "w": 52,
-        "h": 48
+        "h": 22
       },
       "sockets": {
         "socket_rider": [
           0,
-          -24
+          -11
         ],
         "socket_wheel_front": [
           0,
-          24
+          11
         ],
         "socket_wheel_rear": [
           0,
-          24
+          11
         ],
         "socket_base": [
           0,
-          24
+          11
         ]
       }
     },
@@ -763,26 +763,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 8,
-        "y": 24,
+        "y": 28,
         "w": 48,
-        "h": 34
+        "h": 26
       },
       "sockets": {
         "socket_rider": [
           0,
-          -17
+          -13
         ],
         "socket_wheel_front": [
           0,
-          17
+          13
         ],
         "socket_wheel_rear": [
           0,
-          17
+          13
         ],
         "socket_base": [
           0,
-          17
+          13
         ]
       }
     },
@@ -794,26 +794,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 8,
-        "y": 24,
+        "y": 20,
         "w": 48,
-        "h": 34
+        "h": 24
       },
       "sockets": {
         "socket_rider": [
           0,
-          -17
+          -12
         ],
         "socket_wheel_front": [
           0,
-          17
+          12
         ],
         "socket_wheel_rear": [
           0,
-          17
+          12
         ],
         "socket_base": [
           0,
-          17
+          12
         ]
       }
     },
@@ -825,26 +825,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 8,
-        "y": 24,
+        "y": 20,
         "w": 48,
-        "h": 34
+        "h": 24
       },
       "sockets": {
         "socket_rider": [
           0,
-          -17
+          -12
         ],
         "socket_wheel_front": [
           0,
-          17
+          12
         ],
         "socket_wheel_rear": [
           0,
-          17
+          12
         ],
         "socket_base": [
           0,
-          17
+          12
         ]
       }
     },
@@ -856,26 +856,26 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 8,
-        "y": 24,
-        "w": 48,
-        "h": 34
+        "y": 14,
+        "w": 50,
+        "h": 26
       },
       "sockets": {
         "socket_rider": [
           0,
-          -17
+          -13
         ],
         "socket_wheel_front": [
           0,
-          17
+          13
         ],
         "socket_wheel_rear": [
           0,
-          17
+          13
         ],
         "socket_base": [
           0,
-          17
+          13
         ]
       }
     },
@@ -886,27 +886,27 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
+        "x": 10,
         "y": 6,
-        "w": 28,
-        "h": 52
+        "w": 44,
+        "h": 48
       },
       "sockets": {
         "socket_rider": [
           0,
-          -26
+          -24
         ],
         "socket_wheel_front": [
           0,
-          26
+          24
         ],
         "socket_wheel_rear": [
           0,
-          26
+          24
         ],
         "socket_base": [
           0,
-          26
+          24
         ]
       }
     },
@@ -918,18 +918,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 4,
-        "y": 10,
+        "y": 12,
         "w": 56,
-        "h": 48
+        "h": 37
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -18.5
         ],
         "socket_base": [
           0,
-          24
+          18.5
         ]
       }
     },
@@ -940,19 +940,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 10,
-        "w": 56,
-        "h": 48
+        "x": 8,
+        "y": 24,
+        "w": 48,
+        "h": 18
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -9
         ],
         "socket_base": [
           0,
-          24
+          9
         ]
       }
     },
@@ -963,19 +963,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 10,
-        "w": 56,
-        "h": 48
+        "x": 14,
+        "y": 8,
+        "w": 36,
+        "h": 44
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -22
         ],
         "socket_base": [
           0,
-          24
+          22
         ]
       }
     },
@@ -986,19 +986,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 10,
-        "w": 56,
-        "h": 48
+        "x": 8,
+        "y": 14,
+        "w": 48,
+        "h": 36
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -18
         ],
         "socket_base": [
           0,
-          24
+          18
         ]
       }
     },
@@ -1010,18 +1010,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 4,
-        "y": 10,
+        "y": 12,
         "w": 56,
-        "h": 48
+        "h": 37
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -18.5
         ],
         "socket_base": [
           0,
-          24
+          18.5
         ]
       }
     },
@@ -1033,18 +1033,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 4,
-        "y": 10,
+        "y": 12,
         "w": 56,
-        "h": 48
+        "h": 37
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -18.5
         ],
         "socket_base": [
           0,
-          24
+          18.5
         ]
       }
     },
@@ -1055,19 +1055,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 4,
-        "y": 10,
-        "w": 56,
-        "h": 48
+        "x": 8,
+        "y": 24,
+        "w": 48,
+        "h": 18
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -9
         ],
         "socket_base": [
           0,
-          24
+          9
         ]
       }
     },
@@ -1079,18 +1079,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 4,
-        "y": 10,
+        "y": 12,
         "w": 56,
-        "h": 48
+        "h": 37
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -18.5
         ],
         "socket_base": [
           0,
-          24
+          18.5
         ]
       }
     },
@@ -1101,19 +1101,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
+        "x": 16,
+        "y": 10,
         "w": 32,
-        "h": 50
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -24
         ],
         "socket_top": [
           0,
-          25
+          24
         ]
       }
     },
@@ -1124,19 +1124,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 32,
-        "h": 50
+        "x": 21,
+        "y": 5,
+        "w": 22,
+        "h": 51
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -25.5
         ],
         "socket_top": [
           0,
-          25
+          25.5
         ]
       }
     },
@@ -1147,19 +1147,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 32,
-        "h": 50
+        "x": 6,
+        "y": 20,
+        "w": 48,
+        "h": 20
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -10
         ],
         "socket_top": [
           0,
-          25
+          10
         ]
       }
     },
@@ -1170,9 +1170,9 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
+        "x": 20,
         "y": 8,
-        "w": 32,
+        "w": 24,
         "h": 50
       },
       "sockets": {
@@ -1193,19 +1193,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 32,
-        "h": 50
+        "x": 8,
+        "y": 12,
+        "w": 48,
+        "h": 46
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -23
         ],
         "socket_top": [
           0,
-          25
+          23
         ]
       }
     },
@@ -1216,19 +1216,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
+        "x": 20,
         "y": 8,
-        "w": 32,
-        "h": 50
+        "w": 24,
+        "h": 47
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -23.5
         ],
         "socket_top": [
           0,
-          25
+          23.5
         ]
       }
     },
@@ -1239,19 +1239,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
+        "x": 20,
         "y": 8,
-        "w": 32,
-        "h": 50
+        "w": 24,
+        "h": 47
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -23.5
         ],
         "socket_top": [
           0,
-          25
+          23.5
         ]
       }
     },
@@ -1262,19 +1262,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
-        "w": 32,
-        "h": 50
+        "x": 18,
+        "y": 6,
+        "w": 28,
+        "h": 52
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -26
         ],
         "socket_top": [
           0,
-          25
+          26
         ]
       }
     },
@@ -1285,19 +1285,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 8,
+        "x": 16,
+        "y": 10,
         "w": 32,
-        "h": 50
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -24
         ],
         "socket_top": [
           0,
-          25
+          24
         ]
       }
     },
@@ -1308,19 +1308,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
+        "x": 18,
         "y": 8,
-        "w": 32,
-        "h": 50
+        "w": 26,
+        "h": 46
       },
       "sockets": {
         "socket_grip": [
           0,
-          -25
+          -23
         ],
         "socket_top": [
           0,
-          25
+          23
         ]
       }
     },
@@ -1331,19 +1331,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 22,
+        "y": 5,
+        "w": 20,
+        "h": 54
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -27
         ],
         "socket_top": [
           0,
-          28
+          27
         ]
       }
     },
@@ -1354,19 +1354,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 28,
+        "y": 8,
+        "w": 26,
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -24
         ],
         "socket_top": [
           0,
-          28
+          24
         ]
       }
     },
@@ -1377,19 +1377,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 22,
+        "y": 5,
+        "w": 20,
+        "h": 54
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -27
         ],
         "socket_top": [
           0,
-          28
+          27
         ]
       }
     },
@@ -1400,19 +1400,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 6,
+        "y": 6,
+        "w": 33,
+        "h": 52
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -26
         ],
         "socket_top": [
           0,
-          28
+          26
         ]
       }
     },
@@ -1423,19 +1423,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 8,
+        "y": 8,
+        "w": 48,
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -24
         ],
         "socket_top": [
           0,
-          28
+          24
         ]
       }
     },
@@ -1446,19 +1446,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 24,
+        "y": 12,
+        "w": 32,
+        "h": 46
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -23
         ],
         "socket_top": [
           0,
-          28
+          23
         ]
       }
     },
@@ -1469,19 +1469,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 22,
+        "y": 5,
+        "w": 20,
+        "h": 54
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -27
         ],
         "socket_top": [
           0,
-          28
+          27
         ]
       }
     },
@@ -1492,19 +1492,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 4,
-        "w": 28,
-        "h": 56
+        "x": 6,
+        "y": 6,
+        "w": 33,
+        "h": 52
       },
       "sockets": {
         "socket_grip": [
           0,
-          -28
+          -26
         ],
         "socket_top": [
           0,
-          28
+          26
         ]
       }
     },
@@ -1516,18 +1516,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 14,
-        "y": 10,
+        "y": 12,
         "w": 36,
-        "h": 48
+        "h": 44
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -22
         ],
         "socket_base": [
           0,
-          24
+          22
         ]
       }
     },
@@ -1539,18 +1539,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 14,
-        "y": 10,
+        "y": 14,
         "w": 36,
-        "h": 48
+        "h": 40
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -20
         ],
         "socket_base": [
           0,
-          24
+          20
         ]
       }
     },
@@ -1562,18 +1562,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 14,
-        "y": 10,
+        "y": 14,
         "w": 36,
-        "h": 48
+        "h": 40
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -20
         ],
         "socket_base": [
           0,
-          24
+          20
         ]
       }
     },
@@ -1584,19 +1584,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 10,
-        "w": 36,
-        "h": 48
+        "x": 20,
+        "y": 7,
+        "w": 24,
+        "h": 49
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -24.5
         ],
         "socket_base": [
           0,
-          24
+          24.5
         ]
       }
     },
@@ -1607,19 +1607,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 10,
-        "w": 36,
-        "h": 48
+        "x": 20,
+        "y": 7,
+        "w": 24,
+        "h": 49
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -24.5
         ],
         "socket_base": [
           0,
-          24
+          24.5
         ]
       }
     },
@@ -1630,19 +1630,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 10,
-        "w": 36,
-        "h": 48
+        "x": 12,
+        "y": 18,
+        "w": 40,
+        "h": 36
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -18
         ],
         "socket_base": [
           0,
-          24
+          18
         ]
       }
     },
@@ -1653,19 +1653,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 10,
-        "w": 36,
-        "h": 48
+        "x": 12,
+        "y": 18,
+        "w": 46,
+        "h": 36
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -18
         ],
         "socket_base": [
           0,
-          24
+          18
         ]
       }
     },
@@ -1676,19 +1676,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 10,
-        "w": 36,
-        "h": 48
+        "x": 12,
+        "y": 16,
+        "w": 40,
+        "h": 40
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -20
         ],
         "socket_base": [
           0,
-          24
+          20
         ]
       }
     },
@@ -1699,19 +1699,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 10,
-        "w": 36,
-        "h": 48
+        "x": 12,
+        "y": 16,
+        "w": 40,
+        "h": 40
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -20
         ],
         "socket_base": [
           0,
-          24
+          20
         ]
       }
     },
@@ -1722,19 +1722,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 10,
-        "w": 36,
-        "h": 48
+        "x": 8,
+        "y": 12,
+        "w": 48,
+        "h": 40
       },
       "sockets": {
         "socket_top": [
           0,
-          -24
+          -20
         ],
         "socket_base": [
           0,
-          24
+          20
         ]
       }
     },
@@ -1747,17 +1747,17 @@
       "bounds": {
         "x": 10,
         "y": 12,
-        "w": 44,
-        "h": 46
+        "w": 43,
+        "h": 40
       },
       "sockets": {
         "socket_base": [
           0,
-          -23
+          -20
         ],
         "socket_top": [
           0,
-          23
+          20
         ]
       }
     },
@@ -1769,18 +1769,18 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 10,
-        "y": 12,
+        "y": 6,
         "w": 44,
-        "h": 46
+        "h": 52
       },
       "sockets": {
         "socket_base": [
           0,
-          -23
+          -26
         ],
         "socket_top": [
           0,
-          23
+          26
         ]
       }
     },
@@ -1793,17 +1793,17 @@
       "bounds": {
         "x": 10,
         "y": 12,
-        "w": 44,
-        "h": 46
+        "w": 43,
+        "h": 40
       },
       "sockets": {
         "socket_base": [
           0,
-          -23
+          -20
         ],
         "socket_top": [
           0,
-          23
+          20
         ]
       }
     },
@@ -1816,17 +1816,17 @@
       "bounds": {
         "x": 10,
         "y": 12,
-        "w": 44,
-        "h": 46
+        "w": 43,
+        "h": 40
       },
       "sockets": {
         "socket_base": [
           0,
-          -23
+          -20
         ],
         "socket_top": [
           0,
-          23
+          20
         ]
       }
     },
@@ -1839,17 +1839,17 @@
       "bounds": {
         "x": 10,
         "y": 12,
-        "w": 44,
-        "h": 46
+        "w": 43,
+        "h": 40
       },
       "sockets": {
         "socket_base": [
           0,
-          -23
+          -20
         ],
         "socket_top": [
           0,
-          23
+          20
         ]
       }
     },
@@ -1860,9 +1860,9 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
+        "x": 16,
         "y": 12,
-        "w": 44,
+        "w": 32,
         "h": 46
       },
       "sockets": {
@@ -1883,9 +1883,9 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
+        "x": 16,
         "y": 12,
-        "w": 44,
+        "w": 32,
         "h": 46
       },
       "sockets": {
@@ -1906,19 +1906,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
-        "y": 12,
-        "w": 44,
-        "h": 46
+        "x": 18,
+        "y": 8,
+        "w": 28,
+        "h": 50
       },
       "sockets": {
         "socket_base": [
           0,
-          -23
+          -25
         ],
         "socket_top": [
           0,
-          23
+          25
         ]
       }
     },
@@ -1929,9 +1929,9 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
-        "y": 12,
-        "w": 44,
+        "x": 12,
+        "y": 10,
+        "w": 40,
         "h": 46
       },
       "sockets": {
@@ -1952,9 +1952,9 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
+        "x": 16,
         "y": 12,
-        "w": 44,
+        "w": 32,
         "h": 46
       },
       "sockets": {
@@ -1975,23 +1975,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 6,
-        "w": 36,
-        "h": 52
+        "x": 10,
+        "y": 8,
+        "w": 44,
+        "h": 48
       },
       "sockets": {
         "socket_base": [
           0,
-          -26
+          -24
         ],
         "socket_top": [
           0,
-          26
+          24
         ],
         "socket_rider": [
           0,
-          26
+          24
         ]
       }
     },
@@ -2002,36 +2002,9 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 6,
-        "w": 36,
-        "h": 52
-      },
-      "sockets": {
-        "socket_base": [
-          0,
-          -26
-        ],
-        "socket_top": [
-          0,
-          26
-        ],
-        "socket_rider": [
-          0,
-          26
-        ]
-      }
-    },
-    {
-      "id": "core.structure-fence",
-      "file": "parts/structures/structure-fence.svg",
-      "category": "structures",
-      "license": "CC0-1.0",
-      "source": "original-nsty-kit",
-      "bounds": {
-        "x": 12,
-        "y": 14,
-        "w": 40,
+        "x": 16,
+        "y": 12,
+        "w": 32,
         "h": 44
       },
       "sockets": {
@@ -2050,6 +2023,33 @@
       }
     },
     {
+      "id": "core.structure-fence",
+      "file": "parts/structures/structure-fence.svg",
+      "category": "structures",
+      "license": "CC0-1.0",
+      "source": "original-nsty-kit",
+      "bounds": {
+        "x": 6,
+        "y": 14,
+        "w": 52,
+        "h": 42
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          -21
+        ],
+        "socket_top": [
+          0,
+          21
+        ],
+        "socket_rider": [
+          0,
+          21
+        ]
+      }
+    },
+    {
       "id": "core.structure-bridge",
       "file": "parts/structures/structure-bridge.svg",
       "category": "structures",
@@ -2057,7 +2057,7 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 4,
-        "y": 26,
+        "y": 24,
         "w": 56,
         "h": 32
       },
@@ -2083,23 +2083,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 12,
-        "y": 14,
-        "w": 40,
-        "h": 44
+        "x": 10,
+        "y": 8,
+        "w": 44,
+        "h": 48
       },
       "sockets": {
         "socket_base": [
           0,
-          -22
+          -24
         ],
         "socket_top": [
           0,
-          22
+          24
         ],
         "socket_rider": [
           0,
-          22
+          24
         ]
       }
     },
@@ -2110,23 +2110,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 12,
-        "y": 14,
-        "w": 40,
-        "h": 44
+        "x": 14,
+        "y": 12,
+        "w": 36,
+        "h": 40
       },
       "sockets": {
         "socket_base": [
           0,
-          -22
+          -20
         ],
         "socket_top": [
           0,
-          22
+          20
         ],
         "socket_rider": [
           0,
-          22
+          20
         ]
       }
     },
@@ -2137,23 +2137,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 6,
-        "w": 36,
-        "h": 52
+        "x": 16,
+        "y": 12,
+        "w": 32,
+        "h": 44
       },
       "sockets": {
         "socket_base": [
           0,
-          -26
+          -22
         ],
         "socket_top": [
           0,
-          26
+          22
         ],
         "socket_rider": [
           0,
-          26
+          22
         ]
       }
     },
@@ -2164,23 +2164,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 12,
-        "y": 14,
-        "w": 40,
-        "h": 44
+        "x": 16,
+        "y": 10,
+        "w": 32,
+        "h": 48
       },
       "sockets": {
         "socket_base": [
           0,
-          -22
+          -24
         ],
         "socket_top": [
           0,
-          22
+          24
         ],
         "socket_rider": [
           0,
-          22
+          24
         ]
       }
     },
@@ -2191,23 +2191,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 6,
-        "w": 36,
-        "h": 52
+        "x": 16,
+        "y": 10,
+        "w": 32,
+        "h": 48
       },
       "sockets": {
         "socket_base": [
           0,
-          -26
+          -24
         ],
         "socket_top": [
           0,
-          26
+          24
         ],
         "socket_rider": [
           0,
-          26
+          24
         ]
       }
     },
@@ -2218,23 +2218,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 12,
+        "x": 6,
         "y": 14,
-        "w": 40,
-        "h": 44
+        "w": 52,
+        "h": 42
       },
       "sockets": {
         "socket_base": [
           0,
-          -22
+          -21
         ],
         "socket_top": [
           0,
-          22
+          21
         ],
         "socket_rider": [
           0,
-          22
+          21
         ]
       }
     },
@@ -2314,19 +2314,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
-        "y": 10,
-        "w": 44,
-        "h": 44
+        "x": 12,
+        "y": 8,
+        "w": 40,
+        "h": 46
       },
       "sockets": {
         "socket_rider": [
           0,
-          -22
+          -23
         ],
         "socket_top": [
           0,
-          22
+          23
         ]
       }
     },
@@ -2337,19 +2337,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
-        "y": 10,
-        "w": 44,
-        "h": 44
+        "x": 9,
+        "y": 13,
+        "w": 49,
+        "h": 38
       },
       "sockets": {
         "socket_rider": [
           0,
-          -22
+          -19
         ],
         "socket_top": [
           0,
-          22
+          19
         ]
       }
     },
@@ -2360,19 +2360,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
-        "y": 10,
-        "w": 44,
-        "h": 44
+        "x": 9,
+        "y": 13,
+        "w": 49,
+        "h": 38
       },
       "sockets": {
         "socket_rider": [
           0,
-          -22
+          -19
         ],
         "socket_top": [
           0,
-          22
+          19
         ]
       }
     },
@@ -2383,19 +2383,19 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
-        "y": 10,
-        "w": 44,
-        "h": 44
+        "x": 4,
+        "y": 17,
+        "w": 50,
+        "h": 30
       },
       "sockets": {
         "socket_rider": [
           0,
-          -22
+          -15
         ],
         "socket_top": [
           0,
-          22
+          15
         ]
       }
     },
@@ -2406,9 +2406,9 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 10,
-        "y": 10,
-        "w": 44,
+        "x": 14,
+        "y": 6,
+        "w": 36,
         "h": 44
       },
       "sockets": {
@@ -2475,15 +2475,15 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 8,
-        "y": 8,
-        "w": 48,
-        "h": 50
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
       },
       "sockets": {
         "socket_rider": [
           0,
-          -25
+          -22
         ]
       }
     },
@@ -2494,15 +2494,15 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 8,
-        "y": 8,
-        "w": 48,
-        "h": 50
+        "x": 10,
+        "y": 20,
+        "w": 44,
+        "h": 24
       },
       "sockets": {
         "socket_rider": [
           0,
-          -25
+          -12
         ]
       }
     },
@@ -2513,15 +2513,15 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 8,
-        "y": 8,
-        "w": 48,
-        "h": 50
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
       },
       "sockets": {
         "socket_rider": [
           0,
-          -25
+          -22
         ]
       }
     },
@@ -2532,15 +2532,15 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 8,
-        "y": 8,
-        "w": 48,
-        "h": 50
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
       },
       "sockets": {
         "socket_rider": [
           0,
-          -25
+          -22
         ]
       }
     },
@@ -2551,15 +2551,15 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 8,
-        "y": 8,
-        "w": 48,
-        "h": 50
+        "x": 10,
+        "y": 20,
+        "w": 44,
+        "h": 24
       },
       "sockets": {
         "socket_rider": [
           0,
-          -25
+          -12
         ]
       }
     },
@@ -2570,15 +2570,15 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 8,
-        "y": 8,
-        "w": 48,
-        "h": 50
+        "x": 10,
+        "y": 10,
+        "w": 44,
+        "h": 44
       },
       "sockets": {
         "socket_rider": [
           0,
-          -25
+          -22
         ]
       }
     },
@@ -2591,17 +2591,17 @@
       "bounds": {
         "x": 14,
         "y": 4,
-        "w": 34,
-        "h": 54
+        "w": 36,
+        "h": 50
       },
       "sockets": {
         "socket_flame": [
           0,
-          -27
+          -25
         ],
         "socket_top": [
           0,
-          27
+          25
         ]
       }
     },
@@ -2614,17 +2614,17 @@
       "bounds": {
         "x": 14,
         "y": 4,
-        "w": 34,
-        "h": 54
+        "w": 36,
+        "h": 50
       },
       "sockets": {
         "socket_flame": [
           0,
-          -27
+          -25
         ],
         "socket_top": [
           0,
-          27
+          25
         ]
       }
     },
@@ -2637,17 +2637,17 @@
       "bounds": {
         "x": 14,
         "y": 4,
-        "w": 34,
-        "h": 54
+        "w": 36,
+        "h": 50
       },
       "sockets": {
         "socket_flame": [
           0,
-          -27
+          -25
         ],
         "socket_top": [
           0,
-          27
+          25
         ]
       }
     },
@@ -2660,17 +2660,17 @@
       "bounds": {
         "x": 14,
         "y": 4,
-        "w": 34,
-        "h": 54
+        "w": 36,
+        "h": 50
       },
       "sockets": {
         "socket_flame": [
           0,
-          -27
+          -25
         ],
         "socket_top": [
           0,
-          27
+          25
         ]
       }
     },
@@ -2683,17 +2683,17 @@
       "bounds": {
         "x": 14,
         "y": 4,
-        "w": 34,
-        "h": 54
+        "w": 36,
+        "h": 50
       },
       "sockets": {
         "socket_flame": [
           0,
-          -27
+          -25
         ],
         "socket_top": [
           0,
-          27
+          25
         ]
       }
     },
@@ -2706,17 +2706,17 @@
       "bounds": {
         "x": 14,
         "y": 4,
-        "w": 34,
-        "h": 54
+        "w": 36,
+        "h": 50
       },
       "sockets": {
         "socket_flame": [
           0,
-          -27
+          -25
         ],
         "socket_top": [
           0,
-          27
+          25
         ]
       }
     },
@@ -2728,22 +2728,22 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 14,
-        "y": 12,
-        "w": 44,
-        "h": 46
+        "y": 8,
+        "w": 42,
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -23
+          -24
         ],
         "socket_base": [
           0,
-          23
+          24
         ],
         "socket_top": [
           0,
-          23
+          24
         ]
       }
     },
@@ -2754,23 +2754,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 12,
-        "w": 44,
-        "h": 46
+        "x": 6,
+        "y": 14,
+        "w": 52,
+        "h": 44
       },
       "sockets": {
         "socket_grip": [
           0,
-          -23
+          -22
         ],
         "socket_base": [
           0,
-          23
+          22
         ],
         "socket_top": [
           0,
-          23
+          22
         ]
       }
     },
@@ -2781,23 +2781,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 12,
+        "x": 10,
+        "y": 6,
         "w": 44,
-        "h": 46
+        "h": 48
       },
       "sockets": {
         "socket_grip": [
           0,
-          -23
+          -24
         ],
         "socket_base": [
           0,
-          23
+          24
         ],
         "socket_top": [
           0,
-          23
+          24
         ]
       }
     },
@@ -2808,23 +2808,23 @@
       "license": "CC0-1.0",
       "source": "original-nsty-kit",
       "bounds": {
-        "x": 14,
-        "y": 12,
-        "w": 44,
-        "h": 46
+        "x": 12,
+        "y": 6,
+        "w": 40,
+        "h": 54
       },
       "sockets": {
         "socket_grip": [
           0,
-          -23
+          -27
         ],
         "socket_base": [
           0,
-          23
+          27
         ],
         "socket_top": [
           0,
-          23
+          27
         ]
       }
     },
@@ -2836,22 +2836,22 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 14,
-        "y": 12,
-        "w": 44,
-        "h": 46
+        "y": 14,
+        "w": 36,
+        "h": 36
       },
       "sockets": {
         "socket_grip": [
           0,
-          -23
+          -18
         ],
         "socket_base": [
           0,
-          23
+          18
         ],
         "socket_top": [
           0,
-          23
+          18
         ]
       }
     },
@@ -2863,22 +2863,22 @@
       "source": "original-nsty-kit",
       "bounds": {
         "x": 14,
-        "y": 12,
-        "w": 44,
-        "h": 46
+        "y": 14,
+        "w": 36,
+        "h": 36
       },
       "sockets": {
         "socket_grip": [
           0,
-          -23
+          -18
         ],
         "socket_base": [
           0,
-          23
+          18
         ],
         "socket_top": [
           0,
-          23
+          18
         ]
       }
     }

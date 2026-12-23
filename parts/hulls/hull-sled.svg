@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.hull-sled" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
   <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <polygon points="8,24 56,24 50,40 14,40" fill="#c9d1d9"/>
-    <rect x="20" y="40" width="24" height="8" fill="#b07a4b"/>
-    <polygon points="18,46 34,46 28,58 14,56" fill="#b07a4b"/>
+    <rect x="10" y="28" width="44" height="12" fill="#b07a4b"/>
+    <polygon points="8,46 56,46 52,54 12,54" fill="#c9d1d9"/>
   </g>
 </svg>
