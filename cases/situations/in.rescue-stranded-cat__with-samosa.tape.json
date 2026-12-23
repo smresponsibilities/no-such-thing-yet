@@ -1,0 +1,23 @@
+{
+  "name": "in.rescue-stranded-cat__with-samosa",
+  "situation": "in.rescue-stranded-cat",
+  "solutionNouns": [
+    "samosa"
+  ],
+  "seed": 442,
+  "steps": 12,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 680,
+      "y": 400
+    },
+    {
+      "tick": 2,
+      "prompt": "samosa",
+      "x": 150,
+      "y": 400
+    }
+  ]
+}

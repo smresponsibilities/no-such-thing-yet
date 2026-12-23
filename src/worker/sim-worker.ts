@@ -86,6 +86,13 @@ class WasmAdapter implements EngineAdapter {
     this.packs.push(json);
     return typeof n === 'number' ? n : 0;
   }
+  evaluateSituation(json: string) {
+    try {
+      return JSON.parse(this.handle.evaluate_situation_json(json));
+    } catch {
+      return { status: 'error', won: false, predicates: [] };
+    }
+  }
   injectNan(bodyId: number): void { this.handle.inject_nan(bodyId); }
   clear(seed?: number): void {
     const s = seed ?? 42;
@@ -174,6 +181,11 @@ export class WorkerCore {
       case 'register-pack':
         this.registerPack(msg.json);
         break;
+      case 'evaluate-situation': {
+        const result = this.adapter?.evaluateSituation?.(msg.json) ?? { status: 'unsupported', won: false, predicates: [] };
+        this.post({ type: 'situation-result', result });
+        break;
+      }
       case 'spawn':
         if (msg.x !== undefined && msg.y !== undefined) this.adapter?.requestSpawnAt(msg.prompt, msg.x, msg.y);
         else this.adapter?.requestSpawn(msg.prompt);

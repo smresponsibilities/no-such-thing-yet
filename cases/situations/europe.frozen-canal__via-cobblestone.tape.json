@@ -1,0 +1,17 @@
+{
+  "name": "europe.frozen-canal__via-cobblestone.tape.json",
+  "situation": "europe.frozen-canal",
+  "solutionNouns": [
+    "cobblestone"
+  ],
+  "seed": 471,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "cobblestone",
+      "x": 680,
+      "y": 400
+    }
+  ]
+}

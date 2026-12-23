@@ -1,0 +1,17 @@
+{
+  "name": "europe.frozen-canal__via-sleigh",
+  "situation": "europe.frozen-canal",
+  "solutionNouns": [
+    "sleigh"
+  ],
+  "seed": 470,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "sleigh",
+      "x": 680,
+      "y": 400
+    }
+  ]
+}

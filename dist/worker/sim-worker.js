@@ -85,6 +85,14 @@ class WasmAdapter {
         this.packs.push(json);
         return typeof n === 'number' ? n : 0;
     }
+    evaluateSituation(json) {
+        try {
+            return JSON.parse(this.handle.evaluate_situation_json(json));
+        }
+        catch {
+            return { status: 'error', won: false, predicates: [] };
+        }
+    }
     injectNan(bodyId) { this.handle.inject_nan(bodyId); }
     clear(seed) {
         const s = seed ?? 42;
@@ -169,6 +177,11 @@ export class WorkerCore {
             case 'register-pack':
                 this.registerPack(msg.json);
                 break;
+            case 'evaluate-situation': {
+                const result = this.adapter?.evaluateSituation?.(msg.json) ?? { status: 'unsupported', won: false, predicates: [] };
+                this.post({ type: 'situation-result', result });
+                break;
+            }
             case 'spawn':
                 if (msg.x !== undefined && msg.y !== undefined)
                     this.adapter?.requestSpawnAt(msg.prompt, msg.x, msg.y);

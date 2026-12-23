@@ -1,4 +1,18 @@
 {
   "schemaVersion": 1,
-  "situations": []
+  "situations": [
+    {
+      "id": "africa.campfire",
+      "name": "Keep the Campfire Burning in the Dry Gusts",
+      "description": "Sparks fly in the hot dry gusts. Keep at least one fire alive.",
+      "targetNoun": "campfire",
+      "predicates": [
+        {
+          "type": "fire_count_eq",
+          "op": "gte",
+          "value": 1
+        }
+      ]
+    }
+  ]
 }

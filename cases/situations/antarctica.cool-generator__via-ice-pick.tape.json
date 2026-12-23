@@ -1,0 +1,27 @@
+{
+  "name": "antarctica.cool-generator__via-ice-pick",
+  "situation": "antarctica.cool-generator",
+  "solutionNouns": [
+    "ice pick"
+  ],
+  "seed": 510,
+  "steps": 8,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "ice pick",
+      "x": 150,
+      "y": 400
+    }
+  ],
+  "gridFills": [
+    {
+      "x": 120,
+      "y": 120,
+      "width": 8,
+      "height": 8,
+      "cell": "ice",
+      "temp": -25
+    }
+  ]
+}

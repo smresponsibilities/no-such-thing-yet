@@ -1,4 +1,22 @@
 {
   "schemaVersion": 1,
-  "situations": []
+  "situations": [
+    {
+      "id": "europe.frozen-canal",
+      "name": "Cross the Frozen Alpine Canal",
+      "description": "Slide across the frozen canal to the far-bank zone.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            6.2,
+            3,
+            7.9,
+            4.5
+          ]
+        }
+      ]
+    }
+  ]
 }

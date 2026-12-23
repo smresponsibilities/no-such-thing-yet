@@ -1,0 +1,23 @@
+{
+  "name": "oceania.return-boomerang__with-pelican",
+  "situation": "oceania.return-boomerang",
+  "solutionNouns": [
+    "pelican"
+  ],
+  "seed": 502,
+  "steps": 12,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "boomerang",
+      "x": 140,
+      "y": 400
+    },
+    {
+      "tick": 2,
+      "prompt": "pelican",
+      "x": 620,
+      "y": 400
+    }
+  ]
+}

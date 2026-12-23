@@ -1,0 +1,23 @@
+{
+  "name": "oceania.return-boomerang__with-koala",
+  "situation": "oceania.return-boomerang",
+  "solutionNouns": [
+    "koala"
+  ],
+  "seed": 501,
+  "steps": 12,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "boomerang",
+      "x": 140,
+      "y": 400
+    },
+    {
+      "tick": 2,
+      "prompt": "koala",
+      "x": 620,
+      "y": 400
+    }
+  ]
+}

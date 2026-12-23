@@ -43,6 +43,7 @@ export class FrameBridge {
     adapter = null;
     lastStats = null;
     benchResolver = null;
+    situationResolver = null;
     errorHandler = null;
     constructor(transport, options = {}) {
         this.transport = transport;
@@ -62,6 +63,11 @@ export class FrameBridge {
         if (msg.type === 'bench-result') {
             this.benchResolver?.(msg.result);
             this.benchResolver = null;
+            return;
+        }
+        if (msg.type === 'situation-result') {
+            this.situationResolver?.(msg.result);
+            this.situationResolver = null;
             return;
         }
         if (msg.type === 'error') {
@@ -167,6 +173,13 @@ export class FrameBridge {
     /** NSTY-403: lazily register a country/continent pack bundle with the simulation. */
     registerPack(json) {
         this.transport.postMessage({ type: 'register-pack', json });
+    }
+    /** NSTY-404: evaluate a situation's physics win predicates in the worker. */
+    evaluateSituation(json) {
+        return new Promise((resolve) => {
+            this.situationResolver = resolve;
+            this.transport.postMessage({ type: 'evaluate-situation', json });
+        });
     }
     step(frames) {
         this.transport.postMessage({ type: 'step', frames });

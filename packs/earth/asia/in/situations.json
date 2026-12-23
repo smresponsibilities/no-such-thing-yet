@@ -1,4 +1,103 @@
 {
   "schemaVersion": 1,
-  "situations": []
+  "situations": [
+    {
+      "id": "in.cross-flooded-street",
+      "name": "Cross the Flooded Monsoon Street",
+      "description": "Monsoon water floods the street. Get across the flooded zone without drowning the route.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "water_depth_above",
+          "zone": [
+            3,
+            3.6,
+            5,
+            4.5
+          ],
+          "min_depth": 6
+        },
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            6.2,
+            3,
+            7.9,
+            4.5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in.deliver-hot-chai",
+      "name": "Deliver Hot Chai Across the Gap",
+      "description": "Carry a cup of masala chai across the gap to the customer zone.",
+      "targetNoun": "chai",
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            6.2,
+            3,
+            7.9,
+            4.5
+          ],
+          "word": "chai"
+        }
+      ]
+    },
+    {
+      "id": "in.keep-diya-lit",
+      "name": "Keep the Diya Lit in Wind",
+      "description": "A gusty evening: keep at least one flame burning for the festival.",
+      "targetNoun": "diya",
+      "predicates": [
+        {
+          "type": "fire_count_eq",
+          "op": "gte",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "in.cool-overheated-engine",
+      "name": "Cool the Overheated Engine",
+      "description": "The engine block is running hot. Chill its grid cell below 5 C.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "temp_below",
+          "zone": [
+            3.7,
+            3.7,
+            4.3,
+            4.4
+          ],
+          "threshold": 5
+        }
+      ]
+    },
+    {
+      "id": "in.rescue-stranded-cat",
+      "name": "Rescue the Stranded Cat",
+      "description": "Lead the cat to the safe zone on the far side, alive.",
+      "targetNoun": "cat",
+      "predicates": [
+        {
+          "type": "entity_alive",
+          "word": "cat"
+        },
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            6,
+            3.2,
+            7.9,
+            4.5
+          ],
+          "word": "cat"
+        }
+      ]
+    }
+  ]
 }

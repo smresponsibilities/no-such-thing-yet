@@ -75,6 +75,12 @@ jobs:
         run: cargo run -p sim-cli -- verify-tapes --cases cases --out artifacts/tapes-hashes-${{ matrix.os }}.json
       - name: Mutation checks (4 deliberate faults must fail with field-path diffs)
         run: cargo run -p sim-cli -- verify-mutations --cases cases --json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Situation 3-solution CI rule (12 situations x 3 distinct winning solution tapes)
+        shell: bash
+        run: cargo run -p sim-cli -- verify-situations --cases cases/situations --packs dist/packs
       - name: Upload tape hash JSON
         uses: actions/upload-artifact@v4
         with:
@@ -163,6 +169,18 @@ jobs:
           if-no-files-found: warn
       - name: v0.3 forge browser E2E (noindex pack builder, live WASM drop, export -> lint:packs)
         run: npm run test:browser:v03
+      - name: v0.4 Earth Atlas + India pack + situation browser E2E
+        run: npm run test:browser:v04
+      - name: Upload v0.4 Earth/India screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v04-earth-screenshots
+          path: |
+            artifacts/v04-earth-india.png
+            artifacts/v04-earth-atlas.png
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload v0.3 forge screenshot
         if: always()
         uses: actions/upload-artifact@v4

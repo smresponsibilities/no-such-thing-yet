@@ -1,0 +1,27 @@
+{
+  "name": "in.cool-overheated-engine__via-ice",
+  "situation": "in.cool-overheated-engine",
+  "solutionNouns": [
+    "ice"
+  ],
+  "seed": 430,
+  "steps": 3,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "ice",
+      "x": 150,
+      "y": 400
+    }
+  ],
+  "gridFills": [
+    {
+      "x": 120,
+      "y": 120,
+      "width": 8,
+      "height": 8,
+      "cell": "ice",
+      "temp": -10
+    }
+  ]
+}

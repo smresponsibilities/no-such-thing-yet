@@ -25,6 +25,8 @@ export interface EngineAdapter {
   setConfig(cfg: WorldConfigMsg): void;
   /** NSTY-403: merge a lazily loaded pack bundle into the live catalog. */
   registerPack?(json: string): number;
+  /** NSTY-404: evaluate a situation's physics win predicates. */
+  evaluateSituation?(json: string): { status: string; won: boolean; predicates: { type: string; ok: boolean; detail: string }[] };
   injectNan(bodyId: number): void;
   clear(seed?: number): void;
 }

@@ -17,10 +17,12 @@
     "build:wasm": "wasm-pack build crates/sim-wasm --target web --out-dir ../../dist/wasm --out-name nsty_sim --release",
     "verify:tapes": "cargo run --manifest-path crates/sim-cli/Cargo.toml -- verify-tapes --out artifacts/tapes-hashes.json",
     "verify:mutations": "cargo run --manifest-path crates/sim-cli/Cargo.toml -- verify-mutations",
+    "verify:situations": "cargo run --manifest-path crates/sim-cli/Cargo.toml -- verify-situations --cases cases/situations --packs dist/packs",
     "check:bundle-budget": "node tools/check-bundle-budget.mjs",
     "test:browser:v01": "node tests/browser/v01-webgl.spec.mjs",
     "qa:contact-sheet": "node tools/contact-sheet-qa.mjs --all",
-    "test:browser:v03": "node tests/browser/v03-forge.spec.mjs"
+    "test:browser:v03": "node tests/browser/v03-forge.spec.mjs",
+    "test:browser:v04": "node tests/browser/v04-earth.spec.mjs"
   },
   "devDependencies": {
     "omggif": "^1.0.10",

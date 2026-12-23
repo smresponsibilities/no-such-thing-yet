@@ -1,0 +1,17 @@
+{
+  "name": "in.deliver-hot-chai__via-heavy",
+  "situation": "in.deliver-hot-chai",
+  "solutionNouns": [
+    "heavy"
+  ],
+  "seed": 412,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "heavy chai",
+      "x": 680,
+      "y": 400
+    }
+  ]
+}

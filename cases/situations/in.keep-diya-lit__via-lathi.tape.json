@@ -1,0 +1,26 @@
+{
+  "name": "in.keep-diya-lit__via-lathi",
+  "situation": "in.keep-diya-lit",
+  "solutionNouns": [
+    "lathi"
+  ],
+  "seed": 422,
+  "steps": 6,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "flaming lathi",
+      "x": 150,
+      "y": 400
+    }
+  ],
+  "gridFills": [
+    {
+      "x": 120,
+      "y": 120,
+      "width": 4,
+      "height": 3,
+      "cell": "fire"
+    }
+  ]
+}

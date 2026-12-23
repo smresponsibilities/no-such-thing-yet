@@ -101,6 +101,21 @@ pub fn word_matches(e: &crate::Entity, word: &str) -> bool {
     e.label.to_lowercase() == w
 }
 
+/// Match an entity against a word filter, including lazily registered pack aliases
+/// (`chai` -> `in.masala-chai`).
+fn entity_matches(world: &World, e: &crate::Entity, word: &str) -> bool {
+    if word_matches(e, word) {
+        return true;
+    }
+    let key = word.trim().to_lowercase();
+    !key.is_empty()
+        && world
+            .aliases
+            .get(&key)
+            .map(|id| id == &e.word_id)
+            .unwrap_or(false)
+}
+
 fn in_zone(zone: [f32; 4], pos: [f32; 2]) -> bool {
     pos[0] >= zone[0] && pos[0] <= zone[2] && pos[1] >= zone[1] && pos[1] <= zone[3]
 }
@@ -127,7 +142,10 @@ fn eval_predicate(world: &World, pred: &Predicate) -> PredicateResult {
                 !e.dead
                     && !e.unknown
                     && in_zone(*zone, e.pos)
-                    && word.as_ref().map(|w| word_matches(e, w)).unwrap_or(true)
+                    && word
+                        .as_ref()
+                        .map(|w| entity_matches(world, e, w))
+                        .unwrap_or(true)
             });
             PredicateResult {
                 kind: "entity_in_zone".into(),
@@ -149,7 +167,10 @@ fn eval_predicate(world: &World, pred: &Predicate) -> PredicateResult {
             for e in &world.entities {
                 if !e.dead
                     && e.burning > 0
-                    && word.as_ref().map(|w| word_matches(e, w)).unwrap_or(true)
+                    && word
+                        .as_ref()
+                        .map(|w| entity_matches(world, e, w))
+                        .unwrap_or(true)
                 {
                     count += 1;
                 }
@@ -172,7 +193,7 @@ fn eval_predicate(world: &World, pred: &Predicate) -> PredicateResult {
             let hit = world
                 .entities
                 .iter()
-                .any(|e| !e.dead && word_matches(e, word));
+                .any(|e| !e.dead && entity_matches(world, e, word));
             PredicateResult {
                 kind: "entity_alive".into(),
                 ok: hit,

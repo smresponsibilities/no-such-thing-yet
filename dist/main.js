@@ -375,6 +375,40 @@ else {
         };
     };
     window.__nstyBridge = bridge;
+    // NSTY-404: optional Situation Picker for the active region pack (free sandbox stays default).
+    const situationList = Array.isArray(bootRegion?.bundle?.situations) ? bootRegion.bundle.situations : [];
+    const sitPanel = document.getElementById('situations');
+    const sitSelect = document.getElementById('situation-select');
+    const sitStatus = document.getElementById('situation-status');
+    const sitCheck = document.getElementById('situation-check');
+    if (situationList.length && sitPanel && sitSelect && sitStatus && sitCheck) {
+        for (const s of situationList) {
+            const o = document.createElement('option');
+            o.value = s.id;
+            o.textContent = s.name;
+            sitSelect.appendChild(o);
+        }
+        sitPanel.hidden = false;
+        sitCheck.addEventListener('click', async () => {
+            const sit = situationList.find((s) => s.id === sitSelect.value);
+            if (!sit)
+                return;
+            const res = await bridge.evaluateSituation(JSON.stringify(sit));
+            sitStatus.dataset.status = res.status;
+            sitStatus.textContent = `${res.status}: ` + (res.predicates ?? []).map((p) => `${p.type} ${p.ok ? 'ok' : 'not yet'}`).join(', ');
+        });
+    }
+    window.__nstySituation = {
+        list: () => situationList.map((s) => ({ id: s.id, name: s.name, description: s.description ?? '' })),
+        evaluate: (sitOrId) => {
+            const sit = typeof sitOrId === 'string' ? situationList.find((s) => s.id === sitOrId) : sitOrId;
+            return sit ? bridge.evaluateSituation(JSON.stringify(sit)) : Promise.resolve({ status: 'unknown', won: false, predicates: [] });
+        },
+        select: (id) => { if (sitSelect) {
+            sitSelect.value = id;
+            sitSelect.dispatchEvent(new Event('change'));
+        } },
+    };
     // v0.3 QA hooks: latest part transforms (world meters, y down) and grid RGBA for alignment checks.
     window.__nstyFrame = () => latestParts.map((p) => ({ x: p.x, y: p.y, sx: p.sx, sy: p.sy }));
     window.__nstyGrid = () => (latestGrid ? Array.from(latestGrid) : null);

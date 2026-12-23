@@ -1,0 +1,29 @@
+{
+  "name": "asia.build-bridge__via-auto-rickshaw",
+  "situation": "asia.build-bridge",
+  "solutionNouns": [
+    "auto rickshaw"
+  ],
+  "seed": 451,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "auto rickshaw",
+      "x": 180,
+      "y": 400
+    },
+    {
+      "tick": 0,
+      "prompt": "auto rickshaw",
+      "x": 420,
+      "y": 400
+    },
+    {
+      "tick": 0,
+      "prompt": "auto rickshaw",
+      "x": 660,
+      "y": 400
+    }
+  ]
+}

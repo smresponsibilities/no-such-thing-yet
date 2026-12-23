@@ -6,6 +6,7 @@ import {
   WorkerToMain,
   WorkerStats,
   WorldConfigMsg,
+  SituationResult,
   GRID_BYTES,
   GRID_OFFSET,
   floatsToParts,
@@ -87,6 +88,7 @@ export class FrameBridge {
   private adapter: 'wasm' | 'mock' | null = null;
   private lastStats: WorkerStats | null = null;
   private benchResolver: ((result: any) => void) | null = null;
+  private situationResolver: ((result: SituationResult) => void) | null = null;
   private errorHandler: ((msg: string) => void) | null = null;
 
   constructor(private transport: WorkerTransport, private options: BridgeOptions = {}) {
@@ -107,6 +109,11 @@ export class FrameBridge {
     if (msg.type === 'bench-result') {
       this.benchResolver?.(msg.result);
       this.benchResolver = null;
+      return;
+    }
+    if (msg.type === 'situation-result') {
+      this.situationResolver?.(msg.result);
+      this.situationResolver = null;
       return;
     }
     if (msg.type === 'error') {
@@ -210,6 +217,13 @@ export class FrameBridge {
   /** NSTY-403: lazily register a country/continent pack bundle with the simulation. */
   registerPack(json: string): void {
     this.transport.postMessage({ type: 'register-pack', json });
+  }
+  /** NSTY-404: evaluate a situation's physics win predicates in the worker. */
+  evaluateSituation(json: string): Promise<SituationResult> {
+    return new Promise((resolve) => {
+      this.situationResolver = resolve;
+      this.transport.postMessage({ type: 'evaluate-situation', json });
+    });
   }
   step(frames: number): void {
     this.transport.postMessage({ type: 'step', frames });

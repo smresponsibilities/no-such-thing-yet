@@ -192,6 +192,7 @@ export type MainToWorker =
   | { type: 'init'; seed: number; config?: WorldConfigMsg }
   | { type: 'config'; config: WorldConfigMsg }
   | { type: 'register-pack'; json: string }
+  | { type: 'evaluate-situation'; json: string }
   | { type: 'spawn'; prompt: string; x?: number; y?: number }
   | { type: 'step'; frames: number }
   | { type: 'clear'; seed?: number }
@@ -257,4 +258,15 @@ export interface BenchStats {
   parts: number;
 }
 
-export type WorkerToMain = ReadyMessage | FrameMessage | { type: 'bench-result'; result: BenchStats } | { type: 'error'; message: string };
+export interface SituationResult {
+  status: string;
+  won: boolean;
+  predicates: { type: string; ok: boolean; detail: string }[];
+}
+
+export type WorkerToMain =
+  | ReadyMessage
+  | FrameMessage
+  | { type: 'bench-result'; result: BenchStats }
+  | { type: 'situation-result'; result: SituationResult }
+  | { type: 'error'; message: string };

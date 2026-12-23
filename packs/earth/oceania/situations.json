@@ -1,4 +1,23 @@
 {
   "schemaVersion": 1,
-  "situations": []
+  "situations": [
+    {
+      "id": "oceania.return-boomerang",
+      "name": "Throw the Returning Boomerang Home",
+      "description": "Throw the boomerang so it curves back into the home zone.",
+      "targetNoun": "boomerang",
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            0.4,
+            3.3,
+            2.4,
+            4.5
+          ],
+          "word": "boomerang"
+        }
+      ]
+    }
+  ]
 }

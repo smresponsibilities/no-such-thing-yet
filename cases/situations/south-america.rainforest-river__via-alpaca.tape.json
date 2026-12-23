@@ -1,0 +1,17 @@
+{
+  "name": "south-america.rainforest-river__via-alpaca",
+  "situation": "south-america.rainforest-river",
+  "solutionNouns": [
+    "alpaca"
+  ],
+  "seed": 492,
+  "steps": 10,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "alpaca",
+      "x": 680,
+      "y": 400
+    }
+  ]
+}
