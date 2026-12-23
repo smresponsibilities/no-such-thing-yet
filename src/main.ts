@@ -401,6 +401,39 @@ if (!useWasmPipeline) {
     inputs: () => replayLog.map((x) => ({ ...x })),
   };
   if (replayBoot) void runReplay(replayBoot);
+
+  // NSTY-503: lazy-loaded 8s watermarked clip recorder (not part of the boot bundle).
+  const recordBtn = document.getElementById('record-clip') as HTMLButtonElement | null;
+  if (recordBtn) {
+    recordBtn.addEventListener('click', async () => {
+      if (recordBtn.disabled) return;
+      recordBtn.disabled = true;
+      if (replayInfo) replayInfo.textContent = 'Recording 8s clip…';
+      try {
+        const mod = await import('./recorder/clip-recorder.js');
+        const result = await mod.recordClip(targetCanvas, { durationMs: mod.RECORDER_DURATION_MS, fps: mod.RECORDER_FPS });
+        mod.downloadBlob(result.blob, result.filename);
+        (window as any).__nstyLastClip = {
+          kind: result.kind,
+          filename: result.filename,
+          bytes: result.bytes,
+          mimeType: result.mimeType,
+          frames: result.frames,
+          durationMs: result.durationMs,
+          avgFrameMs: result.avgFrameMs,
+          tracksActive: result.tracksActive,
+          tracksReleased: result.tracksReleased,
+          watermark: result.watermark,
+          fallbackReason: result.fallbackReason ?? null,
+        };
+        if (replayInfo) replayInfo.textContent = `Clip saved: ${result.filename} (${result.bytes} bytes)`;
+      } catch (e) {
+        if (replayInfo) replayInfo.textContent = 'Clip recording failed: ' + (e instanceof Error ? e.message : String(e));
+      } finally {
+        recordBtn.disabled = false;
+      }
+    });
+  }
   (window as any).__nstyDebugStats = () => {
     const dbg = bridge.debugStats;
     const mem = rendererMemoryStats(atlasCache, guestScratch);
