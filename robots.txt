@@ -1,3 +1,4 @@
+# /forge/ is an in-browser pack builder. It carries <meta name="robots" content="noindex, nofollow">.
+# Do NOT Disallow /forge/ here: crawlers must be able to fetch the page to read its noindex meta tag.
 User-agent: *
-Disallow: /forge/
 Allow: /

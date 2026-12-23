@@ -54,7 +54,8 @@ try {
     const meta = await page.locator('meta[name="robots"]').getAttribute('content');
     assert.equal(meta, 'noindex, nofollow', 'forge/ carries <meta name="robots" content="noindex, nofollow">');
     const robots = await (await fetch(`http://127.0.0.1:${port}/robots.txt`)).text();
-    assert.ok(/Disallow:\s*\/forge\//.test(robots), 'robots.txt disallows /forge/ from crawlers');
+    assert.ok(!/Disallow:\s*\/forge\//.test(robots), 'robots.txt must NOT disallow /forge/ so crawlers can read the noindex meta');
+    assert.ok(/Allow:\s*\//.test(robots), 'robots.txt allows crawling so the noindex meta is readable');
     assert.equal(await page.locator('#forge-country').inputValue(), 'in', '?country=in prefills ISO-2 country');
     assert.equal(await page.locator('#forge-id').inputValue(), 'in.object', 'id namespace follows country');
     assert.equal(await page.evaluate(() => window.__forge.state().engine), 'wasm', 'live test canvas runs the real WASM engine');
