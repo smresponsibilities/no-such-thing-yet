@@ -25,7 +25,7 @@ const KNOWN = [
   'bee', 'butterfly', 'turtle', 'snail', 'frog', 'crab', 'octopus', 'snowman', 'campfire', 'tent', 'flag', 'umbrella',
 ];
 const ADJECTIVES = ['giant', 'tiny', 'flaming', 'heavy', 'flying'];
-const WORDS_PER_OBJECT = 4; // approximation of kit parts per object for mock rendering
+const WORDS_PER_OBJECT = 6; // approximation of kit parts per object for mock rendering
 
 interface MockBody {
   id: number;

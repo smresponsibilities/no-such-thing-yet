@@ -5,8 +5,11 @@ on:
   push:
     branches: [main]
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  lint-and-test:
+  lint-and-packs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -17,10 +20,18 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Lint packs (Schema v1)
+      - name: Typecheck (tsc --noEmit)
+        run: npx tsc --noEmit
+      - name: Lint packs (Schema v1 + kit refs/sockets/colors)
         run: npm run lint:packs
-      - name: Build + unit/contract tests
+      - name: Build packs (sanitizer + convex hulls + atlas)
+        run: npm run build:packs
+      - name: Build + unit/contract tests (core, packs, itch, gif, worker, parts, geometry, renderer/audio)
         run: npm test
+      - name: Pack/hull/atlas suites (explicit)
+        run: |
+          node test/parts.test.ts
+          node test/geometry.test.ts
       - name: Build itch.io relative bundle
         run: npm run build:itch
       - name: Upload dist-itch.zip artifact
@@ -30,6 +41,76 @@ jobs:
           path: dist-itch.zip
           retention-days: 14
           if-no-files-found: error
+
+  determinism-matrix:
+    name: determinism (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Rust tests (sim-core / sim-wasm)
+        run: cargo test --workspace
+      - name: WASM build check
+        run: wasm-pack build crates/sim-wasm --target web --out-dir ../../dist/wasm --out-name nsty_sim --release
+      - name: Golden tapes (compares against committed expected snapshots => cross-OS parity)
+        shell: bash
+        run: cargo run -p sim-cli -- verify-tapes --cases cases --out artifacts/tapes-hashes-${{ matrix.os }}.json
+      - name: Mutation checks (3 deliberate faults must fail with field-path diffs)
+        run: cargo run -p sim-cli -- verify-mutations --cases cases --json
+      - name: Upload tape hash JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: tapes-hashes-${{ matrix.os }}
+          path: artifacts/tapes-hashes-${{ matrix.os }}.json
+          retention-days: 14
+          if-no-files-found: error
+
+  browser-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Install dependencies
+        run: npm ci
+      - name: Build TypeScript + packs
+        run: |
+          npm run build
+          npm run build:packs
+      - name: Build Rust WASM bundle
+        run: npm run build:wasm
+      - name: Bundle budget (< 450 KB gzipped boot payload)
+        run: npm run check:bundle-budget
       - name: Cache Playwright browsers
         uses: actions/cache@v4
         with:
@@ -38,7 +119,9 @@ jobs:
           restore-keys: ${{ runner.os }}-playwright-
       - name: Install Playwright browsers (Chromium + WebKit)
         run: npx playwright install --with-deps chromium webkit
-      - name: Browser tests (mobile WebKit touch + itch iframe Chromium/WebKit)
+      - name: v0.1 browser E2E (SwiftShader WebGL2, Canvas2D fallback, WebKit mobile, chaos bench)
+        run: npm run test:browser:v01
+      - name: v0.0.2 browser regression (WebKit mobile + itch iframe)
         run: npm run test:browser
       - name: Upload failure artifacts
         if: failure()
@@ -48,5 +131,6 @@ jobs:
           path: |
             test-results/
             playwright-report/
+            artifacts/
             docs/cover.gif
           if-no-files-found: ignore

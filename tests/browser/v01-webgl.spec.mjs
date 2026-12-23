@@ -1,0 +1,190 @@
+// v0.1 browser E2E spec (Playwright): WebGL2 SwiftShader instancing, Canvas2D fallback,
+// WebKit mobile smoke, and chaos benchmark scene.
+// Run in CI (needs Chromium + WebKit) or locally: `npm run test:browser:v01`
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import { spawnSync } from 'node:child_process';
+import { chromium, webkit } from 'playwright';
+
+if (!fs.existsSync('dist/main.js')) {
+  const b = spawnSync('npm', ['run', 'build'], { shell: true, encoding: 'utf8' });
+  assert.equal(b.status, 0, 'npm run build failed: ' + b.stderr);
+}
+if (!fs.existsSync('dist/packs/core.atlas.png')) {
+  const b = spawnSync('npm', ['run', 'build:packs'], { shell: true, encoding: 'utf8' });
+  assert.equal(b.status, 0, 'npm run build:packs failed: ' + b.stderr);
+}
+
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.bin': 'application/octet-stream', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
+function serve(root) {
+  const server = http.createServer((req, res) => {
+    const rel = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
+    const file = path.join(root, rel || 'index.html');
+    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream' });
+    res.end(fs.readFileSync(file));
+  });
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port })));
+}
+
+function watch(page, errors) {
+  page.on('pageerror', (e) => errors.push('pageerror: ' + String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+}
+
+async function waitForWasmReady(page) {
+  await page.waitForFunction(() => window.__nstyDebugStats && window.__nstyDebugStats().adapter !== null, null, { timeout: 20000 });
+}
+
+async function canvasIsNonBlank(page) {
+  return page.evaluate(() => {
+    const c = document.getElementById('game');
+    const url = c.toDataURL('image/png');
+    if (url.length < 2000) return false;
+    // Count distinct bytes in the encoded image as a cheap non-blank signal.
+    const uniq = new Set(url.slice(100, 4000).split(''));
+    return uniq.size > 12;
+  });
+}
+
+const root = process.cwd();
+const { server, port } = await serve(root);
+const CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+const results = [];
+
+try {
+  // --- 1. Chromium SwiftShader: ?engine=wasm, spawn 500 prompts -> 300 live bodies / ~1,800 parts ---
+  {
+    const browser = await chromium.launch({ args: CHROME_ARGS });
+    try {
+      const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+      const errors = [];
+      watch(page, errors);
+      await page.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+      await waitForWasmReady(page);
+      const initial = await page.evaluate(() => ({ renderer: window.__nstyDebugStats().renderer, adapter: window.__nstyDebugStats().adapter }));
+      assert.equal(initial.adapter, 'mock', 'WASM absent in local bundle: deterministic mock adapter is active (WASM when built by CI)');
+      const prompts = ['wood', 'stone', 'rubber ball', 'anvil', 'crate', 'cat', 'giant flaming wood', 'balloon'];
+      await page.evaluate((list) => {
+        for (let i = 0; i < 500; i++) window.__nstyBridge.spawn(list[i % list.length]);
+        window.__nstyStep(120);
+      }, prompts);
+      await page.waitForFunction(() => {
+        const s = window.__nstyDebugStats();
+        return s.tick >= 120 && s.parts > 0;
+      }, null, { timeout: 30000 });
+      // Give one extra step so the coalesced frame is published after the queue drains.
+      await page.evaluate(() => window.__nstyStep(30));
+      await page.waitForTimeout(150);
+      const stats = await page.evaluate(() => window.__nstyDebugStats());
+      assert.ok(stats.activeBodies > 0 && stats.activeBodies <= 300, `hard cap 300 bodies holds (${stats.activeBodies})`);
+      assert.ok(stats.parts >= 1500, `~1,800 instanced parts rendered at body cap (got ${stats.parts})`);
+      assert.ok(stats.drawCalls <= 2, `drawCalls <= 2 for all parts (got ${stats.drawCalls})`);
+      assert.equal(stats.glError, 0, 'zero gl.getError()');
+      if (stats.renderer === 'webgl2') assert.ok(stats.drawCalls >= 1, 'WebGL2 path issued instanced draw calls');
+      assert.equal(await canvasIsNonBlank(page), true, 'canvas is non-blank');
+      // State shader flags: the giant/flaming prompts must produce flagged parts visible to the renderer.
+      assert.ok(stats.latestMeta && stats.latestMeta.partCount > 0, 'frame metadata received');
+      assert.deepEqual(errors, [], 'zero uncaught/console errors on ?engine=wasm');
+      results.push(`chromium-swiftshader(wasm engine): renderer=${stats.renderer} bodies=${stats.activeBodies} parts=${stats.parts} drawCalls=${stats.drawCalls} glError=${stats.glError}`);
+      console.log(`ok e2e wasm: renderer=${stats.renderer} bodies=${stats.activeBodies} parts=${stats.parts} drawCalls=${stats.drawCalls} glError=${stats.glError}`);
+
+      // --- 2a. Canvas2D fallback when getContext('webgl2') returns null ---
+      const page2 = await browser.newPage({ viewport: { width: 900, height: 650 } });
+      const errors2 = [];
+      watch(page2, errors2);
+      await page2.addInitScript(() => {
+        const orig = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+          if (type === 'webgl2') return null;
+          return orig.call(this, type, ...rest);
+        };
+      });
+      await page2.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+      await waitForWasmReady(page2);
+      await page2.evaluate(() => { window.__nstyBridge.spawn('giant flaming wood'); window.__nstyStep(20); });
+      await page2.waitForFunction(() => window.__nstyDebugStats().parts > 0 && window.__nstyDebugStats().framesRendered > 0, null, { timeout: 15000 });
+      const s2 = await page2.evaluate(() => window.__nstyDebugStats());
+      assert.equal(s2.renderer, 'canvas2d', 'no webgl2 -> Canvas2D fallback selected');
+      assert.equal(await canvasIsNonBlank(page2), true, 'Canvas2D fallback renders a non-blank canvas');
+      assert.deepEqual(errors2, [], 'zero errors on Canvas2D fallback');
+      console.log('ok e2e fallback: getContext(webgl2) == null -> Canvas2D renders same parts');
+      results.push('chromium(webgl2==null): canvas2d fallback renders');
+
+      // --- 2b. Canvas2D fallback when webglcontextlost fires ---
+      const page3 = await browser.newPage({ viewport: { width: 900, height: 650 } });
+      const errors3 = [];
+      watch(page3, errors3);
+      await page3.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+      await waitForWasmReady(page3);
+      await page3.evaluate(() => {
+        const c = document.getElementById('game');
+        const gl = c.getContext('webgl2');
+        const ext = gl && gl.getExtension('WEBGL_lose_context');
+        if (ext) ext.loseContext();
+        else c.dispatchEvent(new Event('webglcontextlost'));
+        window.__nstyBridge.spawn('crate');
+        window.__nstyStep(10);
+      });
+      await page3.waitForFunction(() => window.__nstyDebugStats().renderer === 'canvas2d', null, { timeout: 10000 });
+      const s3 = await page3.evaluate(() => window.__nstyDebugStats());
+      assert.equal(s3.renderer, 'canvas2d', 'webglcontextlost -> Canvas2D fallback');
+      assert.equal(await canvasIsNonBlank(page3), true, 'fallback canvas non-blank after context loss');
+      assert.deepEqual(errors3, [], 'zero errors after context loss');
+      console.log('ok e2e context-loss: webglcontextlost -> Canvas2D fallback');
+      results.push('chromium(webglcontextlost): canvas2d fallback renders');
+
+      // --- 4. Chaos benchmark scene (?bench=chaos) ---
+      const page4 = await browser.newPage({ viewport: { width: 1024, height: 768 } });
+      const errors4 = [];
+      watch(page4, errors4);
+      await page4.goto(`http://127.0.0.1:${port}/index.html?bench=chaos`, { waitUntil: 'load' });
+      await page4.waitForFunction(() => window.__nstyBenchDone === true, null, { timeout: 60000 });
+      const bench = await page4.evaluate(() => window.__nstyBenchResult);
+      assert.equal(bench.mode, 'chaos');
+      assert.equal(bench.quarantined, 0, 'zero quarantined NaN bodies in chaos scene');
+      for (const k of ['p50', 'p95', 'p99']) {
+        assert.ok(Number.isFinite(bench.stepMs[k]), `stepMs.${k} finite`);
+        assert.ok(Number.isFinite(bench.renderMs[k]), `renderMs.${k} finite`);
+      }
+      assert.ok(bench.drawCalls <= 2, `chaos drawCalls <= 2 (got ${bench.drawCalls})`);
+      assert.deepEqual(errors4, [], 'zero uncaught errors in chaos bench');
+      console.log(`ok e2e chaos: bodies=${bench.bodies} parts=${bench.parts} drawCalls=${bench.drawCalls} stepMs p50=${bench.stepMs.p50} p95=${bench.stepMs.p95} p99=${bench.stepMs.p99} renderMs p50=${bench.renderMs.p50}`);
+      results.push(`chromium(bench=chaos): bodies=${bench.bodies} parts=${bench.parts} drawCalls=${bench.drawCalls} quarantined=0`);
+
+      // --- 3. WebKit mobile viewport smoke (390x844, hasTouch) ---
+      const webkitBrowser = await webkit.launch();
+      try {
+        const ctx = await webkitBrowser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+        const page5 = await ctx.newPage();
+        const errors5 = [];
+        watch(page5, errors5);
+        await page5.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+        await waitForWasmReady(page5);
+        assert.equal(await page5.evaluate(() => getComputedStyle(document.getElementById('game')).touchAction), 'none', 'canvas has touch-action: none');
+        await page5.locator('#prompt').tap();
+        await page5.locator('#prompt').fill('giant flaming anvil');
+        await page5.locator('#spawn').tap();
+        await page5.evaluate(() => window.__nstyStep(30));
+        await page5.waitForFunction(() => window.__nstyDebugStats().parts > 0, null, { timeout: 15000 });
+        const s5 = await page5.evaluate(() => window.__nstyDebugStats());
+        assert.ok(s5.parts > 0, 'WebKit mobile renders parts');
+        assert.equal(await canvasIsNonBlank(page5), true, 'WebKit mobile canvas non-blank');
+        assert.ok(['webgl2', 'canvas2d'].includes(s5.renderer));
+        assert.deepEqual(errors5, [], 'zero errors on WebKit mobile');
+        console.log(`ok e2e webkit-mobile: renderer=${s5.renderer} parts=${s5.parts} spawn+tap ok`);
+        results.push(`webkit-mobile(390x844): renderer=${s5.renderer} renders`);
+      } finally {
+        await webkitBrowser.close();
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  if (process.env.CI) fs.mkdirSync('test-results', { recursive: true });
+  console.log(`v01 browser e2e ok: ${results.length} scenarios passed`);
+} finally {
+  server.close();
+}

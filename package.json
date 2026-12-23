@@ -11,7 +11,12 @@
     "build:itch": "npm run build && node tools/build-itch.mjs",
     "cover:gif": "npm run build && node tools/record-cover-gif.mjs",
     "test:browser": "npm run build && node test/browser.test.mjs",
-    "build:packs": "node tools/pack-compiler.mjs"
+    "build:packs": "node tools/pack-compiler.mjs",
+    "build:wasm": "wasm-pack build crates/sim-wasm --target web --out-dir ../../dist/wasm --out-name nsty_sim --release",
+    "verify:tapes": "cargo run --manifest-path crates/sim-cli/Cargo.toml -- verify-tapes --out artifacts/tapes-hashes.json",
+    "verify:mutations": "cargo run --manifest-path crates/sim-cli/Cargo.toml -- verify-mutations",
+    "check:bundle-budget": "node tools/check-bundle-budget.mjs",
+    "test:browser:v01": "node tests/browser/v01-webgl.spec.mjs"
   },
   "devDependencies": {
     "omggif": "^1.0.10",

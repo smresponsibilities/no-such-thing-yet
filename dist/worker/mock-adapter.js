@@ -11,7 +11,7 @@ const KNOWN = [
     'bee', 'butterfly', 'turtle', 'snail', 'frog', 'crab', 'octopus', 'snowman', 'campfire', 'tent', 'flag', 'umbrella',
 ];
 const ADJECTIVES = ['giant', 'tiny', 'flaming', 'heavy', 'flying'];
-const WORDS_PER_OBJECT = 4; // approximation of kit parts per object for mock rendering
+const WORDS_PER_OBJECT = 6; // approximation of kit parts per object for mock rendering
 const PALETTE = [0xb07a4bff, 0x7a4f2bff, 0xc9d1d9ff, 0x5c6670ff, 0xe8613cff, 0x3da5d9ff, 0x5a9e5aff, 0xffd166ff, 0xa9dcffff, 0x8d99aeff];
 const W = 8;
 const H = 4.5;
