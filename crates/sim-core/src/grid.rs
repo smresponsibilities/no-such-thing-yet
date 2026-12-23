@@ -90,7 +90,9 @@ impl CellularGrid {
                 let nx = cx as i32 + dx;
                 let ny = cy as i32 + dy;
                 if nx >= 0 && ny >= 0 && (nx as usize) < CHUNKS_X && (ny as usize) < CHUNKS_Y {
-                    self.next_chunks[(ny as usize) * CHUNKS_X + nx as usize] = true;
+                    let c = (ny as usize) * CHUNKS_X + nx as usize;
+                    self.chunks[c] = true;
+                    self.next_chunks[c] = true;
                 }
             }
         }
@@ -328,7 +330,12 @@ impl CellularGrid {
                 OIL => (64, 48, 36, 230),
                 FIRE => {
                     let hot = (self.life[i] as f32 / 24.0).clamp(0.0, 1.0);
-                    ((255.0 - 20.0 * hot) as u8, (110.0 + 100.0 * hot) as u8, 40, 255)
+                    (
+                        (255.0 - 20.0 * hot) as u8,
+                        (110.0 + 100.0 * hot) as u8,
+                        40,
+                        255,
+                    )
                 }
                 SMOKE => (90, 90, 100, 130),
                 STEAM => (230, 240, 250, 150),
@@ -376,11 +383,7 @@ impl CellularGrid {
             let y1 = (y0 + CHUNK_SIZE).min(GRID_H);
             for y in y0..y1 {
                 for k in 0..(x1 - x0) {
-                    let x = if left_to_right {
-                        x0 + k
-                    } else {
-                        x1 - 1 - k
-                    };
+                    let x = if left_to_right { x0 + k } else { x1 - 1 - k };
                     self.step_cell(
                         x,
                         y,
@@ -594,7 +597,10 @@ impl CellularGrid {
                 }
                 self.life[i] -= 1;
                 self.wake_next_into(next, x, y);
-                if y > 0 && Self::can_gas_move_into(self.cells[i - GRID_W]) && !self.moved[i - GRID_W] {
+                if y > 0
+                    && Self::can_gas_move_into(self.cells[i - GRID_W])
+                    && !self.moved[i - GRID_W]
+                {
                     self.swap_cells(i, i - GRID_W, next);
                     return;
                 }
@@ -673,7 +679,14 @@ impl CellularGrid {
         }
     }
 
-    fn move_liquid(&mut self, i: usize, x: usize, y: usize, cell: u8, next: &mut [bool; CHUNK_COUNT]) {
+    fn move_liquid(
+        &mut self,
+        i: usize,
+        x: usize,
+        y: usize,
+        cell: u8,
+        next: &mut [bool; CHUNK_COUNT],
+    ) {
         if self.moved[i] {
             return;
         }
@@ -817,13 +830,20 @@ mod tests {
         for y in 0..GRID_H {
             for x in 0..GRID_W {
                 if g.cell(x, y) == WATER {
-                    if x < 128 { left += 1; } else { right += 1; }
+                    if x < 128 {
+                        left += 1;
+                    } else {
+                        right += 1;
+                    }
                 }
             }
         }
         let total = left + right;
         let diff = left.abs_diff(right) as f32 / total.max(1) as f32;
-        assert!(diff <= 0.02, "water spread asymmetric: left={left} right={right} diff={diff}");
+        assert!(
+            diff <= 0.02,
+            "water spread asymmetric: left={left} right={right} diff={diff}"
+        );
 
         // Sand pile.
         let mut s = CellularGrid::new(20.0);
@@ -837,13 +857,20 @@ mod tests {
         for y in 0..GRID_H {
             for x in 0..GRID_W {
                 if s.cell(x, y) == SAND {
-                    if x < 128 { sl += 1; } else { sr += 1; }
+                    if x < 128 {
+                        sl += 1;
+                    } else {
+                        sr += 1;
+                    }
                 }
             }
         }
         let stotal = sl + sr;
         let sdiff = sl.abs_diff(sr) as f32 / stotal.max(1) as f32;
-        assert!(sdiff <= 0.02, "sand spread asymmetric: left={sl} right={sr} diff={sdiff}");
+        assert!(
+            sdiff <= 0.02,
+            "sand spread asymmetric: left={sl} right={sr} diff={sdiff}"
+        );
     }
 
     #[test]
@@ -867,7 +894,11 @@ mod tests {
             }
         }
         run_grid(&mut a, &antarctica, 180);
-        assert_eq!(a.count_cell(WATER), 0, "Antarctica water should freeze to ice");
+        assert_eq!(
+            a.count_cell(WATER),
+            0,
+            "Antarctica water should freeze to ice"
+        );
         assert!(a.count_cell(ICE) > 0);
 
         // Moon: 20 C, 0% O2 -> fire dies in <= 3 ticks.
@@ -884,7 +915,10 @@ mod tests {
                 break;
             }
         }
-        assert!(ticks_to_die.is_some(), "Moon fire must extinguish within 3 ticks");
+        assert!(
+            ticks_to_die.is_some(),
+            "Moon fire must extinguish within 3 ticks"
+        );
         // Water contact also extinguishes fire.
         let mut w = CellularGrid::new(20.0);
         w.set_cell(30, 80, FIRE);
@@ -915,7 +949,13 @@ mod tests {
                     2 => OIL,
                     3 => WATER,
                     4 => SAND,
-                    _ => if y > 100 { WATER } else { EMPTY },
+                    _ => {
+                        if y > 100 {
+                            WATER
+                        } else {
+                            EMPTY
+                        }
+                    }
                 };
                 if cell != EMPTY {
                     g.set_cell(x, y, cell);

@@ -1,0 +1,22 @@
+{
+  "name": "grid_flaming_anvil_steam",
+  "seed": 22,
+  "steps": 75,
+  "gridFills": [
+    {
+      "x": 32,
+      "y": 70,
+      "width": 192,
+      "height": 70,
+      "cell": "water"
+    }
+  ],
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "flaming anvil",
+      "x": 400,
+      "y": 70
+    }
+  ]
+}

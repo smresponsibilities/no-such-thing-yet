@@ -14,7 +14,9 @@
     clippy::manual_range_contains
 )]
 
+pub mod chem;
 pub mod grid;
+use chem::{ChemSoA, SpatialHash};
 use grid::CellularGrid;
 use rapier2d::pipeline::EventHandler;
 use rapier2d::prelude::*;
@@ -221,6 +223,9 @@ pub struct Traits {
     pub metallic: bool,
     pub explosive: bool,
     pub is_magnet: bool,
+    pub conductive: bool,
+    pub voltage: bool,
+    pub edible: bool,
 }
 
 impl Traits {
@@ -237,6 +242,9 @@ impl Traits {
             metallic: false,
             explosive: false,
             is_magnet: false,
+            conductive: false,
+            voltage: false,
+            edible: false,
         };
         if let Some(d) = def {
             for tr in &d.traits {
@@ -256,8 +264,80 @@ impl Traits {
         if word_id == "core.magnet" {
             t.is_magnet = true;
         }
+        if t.metallic || word_id == "core.magnet" || word_id == "core.fan" {
+            t.conductive = true;
+        }
+        if word_id == "core.chai" {
+            t.edible = true;
+        }
         t
     }
+}
+
+/// Keyword-based chemistry traits for known and unknown words (battery, metal crate, apple...).
+fn apply_word_traits(t: &mut Traits, prompt_lower: &str) {
+    let has = |k: &str| {
+        prompt_lower
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| w == k)
+    };
+    if has("battery") {
+        t.voltage = true;
+        t.conductive = true;
+    }
+    if has("metal")
+        || has("iron")
+        || has("steel")
+        || has("anvil")
+        || has("magnet")
+        || has("battery")
+        || has("wire")
+        || has("nail")
+        || has("screw")
+    {
+        t.conductive = true;
+    }
+    if has("apple") || has("berry") || has("fruit") || has("carrot") {
+        t.edible = true;
+    }
+}
+
+fn traits_bitmask(t: &Traits) -> u32 {
+    let mut b = 0u32;
+    if t.flammable {
+        b |= 1 << 0;
+    }
+    if t.magnetic {
+        b |= 1 << 1;
+    }
+    if t.buoyant {
+        b |= 1 << 2;
+    }
+    if t.liquid {
+        b |= 1 << 3;
+    }
+    if t.creature {
+        b |= 1 << 4;
+    }
+    if t.metallic {
+        b |= 1 << 5;
+    }
+    if t.conductive {
+        b |= 1 << 6;
+    }
+    if t.voltage {
+        b |= 1 << 7;
+    }
+    if t.edible {
+        b |= 1 << 8;
+    }
+    if t.explosive {
+        b |= 1 << 9;
+    }
+    if t.is_magnet {
+        b |= 1 << 10;
+    }
+    b
 }
 
 pub fn hash_str(s: &str) -> u64 {
@@ -409,12 +489,18 @@ pub struct Entity {
     pub unknown: bool,
     pub traits: Traits,
     pub radius: f32,
+    /// Physical density from the object material spec (used for cellular buoyancy).
+    pub density: f32,
     pub material: String,
     pub color: String,
     pub parts: Vec<PartDef>,
     pub burning: u32,
     pub melt: u32,
     pub hop: u32,
+    pub wet: bool,
+    pub electrified: u32,
+    pub ai_dir: f32,
+    pub ai_mode: u8,
     pub dead: bool,
     pub offscreen: bool,
     pub body: RigidBodyHandle,
@@ -487,6 +573,11 @@ pub struct World {
     pub queue: VecDeque<SpawnRequest>,
     /// NSTY-201: deterministic 256x144 cellular grid (fluids, fire, ice, heat).
     pub grid: CellularGrid,
+    /// NSTY-202: flat SoA chemistry arrays and 2 m fixed-cell spatial hash.
+    pub chem: ChemSoA,
+    spatial: SpatialHash,
+    /// Counts ticks where electricity BFS actually ran (must stay 0 without a voltage source).
+    pub electricity_runs: u64,
     sim_rng: Pcg32,
     fx_rng: Pcg32,
     catalog: Catalog,
@@ -558,6 +649,9 @@ impl World {
             entities: Vec::new(),
             queue: VecDeque::new(),
             grid: CellularGrid::new(config.temperature_c),
+            chem: ChemSoA::new(),
+            spatial: SpatialHash::new(),
+            electricity_runs: 0,
             sim_rng: Pcg32::new(seed, 0x5eed),
             fx_rng: Pcg32::new(seed, 0xf00d),
             catalog: Catalog::core(),
@@ -669,6 +763,7 @@ impl World {
             .as_ref()
             .and_then(|id| self.catalog.by_id.get(id))
             .cloned();
+        let prompt_lower = prompt.to_lowercase();
         let mut traits = Traits::base_from(def.as_ref(), known_id.as_deref().unwrap_or(""));
         if def.is_none() {
             // Deterministic hash fallback for unmapped words.
@@ -677,6 +772,7 @@ impl World {
         for a in &adjs {
             apply_adjective(&mut traits, a);
         }
+        apply_word_traits(&mut traits, &prompt_lower);
         traits.mass = traits.mass.clamp(MIN_MASS, 100.0);
         traits.size = traits.size.clamp(0.25, 4.0);
         // Density -> Rapier mass; collider is always at least MIN_MASS.
@@ -816,12 +912,17 @@ impl World {
             unknown: def.is_none(),
             traits,
             radius,
+            density: density.max(0.05),
             material,
             color,
             parts,
             burning,
             melt: 0,
             hop,
+            wet: false,
+            electrified: 0,
+            ai_dir: 0.0,
+            ai_mode: 0,
             dead: false,
             offscreen: false,
             body: body_handle,
@@ -968,6 +1069,9 @@ impl World {
 
     fn apply_rules(&mut self) {
         let n = self.entities.len();
+        self.chem.sync_len(n);
+        let positions: Vec<[f32; 2]> = self.entities.iter().map(|e| e.pos).collect();
+        self.spatial.rebuild(&positions);
         let mut impulses: Vec<(usize, f32, f32)> = Vec::new();
         let mut ignite: Vec<usize> = Vec::new();
         let mut extinguish: Vec<usize> = Vec::new();
@@ -991,9 +1095,55 @@ impl World {
             if word_id == "core.balloon" && pos[1] > 1.2 {
                 impulses.push((i, 0.0, -8.0 * self.config.air_density));
             }
-            // Fan: directional air impulse in a cone to its right.
+            // Grid -> rigid: buoyancy, fluid drag, wetness, cooling, ignition, and grid wind.
+            {
+                use grid::{
+                    FIRE as G_FIRE, LAVA as G_LAVA, OIL as G_OIL, RAIN as G_RAIN, WATER as G_WATER,
+                };
+                let cell = self.grid.cell_at_world(pos[0], pos[1]);
+                if matches!(cell, G_WATER | G_OIL | G_RAIN) {
+                    self.entities[i].wet = true;
+                    let fluid_density = if cell == G_OIL { 0.8 } else { 1.0 };
+                    let density = if traits.buoyant {
+                        0.25
+                    } else {
+                        self.entities[i].density.max(0.05)
+                    };
+                    let g = self.config.gravity_mps2().max(0.0);
+                    // Full buoyant force = mass * (fluid / body density) * g (upward).
+                    // Light bodies (wood 0.6) float; dense bodies (anvil 7.8) sink.
+                    let up = traits.mass * (fluid_density / density.max(0.05)) * g * DT;
+                    impulses.push((i, 0.0, -up));
+                    let drag = 4.0 * DT;
+                    let v = self.entities[i].vel;
+                    impulses.push((
+                        i,
+                        -v[0] * traits.mass * drag,
+                        -v[1] * traits.mass * drag * 1.4,
+                    ));
+                    if burning > 0 && matches!(cell, G_WATER | G_RAIN) {
+                        extinguish.push(i);
+                        self.grid.emit_steam_around_world(pos[0], pos[1], 12);
+                        self.grid.add_temp_at_world(pos[0], pos[1], -160.0);
+                    }
+                } else {
+                    self.entities[i].wet = false;
+                }
+                if (cell == G_FIRE || cell == G_LAVA)
+                    && traits.flammable
+                    && burning == 0
+                    && oxygen > 0.2
+                {
+                    ignite.push(i);
+                }
+                let gw = self.grid.wind_at_world(pos[0], pos[1]);
+                if gw.abs() > 0.001 {
+                    impulses.push((i, gw * traits.mass * 9.0 * DT, 0.0));
+                }
+            }
+            // Fan: directional air impulse in a cone to its right (spatial-hash candidates).
             if word_id == "core.fan" {
-                for j in 0..n {
+                for j in self.spatial.candidates(pos[0], pos[1], 4.0) {
                     if i == j {
                         continue;
                     }
@@ -1008,7 +1158,7 @@ impl World {
             }
             // Rope: soft links to nearby objects.
             if word_id == "core.rope" {
-                for j in 0..n {
+                for j in self.spatial.candidates(pos[0], pos[1], 2.0) {
                     if i == j {
                         continue;
                     }
@@ -1024,9 +1174,9 @@ impl World {
                     }
                 }
             }
-            // Magnet attracts magnetic bodies.
+            // Magnet attracts magnetic bodies (2 m spatial hash, cutoff clamped to 6 m).
             if traits.is_magnet {
-                for j in 0..n {
+                for j in self.spatial.candidates(pos[0], pos[1], 6.0) {
                     if i == j || !self.entities[j].traits.magnetic {
                         continue;
                     }
@@ -1037,56 +1187,123 @@ impl World {
                     impulses.push((j, dx / d * 3.0, dy / d * 3.0));
                 }
             }
-            // Creatures: flee nearby heat/fire, else idle hop.
+            // Creatures: staggered 10 Hz utility AI (every 6th tick, round-robin by id)
+            // driving smooth 60 Hz movement impulses.
             if traits.creature {
-                let mut threat: Option<[f32; 2]> = None;
-                let mut best = f32::MAX;
-                for j in 0..n {
-                    if i == j {
-                        continue;
-                    }
-                    let o = &self.entities[j];
-                    let is_threat =
-                        o.burning > 0 || o.word_id == "core.fire" || o.traits.heat > 0.0;
-                    if is_threat {
-                        let dx = o.pos[0] - pos[0];
-                        let dy = o.pos[1] - pos[1];
-                        let d = (dx * dx + dy * dy).sqrt();
-                        if d < 1.8 && d < best {
-                            best = d;
-                            threat = Some(o.pos);
+                let id = self.entities[i].id;
+                let decide = self.tick % 6 == (id as u64) % 6;
+                let grounded = pos[1] >= WORLD_H - radius - 0.06;
+                if decide {
+                    // flee_fire: nearest burning/heat entity or nearby grid fire cell.
+                    let mut threat: Option<[f32; 2]> = None;
+                    let mut best = f32::MAX;
+                    for j in self.spatial.candidates(pos[0], pos[1], 1.8) {
+                        if j == i {
+                            continue;
+                        }
+                        let o = &self.entities[j];
+                        let is_threat =
+                            o.burning > 0 || o.word_id == "core.fire" || o.traits.heat > 0.0;
+                        if is_threat {
+                            let dx = o.pos[0] - pos[0];
+                            let dy = o.pos[1] - pos[1];
+                            let d = (dx * dx + dy * dy).sqrt();
+                            if d < 1.8 && d < best {
+                                best = d;
+                                threat = Some(o.pos);
+                            }
                         }
                     }
-                }
-                if let Some(tp) = threat {
-                    let dir: f32 = if (pos[0] - tp[0]).abs() < 1e-4 {
-                        if self.entities[i].id % 2 == 1 {
+                    if threat.is_none() {
+                        for &(ox, oy) in &[
+                            (0.5f32, 0.0f32),
+                            (-0.5, 0.0),
+                            (0.0, 0.5),
+                            (0.0, -0.5),
+                            (0.8, 0.8),
+                            (-0.8, 0.8),
+                            (0.8, -0.8),
+                            (-0.8, -0.8),
+                        ] {
+                            if self.grid.cell_at_world(pos[0] + ox, pos[1] + oy) == grid::FIRE {
+                                threat = Some([pos[0] + ox, pos[1] + oy]);
+                                break;
+                            }
+                        }
+                    }
+                    let mut dir = self.entities[i].ai_dir;
+                    let mut mode = 0u8;
+                    let mut hop_now = false;
+                    if let Some(tp) = threat {
+                        mode = 1; // flee_fire
+                        dir = if (pos[0] - tp[0]).abs() < 1e-4 {
+                            if id % 2 == 1 {
+                                1.0
+                            } else {
+                                -1.0
+                            }
+                        } else if pos[0] > tp[0] {
                             1.0
                         } else {
                             -1.0
+                        };
+                        flee_events.push(id);
+                        if grounded {
+                            hop_now = true;
                         }
-                    } else if pos[0] > tp[0] {
-                        1.0
                     } else {
-                        -1.0
-                    };
-                    impulses.push((i, dir * 1.5, -0.4));
-                    flee_events.push(self.entities[i].id);
-                } else {
-                    let e = &mut self.entities[i];
-                    e.hop += 1;
-                    if e.hop >= 90 {
-                        e.hop = 0;
-                        if pos[1] >= WORLD_H - radius - 0.02 {
-                            impulses.push((i, 0.0, -3.0));
+                        // seek_edible: nearest edible entity in the 2 m spatial hash.
+                        let mut edible: Option<usize> = None;
+                        let mut best_d = f32::MAX;
+                        for j in self.spatial.candidates(pos[0], pos[1], 6.0) {
+                            if j == i || !self.entities[j].traits.edible {
+                                continue;
+                            }
+                            let dx = self.entities[j].pos[0] - pos[0];
+                            let dy = self.entities[j].pos[1] - pos[1];
+                            let d = (dx * dx + dy * dy).sqrt();
+                            if d < 6.0 && d < best_d {
+                                best_d = d;
+                                edible = Some(j);
+                            }
+                        }
+                        if let Some(j) = edible {
+                            mode = 2; // seek_edible
+                            let ex = self.entities[j].pos[0];
+                            dir = if (ex - pos[0]).abs() < 0.15 {
+                                0.0
+                            } else if ex > pos[0] {
+                                1.0
+                            } else {
+                                -1.0
+                            };
+                        } else {
+                            mode = 3; // jump_obstacle / idle_hop
+                            dir *= 0.98;
+                            if self.entities[i].vel[0].abs() < 0.05 && !grounded {
+                                dir = 0.0;
+                            }
+                            if grounded && (self.tick + id as u64) % 90 == 0 {
+                                hop_now = true;
+                            }
                         }
                     }
+                    let e = &mut self.entities[i];
+                    e.ai_mode = mode;
+                    e.ai_dir = dir;
+                    if hop_now {
+                        impulses.push((i, 0.0, -3.0 * traits.mass));
+                    }
                 }
+                // Smooth 60 Hz movement toward the AI target velocity.
+                let target_vx = self.entities[i].ai_dir * 1.4;
+                let dv = (target_vx - self.entities[i].vel[0]) * 0.25;
+                impulses.push((i, dv * traits.mass, 0.0));
             }
             // Ice: melt to water near heat.
             if word_id == "core.ice" {
                 let mut heated = false;
-                for j in 0..n {
+                for j in self.spatial.candidates(pos[0], pos[1], radius + 1.4) {
                     if i == j {
                         continue;
                     }
@@ -1112,7 +1329,7 @@ impl World {
             }
             // Rain: extinguishes burning objects in the column below.
             if word_id == "core.rain" {
-                for j in 0..n {
+                for j in self.spatial.candidates(pos[0], pos[1], 3.0) {
                     if i == j || self.entities[j].burning == 0 {
                         continue;
                     }
@@ -1126,7 +1343,7 @@ impl World {
             }
             // Burning: fire ignites neighboring flammable objects when oxygen is sufficient.
             if burning > 0 && oxygen > 0.2 {
-                for j in 0..n {
+                for j in self.spatial.candidates(pos[0], pos[1], radius + 1.3) {
                     if i == j {
                         continue;
                     }
@@ -1142,7 +1359,7 @@ impl World {
             }
             // Liquid bodies extinguish burning objects they touch.
             if (traits.liquid || word_id == "core.water") && burning == 0 {
-                for j in 0..n {
+                for j in self.spatial.candidates(pos[0], pos[1], radius + 1.5) {
                     if i == j || self.entities[j].burning == 0 {
                         continue;
                     }
@@ -1151,6 +1368,29 @@ impl World {
                     let dy = o.pos[1] - pos[1];
                     if (dx * dx + dy * dy).sqrt() < radius + o.radius + 0.05 {
                         extinguish.push(j);
+                    }
+                }
+            }
+        }
+        // Shockwaves: burning explosives push nearby bodies found through the spatial hash.
+        for i in 0..n {
+            let (burning, explosive, pos) = {
+                let e = &self.entities[i];
+                (e.burning, e.traits.explosive, e.pos)
+            };
+            if burning > 0 && explosive {
+                let candidates = self.spatial.candidates(pos[0], pos[1], 2.5);
+                for j in candidates {
+                    if j == i {
+                        continue;
+                    }
+                    let p = self.entities[j].pos;
+                    let dx = p[0] - pos[0];
+                    let dy = p[1] - pos[1];
+                    let d = (dx * dx + dy * dy).sqrt().max(0.2);
+                    if d < 2.5 {
+                        let f = (1.0 - d / 2.5) * 1.2 * self.entities[j].traits.mass;
+                        impulses.push((j, dx / d * f, dy / d * f));
                     }
                 }
             }
@@ -1220,6 +1460,199 @@ impl World {
         }
     }
 
+    fn coupling_rigid_to_grid(&mut self) {
+        use grid::{OIL, RAIN, WATER};
+        let n = self.entities.len();
+        let air = self.config.air_density.max(0.0);
+        for i in 0..n {
+            let (word_id, pos, vel, burning, radius) = {
+                let e = &self.entities[i];
+                (e.word_id.clone(), e.pos, e.vel, e.burning, e.radius)
+            };
+            // Fan injects directional wind cells into a cone to its right (every overlapped cell).
+            if word_id == "core.fan" {
+                let (x0, y0) = (pos[0] - 0.1, pos[1] - 1.4);
+                let (x1, y1) = (pos[0] + 2.6, pos[1] + 1.4);
+                if let (Some((cx0, cy0)), Some((cx1, cy1))) = (
+                    grid::CellularGrid::world_to_cell(x0, y0),
+                    grid::CellularGrid::world_to_cell(x1, y1),
+                ) {
+                    for cy in cy0..=cy1.min(grid::GRID_H - 1) {
+                        for cx in cx0..=cx1.min(grid::GRID_W - 1) {
+                            let cw = grid::CellularGrid::cell_to_world(cx, cy);
+                            let wx = cw[0] - pos[0];
+                            let wy = cw[1] - pos[1];
+                            if wy.abs() > 1.4 {
+                                continue;
+                            }
+                            let falloff = 1.0 - (wx.max(0.0) / 2.6).min(1.0);
+                            self.grid.add_wind(cx, cy, 0.025 * (0.5 + falloff) * air);
+                        }
+                    }
+                }
+            }
+            let speed = (vel[0] * vel[0] + vel[1] * vel[1]).sqrt();
+            let awake = self
+                .bodies
+                .get(self.entities[i].body)
+                .map(|b| !b.is_sleeping())
+                .unwrap_or(false);
+            if awake && speed > 0.3 {
+                // Thermal heat from every awake moving body.
+                self.grid.add_temp_at_world(pos[0], pos[1], speed * 0.05);
+                // Splash velocity into overlapped liquid cells only (avoids dry self-wind).
+                let wet_cell =
+                    matches!(self.grid.cell_at_world(pos[0], pos[1]), WATER | OIL | RAIN);
+                if wet_cell {
+                    let offs = [
+                        (0.0, 0.0),
+                        (radius * 0.5, 0.0),
+                        (-radius * 0.5, 0.0),
+                        (0.0, radius * 0.5),
+                        (0.0, -radius * 0.5),
+                        (0.0, radius),
+                    ];
+                    for (ox, oy) in offs {
+                        if let Some((cx, cy)) =
+                            grid::CellularGrid::world_to_cell(pos[0] + ox, pos[1] + oy)
+                        {
+                            self.grid.add_wind(cx, cy, vel[0] * 0.02);
+                        }
+                    }
+                }
+            }
+            if burning > 0 {
+                self.grid.add_temp_at_world(pos[0], pos[1], 1.5);
+            }
+        }
+    }
+
+    /// Ephemeral union-find/BFS electricity conduction. Runs only while at least
+    /// one voltage source exists; otherwise it returns before touching any graph.
+    fn apply_electricity(&mut self) {
+        let n = self.entities.len();
+        for e in &mut self.entities {
+            if e.electrified > 0 {
+                e.electrified -= 1;
+            }
+        }
+        self.chem.sync_len(n);
+        for i in 0..n {
+            let e = &self.entities[i];
+            self.chem.charge[i] = if e.electrified > 0 { 1.0 } else { 0.0 };
+            self.chem.temp[i] = self.grid.temp_at_world(e.pos[0], e.pos[1]);
+            self.chem.hp[i] = if e.dead { 0.0 } else { 1.0 };
+            self.chem.traits_bitmask[i] = traits_bitmask(&e.traits);
+        }
+        let sources: Vec<usize> = (0..n)
+            .filter(|&i| self.entities[i].traits.voltage && !self.entities[i].dead)
+            .collect();
+        if sources.is_empty() {
+            return;
+        }
+        self.electricity_runs += 1;
+        let data: Vec<([f32; 2], f32, bool, bool)> = self
+            .entities
+            .iter()
+            .map(|e| (e.pos, e.radius, e.traits.conductive, e.traits.voltage))
+            .collect();
+        let positions: Vec<[f32; 2]> = data.iter().map(|d| d.0).collect();
+        self.spatial.rebuild(&positions);
+        let mut visited_body = vec![false; n];
+        let mut visited_cell = vec![false; grid::GRID_CELLS];
+        let mut qb: VecDeque<usize> = VecDeque::new();
+        let mut qc: VecDeque<usize> = VecDeque::new();
+        for &s in &sources {
+            visited_body[s] = true;
+            qb.push_back(s);
+        }
+        let cpmx = grid::GRID_W as f32 / WORLD_W;
+        let cpmy = grid::GRID_H as f32 / WORLD_H;
+        let is_wet = |c: u8| matches!(c, grid::WATER | grid::RAIN);
+        loop {
+            while let Some(b) = qb.pop_front() {
+                let (pos, r, _, _) = data[b];
+                // Touching conductive bodies.
+                for j in self.spatial.candidates(pos[0], pos[1], r + 1.0) {
+                    if j == b || visited_body[j] || !data[j].2 {
+                        continue;
+                    }
+                    let dx = data[j].0[0] - pos[0];
+                    let dy = data[j].0[1] - pos[1];
+                    if (dx * dx + dy * dy).sqrt() <= r + data[j].1 + 0.08 {
+                        visited_body[j] = true;
+                        qb.push_back(j);
+                    }
+                }
+                // Wet grid cells inside the body circle.
+                let cx0 = ((pos[0] - r) * cpmx).floor() as i32;
+                let cx1 = ((pos[0] + r) * cpmx).ceil() as i32;
+                let cy0 = ((pos[1] - r) * cpmy).floor() as i32;
+                let cy1 = ((pos[1] + r) * cpmy).ceil() as i32;
+                for cy in cy0..=cy1 {
+                    for cx in cx0..=cx1 {
+                        if !grid::CellularGrid::in_bounds(cx, cy) {
+                            continue;
+                        }
+                        let ci = cy as usize * grid::GRID_W + cx as usize;
+                        if visited_cell[ci] || !is_wet(self.grid.cells[ci]) {
+                            continue;
+                        }
+                        let w = grid::CellularGrid::cell_to_world(cx as usize, cy as usize);
+                        let dx = w[0] - pos[0];
+                        let dy = w[1] - pos[1];
+                        if dx * dx + dy * dy <= r * r + 0.0001 {
+                            visited_cell[ci] = true;
+                            qc.push_back(ci);
+                        }
+                    }
+                }
+            }
+            if let Some(ci) = qc.pop_front() {
+                let cx = ci % grid::GRID_W;
+                let cy = ci / grid::GRID_W;
+                let neighbors = [
+                    (cx as i32 - 1, cy as i32),
+                    (cx as i32 + 1, cy as i32),
+                    (cx as i32, cy as i32 - 1),
+                    (cx as i32, cy as i32 + 1),
+                ];
+                for (nx, ny) in neighbors {
+                    if !grid::CellularGrid::in_bounds(nx, ny) {
+                        continue;
+                    }
+                    let ni = ny as usize * grid::GRID_W + nx as usize;
+                    if !visited_cell[ni] && is_wet(self.grid.cells[ni]) {
+                        visited_cell[ni] = true;
+                        qc.push_back(ni);
+                    }
+                }
+                let w = grid::CellularGrid::cell_to_world(cx, cy);
+                for j in self.spatial.candidates(w[0], w[1], 1.5) {
+                    if visited_body[j] || !data[j].2 {
+                        continue;
+                    }
+                    let dx = data[j].0[0] - w[0];
+                    let dy = data[j].0[1] - w[1];
+                    if (dx * dx + dy * dy).sqrt() <= data[j].1 + 0.05 {
+                        visited_body[j] = true;
+                        qb.push_back(j);
+                    }
+                }
+                continue;
+            }
+            if qb.is_empty() {
+                break;
+            }
+        }
+        for i in 0..n {
+            if visited_body[i] && data[i].2 && !data[i].3 {
+                self.entities[i].electrified = 3;
+                self.chem.charge[i] = 1.0;
+            }
+        }
+    }
+
     pub fn step(&mut self) {
         self.tick += 1;
         // FIFO spawn limiter: max 6 per tick, rest stays queued.
@@ -1234,7 +1667,8 @@ impl World {
         }
         // Quarantine bad states before they enter the solver.
         self.quarantine_check();
-        // NSTY-201: advance the cellular grid using the current world config.
+        // NSTY-202: rigid -> grid injection, then advance the cellular grid.
+        self.coupling_rigid_to_grid();
         self.grid.step(DT, &self.config, self.tick);
         self.apply_rules();
         self.quarantine_check();
@@ -1298,6 +1732,8 @@ impl World {
         }
         self.sync_from_physics();
         self.clamp_velocities();
+        // NSTY-202: electricity conduction BFS (skipped when no voltage source exists).
+        self.apply_electricity();
         // Burning decay and dead cleanup.
         for e in &mut self.entities {
             if e.burning > 0 && e.burning < 900 {
@@ -1331,8 +1767,11 @@ impl World {
         if e.word_id == "core.ice" {
             f |= FLAG_FROZEN;
         }
-        if e.traits.liquid || e.word_id == "core.rain" || e.melt > 0 {
+        if e.traits.liquid || e.word_id == "core.rain" || e.melt > 0 || e.wet {
             f |= FLAG_WET;
+        }
+        if e.electrified > 0 {
+            f |= FLAG_ELECTRIFIED;
         }
         if e.traits.metallic || e.traits.magnetic {
             f |= FLAG_METALLIC;
@@ -1945,5 +2384,259 @@ mod tests {
             .clone();
         let expected = atlas_uv(&wood_def).unwrap();
         assert_eq!([u0, v0, u1, v1], expected, "frame UVs equal atlas rect");
+    }
+
+    // ---- NSTY-202: two-way grid coupling, spatial hash, electricity, 10 Hz AI ----
+
+    fn fill_grid_world_rect(w: &mut World, x0: f32, y0: f32, x1: f32, y1: f32, cell: u8) {
+        let cx0 = (x0 / WORLD_W * grid::GRID_W as f32).ceil() as usize;
+        let cx1 = (x1 / WORLD_W * grid::GRID_W as f32).floor() as usize;
+        let cy0 = (y0 / WORLD_H * grid::GRID_H as f32).ceil() as usize;
+        let cy1 = (y1 / WORLD_H * grid::GRID_H as f32).floor() as usize;
+        for cy in cy0..cy1.min(grid::GRID_H) {
+            for cx in cx0..cx1.min(grid::GRID_W) {
+                w.grid.set_cell(cx, cy, cell);
+            }
+        }
+    }
+
+    fn entity_by_id(w: &World, id: u32) -> &Entity {
+        w.entities
+            .iter()
+            .find(|e| e.id == id)
+            .expect("entity alive")
+    }
+
+    #[test]
+    fn grid_wood_floats_and_anvil_sinks_in_basin() {
+        let mut w = World::new(5, WorldConfig::default());
+        fill_grid_world_rect(&mut w, 0.4, 2.0, 7.6, 4.4, grid::WATER);
+        let wood = w.spawn_entity("wood", Some([2.0, 3.0]));
+        let anvil = w.spawn_entity("anvil", Some([5.5, 3.0]));
+        run_ticks(&mut w, 240);
+        let wy = entity_by_id(&w, wood).pos[1];
+        let ay = entity_by_id(&w, anvil).pos[1];
+        assert!(wy < 2.7, "wood should float to the water surface, y={wy}");
+        assert!(ay > 3.9, "anvil should sink to the basin floor, y={ay}");
+        assert!(wy + 0.5 < ay, "wood above anvil: wood y={wy} anvil y={ay}");
+        assert!(w.grid.count_cell(grid::WATER) > 0, "basin stays wet");
+    }
+
+    #[test]
+    fn grid_flaming_anvil_entering_water_emits_steam_and_cools() {
+        let mut w = World::new(6, WorldConfig::default());
+        fill_grid_world_rect(&mut w, 1.0, 2.2, 7.0, 4.4, grid::WATER);
+        let id = w.spawn_entity("flaming anvil", Some([4.0, 0.8]));
+        assert!(entity_by_id(&w, id).burning > 0);
+        run_ticks(&mut w, 75);
+        let e = entity_by_id(&w, id);
+        assert_eq!(e.burning, 0, "flaming anvil must cool/extinguish in water");
+        let steam = w.grid.count_cell(grid::STEAM);
+        assert!(steam >= 10, "at least 10 steam cells emitted, got {steam}");
+        let temp = w.grid.temp_at_world(e.pos[0], e.pos[1]);
+        assert!(temp < 200.0, "cell cooled below ignition, temp={temp}");
+        let evs = w.drain_events();
+        assert!(evs
+            .iter()
+            .any(|ev| matches!(ev, SimEvent::Extinguish { body } if *body == id)));
+    }
+
+    #[test]
+    fn grid_fan_pushes_balloon_via_wind_cells() {
+        let mut w = World::new(
+            7,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        w.spawn_entity("fan", Some([2.0, 2.0]));
+        let balloon = w.spawn_entity("balloon", Some([4.0, 2.0]));
+        run_ticks(&mut w, 30);
+        assert!(
+            w.grid.wind_at_world(3.0, 2.0) > 0.1,
+            "fan must inject wind cells downwind, wind={}",
+            w.grid.wind_at_world(3.0, 2.0)
+        );
+        let e = entity_by_id(&w, balloon);
+        assert!(
+            e.pos[0] > 4.05,
+            "balloon pushed by grid wind, x={}",
+            e.pos[0]
+        );
+    }
+
+    #[test]
+    fn electricity_conduction_bfs_rules() {
+        // 1. No voltage source: zero CPU / zero BFS runs.
+        let mut w = World::new(8, WorldConfig::default());
+        w.spawn_entity("metal crate", Some([2.0, 2.0]));
+        run_ticks(&mut w, 10);
+        assert_eq!(
+            w.electricity_runs, 0,
+            "no BFS when no voltage source exists"
+        );
+
+        // 2. Battery + dry wood: no shock.
+        let mut w = World::new(
+            9,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        w.spawn_entity("battery", Some([2.0, 2.0]));
+        let wood = w.spawn_entity("wood", Some([2.25, 2.0]));
+        run_ticks(&mut w, 3);
+        assert!(
+            w.electricity_runs > 0,
+            "battery activates the conduction check"
+        );
+        let e = entity_by_id(&w, wood);
+        assert_eq!(e.electrified, 0, "dry wood must not conduct");
+        assert_eq!(w.state_flags(e) & FLAG_ELECTRIFIED, 0);
+
+        // 3. Battery + wet puddle + metal crate: crate electrified in 1 tick.
+        let mut w = World::new(
+            10,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        fill_grid_world_rect(&mut w, 2.8, 1.8, 3.9, 2.4, grid::WATER);
+        w.spawn_entity("battery", Some([3.05, 2.0]));
+        let crate_id = w.spawn_entity("metal crate", Some([3.55, 2.0]));
+        w.step();
+        let e = entity_by_id(&w, crate_id);
+        assert!(
+            e.electrified > 0,
+            "metal crate must be electrified through wet puddle"
+        );
+        assert_ne!(w.state_flags(e) & FLAG_ELECTRIFIED, 0);
+        // Battery + wet puddle without the crate: still one run, no false positives.
+        assert!(w.electricity_runs > 0);
+    }
+
+    fn setup_ai_world() -> World {
+        let mut w = World::new(
+            11,
+            WorldConfig {
+                gravity: 0.0,
+                ..Default::default()
+            },
+        );
+        w.spawn_entity("fire", Some([2.5, 2.0]));
+        w.spawn_entity("apple", Some([7.0, 2.0]));
+        for k in 0..30 {
+            let (x, y) = if k < 15 {
+                (2.9 + (k % 5) as f32 * 0.09, 1.75 + (k / 5) as f32 * 0.25)
+            } else {
+                (4.5 + (k % 5) as f32 * 0.1, 1.75 + (k / 5) as f32 * 0.25)
+            };
+            w.spawn_entity(if k % 2 == 0 { "cat" } else { "duck" }, Some([x, y]));
+        }
+        w
+    }
+
+    #[test]
+    fn grid_ai_30_creatures_flee_fire_and_seek_edible_deterministically() {
+        let mut w = setup_ai_world();
+        // Creature ids start after fire(1) and apple(2).
+        let near: Vec<u32> = w
+            .entities
+            .iter()
+            .filter(|e| e.traits.creature)
+            .map(|e| e.id)
+            .take(15)
+            .collect();
+        let far: Vec<u32> = w
+            .entities
+            .iter()
+            .filter(|e| e.traits.creature)
+            .map(|e| e.id)
+            .skip(15)
+            .collect();
+        let fire_pos = entity_by_id(&w, 1).pos;
+        let apple_pos = entity_by_id(&w, 2).pos;
+        let near_x0: f32 = near
+            .iter()
+            .map(|id| entity_by_id(&w, *id).pos[0])
+            .sum::<f32>()
+            / near.len() as f32;
+        let fire_d0: f32 = near
+            .iter()
+            .map(|id| {
+                let p = entity_by_id(&w, *id).pos;
+                ((p[0] - fire_pos[0]).powi(2) + (p[1] - fire_pos[1]).powi(2)).sqrt()
+            })
+            .sum::<f32>()
+            / near.len() as f32;
+        let apple_d0: f32 = far
+            .iter()
+            .map(|id| {
+                let p = entity_by_id(&w, *id).pos;
+                ((p[0] - apple_pos[0]).powi(2) + (p[1] - apple_pos[1]).powi(2)).sqrt()
+            })
+            .sum::<f32>()
+            / far.len() as f32;
+        run_ticks(&mut w, 60);
+        let near_x1: f32 = near
+            .iter()
+            .map(|id| entity_by_id(&w, *id).pos[0])
+            .sum::<f32>()
+            / near.len() as f32;
+        let fire_d1: f32 = near
+            .iter()
+            .map(|id| {
+                let p = entity_by_id(&w, *id).pos;
+                ((p[0] - fire_pos[0]).powi(2) + (p[1] - fire_pos[1]).powi(2)).sqrt()
+            })
+            .sum::<f32>()
+            / near.len() as f32;
+        let apple_d1: f32 = far
+            .iter()
+            .map(|id| {
+                let p = entity_by_id(&w, *id).pos;
+                ((p[0] - apple_pos[0]).powi(2) + (p[1] - apple_pos[1]).powi(2)).sqrt()
+            })
+            .sum::<f32>()
+            / far.len() as f32;
+        assert!(
+            near_x1 > near_x0 + 0.2,
+            "near-fire creatures flee away from fire: {near_x0} -> {near_x1}"
+        );
+        assert!(
+            fire_d1 > fire_d0 + 0.2,
+            "distance from fire grows: {fire_d0} -> {fire_d1}"
+        );
+        assert!(
+            apple_d1 < apple_d0 - 0.2,
+            "far creatures seek apple: {apple_d0} -> {apple_d1}"
+        );
+        assert_eq!(w.entities.len(), 32, "no creature lost");
+        // Deterministic repeat.
+        let mut a = setup_ai_world();
+        run_ticks(&mut a, 60);
+        let mut b = setup_ai_world();
+        run_ticks(&mut b, 60);
+        assert_eq!(a.snapshot().step_hash, b.snapshot().step_hash);
+    }
+
+    #[test]
+    fn tint_mode_flag_is_exported_per_part() {
+        let mut w = World::new(12, WorldConfig::default());
+        let id = w.spawn_entity("wood", Some([2.0, 1.0]));
+        let idx = w.entities.iter().position(|e| e.id == id).unwrap();
+        w.entities[idx].parts[0].tint_mode = true;
+        w.entities[idx].parts[0].color = "accent_cool".into();
+        w.step();
+        let frame = w.export_frame();
+        let flags = u32::from_le_bytes(frame[10].to_le_bytes());
+        assert_ne!(flags & FLAG_TINT_MODE, 0, "tintMode bit set in stateFlags");
+        w.entities[idx].parts[0].tint_mode = false;
+        let off = w.export_frame();
+        let off_flags = u32::from_le_bytes(off[10].to_le_bytes());
+        assert_eq!(off_flags & FLAG_TINT_MODE, 0);
     }
 }

@@ -29,6 +29,16 @@ struct TapeInjectNan {
     body: u32,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
+struct TapeGridFill {
+    x: usize,
+    y: usize,
+    width: usize,
+    height: usize,
+    cell: String,
+    #[serde(default)]
+    temp: Option<f32>,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Tape {
     name: String,
@@ -40,6 +50,23 @@ struct Tape {
     spawns: Vec<TapeSpawn>,
     #[serde(default)]
     inject_nan: Vec<TapeInjectNan>,
+    #[serde(default)]
+    grid_fills: Vec<TapeGridFill>,
+}
+
+fn grid_cell_from_name(name: &str) -> u8 {
+    match name {
+        "water" => sim_core::grid::WATER,
+        "rain" => sim_core::grid::RAIN,
+        "oil" => sim_core::grid::OIL,
+        "fire" => sim_core::grid::FIRE,
+        "smoke" => sim_core::grid::SMOKE,
+        "steam" => sim_core::grid::STEAM,
+        "sand" => sim_core::grid::SAND,
+        "ice" => sim_core::grid::ICE,
+        "lava" => sim_core::grid::LAVA,
+        _ => sim_core::grid::EMPTY,
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,6 +100,17 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> TapeReport {
         cfg.gravity *= 1.05;
     }
     let mut w = World::new(tape.seed, cfg);
+    for fill in &tape.grid_fills {
+        let cell = grid_cell_from_name(&fill.cell);
+        for y in fill.y..(fill.y + fill.height).min(sim_core::grid::GRID_H) {
+            for x in fill.x..(fill.x + fill.width).min(sim_core::grid::GRID_W) {
+                w.grid.set_cell(x, y, cell);
+                if let Some(t) = fill.temp {
+                    w.grid.set_cell_temp(x, y, t);
+                }
+            }
+        }
+    }
     let mut all_events: Vec<SimEvent> = Vec::new();
     for step in 0..tape.steps {
         for s in &tape.spawns {

@@ -1,0 +1,20 @@
+{
+  "name": "grid_flaming_anvil_steam",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 22,
+    "tick": 75,
+    "rngDraws": 0,
+    "stepHash": "eb6a4090b2e66976",
+    "entityCount": 1,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "extinguish": 1,
+    "spawn": 1
+  },
+  "eventsTotal": 2
+}

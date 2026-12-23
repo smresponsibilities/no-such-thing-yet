@@ -1,0 +1,28 @@
+{
+  "name": "grid_buoyancy_basin",
+  "seed": 21,
+  "steps": 200,
+  "gridFills": [
+    {
+      "x": 13,
+      "y": 64,
+      "width": 230,
+      "height": 76,
+      "cell": "water"
+    }
+  ],
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 200,
+      "y": 300
+    },
+    {
+      "tick": 0,
+      "prompt": "anvil",
+      "x": 550,
+      "y": 300
+    }
+  ]
+}
