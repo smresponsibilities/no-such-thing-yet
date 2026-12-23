@@ -42,6 +42,7 @@ pub struct CellularGrid {
     pub phase_enabled: bool,
     pub steps: u64,
     revision: u64,
+    changed_this_step: bool,
     non_empty: u32,
 }
 
@@ -58,6 +59,7 @@ impl CellularGrid {
             phase_enabled: true,
             steps: 0,
             revision: 0,
+            changed_this_step: false,
             non_empty: 0,
         }
     }
@@ -381,52 +383,71 @@ impl CellularGrid {
             let x1 = (x0 + CHUNK_SIZE).min(GRID_W);
             let y0 = cy * CHUNK_SIZE;
             let y1 = (y0 + CHUNK_SIZE).min(GRID_H);
+            let mut chunk_awake = false;
             for y in y0..y1 {
-                for k in 0..(x1 - x0) {
-                    let x = if left_to_right { x0 + k } else { x1 - 1 - k };
-                    self.step_cell(
-                        x,
-                        y,
-                        dt,
-                        relax,
-                        wind_decay,
-                        ambient,
-                        oxygen_low,
-                        &mut next_chunks,
-                    );
+                if left_to_right {
+                    for x in x0..x1 {
+                        if self.step_cell(
+                            x,
+                            y,
+                            dt,
+                            relax,
+                            wind_decay,
+                            ambient,
+                            oxygen_low,
+                            &mut next_chunks,
+                        ) {
+                            chunk_awake = true;
+                        }
+                    }
+                } else {
+                    for x in (x0..x1).rev() {
+                        if self.step_cell(
+                            x,
+                            y,
+                            dt,
+                            relax,
+                            wind_decay,
+                            ambient,
+                            oxygen_low,
+                            &mut next_chunks,
+                        ) {
+                            chunk_awake = true;
+                        }
+                    }
                 }
+            }
+            if chunk_awake {
+                next_chunks[c] = true;
             }
         }
         self.chunks = next_chunks;
-    }
-
-    fn wake_next_into(&self, next: &mut [bool; CHUNK_COUNT], x: usize, y: usize) {
-        let cx = x / CHUNK_SIZE;
-        let cy = y / CHUNK_SIZE;
-        for dy in -1i32..=1 {
-            for dx in -1i32..=1 {
-                let nx = cx as i32 + dx;
-                let ny = cy as i32 + dy;
-                if nx >= 0 && ny >= 0 && (nx as usize) < CHUNKS_X && (ny as usize) < CHUNKS_Y {
-                    next[(ny as usize) * CHUNKS_X + nx as usize] = true;
-                }
-            }
+        if self.changed_this_step {
+            self.revision += 1;
+            self.changed_this_step = false;
         }
     }
 
+    #[inline(always)]
+    fn wake_one(next: &mut [bool; CHUNK_COUNT], x: usize, y: usize) {
+        next[(y / CHUNK_SIZE) * CHUNKS_X + (x / CHUNK_SIZE)] = true;
+    }
+
+    #[inline(always)]
     fn swap_cells(&mut self, i: usize, j: usize, next: &mut [bool; CHUNK_COUNT]) {
         self.cells.swap(i, j);
         self.temp.swap(i, j);
         self.life.swap(i, j);
         self.moved[i] = true;
         self.moved[j] = true;
-        self.revision += 1;
+        self.changed_this_step = true;
         let (xi, yi) = (i % GRID_W, i / GRID_W);
         let (xj, yj) = (j % GRID_W, j / GRID_W);
-        self.wake_next_into(next, xi, yi);
-        self.wake_next_into(next, xj, yj);
+        Self::wake_one(next, xi, yi);
+        Self::wake_one(next, xj, yj);
     }
 
+    #[inline(always)]
     fn change_cell(&mut self, i: usize, to: u8, next: &mut [bool; CHUNK_COUNT]) {
         let old = self.cells[i];
         if old == to {
@@ -452,27 +473,18 @@ impl CellularGrid {
             }
             _ => self.life[i] = 0,
         }
-        self.revision += 1;
+        self.changed_this_step = true;
         let (x, y) = (i % GRID_W, i / GRID_W);
-        self.wake_next_into(next, x, y);
+        Self::wake_one(next, x, y);
     }
 
-    #[inline]
-    fn can_liquid_move_into(target: u8) -> bool {
-        matches!(target, EMPTY | SMOKE | STEAM)
-    }
-
-    #[inline]
+    #[inline(always)]
     fn can_gas_move_into(target: u8) -> bool {
         target == EMPTY
     }
 
-    #[inline]
-    fn can_sand_move_into(target: u8) -> bool {
-        matches!(target, EMPTY | WATER | RAIN | OIL | SMOKE | STEAM)
-    }
-
     #[allow(clippy::too_many_arguments)]
+    #[inline(always)]
     fn step_cell(
         &mut self,
         x: usize,
@@ -483,49 +495,47 @@ impl CellularGrid {
         ambient: f32,
         oxygen_low: bool,
         next: &mut [bool; CHUNK_COUNT],
-    ) {
+    ) -> bool {
         let i = y * GRID_W + x;
         if self.moved[i] {
-            return;
+            return false;
         }
         let cell = self.cells[i];
         if cell == EMPTY {
-            return;
+            return false;
         }
-        // Ambient relaxation + wind decay.
-        let t = self.temp[i] + (ambient - self.temp[i]) * relax;
-        self.temp[i] = t.clamp(-273.15, 1200.0);
+        // Ambient relaxation + wind decay (fast path when already at ambient).
+        let mut t = self.temp[i];
+        if (t - ambient).abs() > 0.001 {
+            t = (t + (ambient - t) * relax).clamp(-273.15, 1200.0);
+            self.temp[i] = t;
+        }
         if self.wind[i] != 0.0 {
             self.wind[i] *= wind_decay;
             if self.wind[i].abs() < 0.001 {
                 self.wind[i] = 0.0;
             } else {
-                self.wake_next_into(next, x, y);
+                Self::wake_one(next, x, y);
             }
         }
-        let t = self.temp[i];
-
         match cell {
             WATER => {
                 if self.phase_enabled && t < 0.0 {
                     self.change_cell(i, ICE, next);
-                    self.wake_next_into(next, x, y);
-                    return;
+                    return true;
                 }
                 if self.phase_enabled && t > 100.0 {
                     self.change_cell(i, STEAM, next);
-                    self.wake_next_into(next, x, y);
-                    return;
+                    return true;
                 }
-                self.wake_next_into(next, x, y);
-                self.move_liquid(i, x, y, cell, next);
+                self.move_liquid(i, x, y, next);
             }
             RAIN => {
                 if self.phase_enabled && t < 0.0 {
                     self.change_cell(i, ICE, next);
-                    return;
+                    return true;
                 }
-                self.move_liquid(i, x, y, cell, next);
+                self.move_liquid(i, x, y, next);
                 // Rain that settles turns into a water cell.
                 if !self.moved[i] && (y + 1 >= GRID_H || self.cells[i] == RAIN) {
                     self.change_cell(i, WATER, next);
@@ -534,25 +544,22 @@ impl CellularGrid {
             OIL => {
                 if self.phase_enabled && t < 0.0 {
                     self.change_cell(i, ICE, next);
-                    return;
+                    return true;
                 }
-                self.wake_next_into(next, x, y);
-                self.move_liquid(i, x, y, cell, next);
+                self.move_liquid(i, x, y, next);
             }
             SAND => {
                 self.move_sand(i, x, y, next);
             }
             ICE => {
-                self.wake_next_into(next, x, y);
                 if self.phase_enabled && t > 0.0 {
                     self.change_cell(i, WATER, next);
-                    return;
+                    return true;
                 }
                 // Ice cools touching cells slightly.
                 self.apply_neighbor_heat(x, y, 0.0, 0.08, next);
             }
             FIRE => {
-                self.wake_next_into(next, x, y);
                 let mut touching_water = false;
                 for (nx, ny) in [
                     (x as i32 - 1, y as i32),
@@ -571,7 +578,7 @@ impl CellularGrid {
                 if touching_water {
                     self.change_cell(i, SMOKE, next);
                     self.temp[i] = self.temp[i].min(120.0);
-                    return;
+                    return true;
                 }
                 if oxygen_low && self.life[i] > 3 {
                     self.life[i] = 3;
@@ -579,7 +586,7 @@ impl CellularGrid {
                 if self.life[i] <= 1 {
                     // Dies within <= 3 ticks in low oxygen; turns into smoke normally.
                     self.change_cell(i, if oxygen_low { EMPTY } else { SMOKE }, next);
-                    return;
+                    return true;
                 }
                 self.life[i] -= 1;
                 self.revision += 1;
@@ -593,16 +600,15 @@ impl CellularGrid {
                     } else {
                         self.change_cell(i, EMPTY, next);
                     }
-                    return;
+                    return true;
                 }
                 self.life[i] -= 1;
-                self.wake_next_into(next, x, y);
                 if y > 0
                     && Self::can_gas_move_into(self.cells[i - GRID_W])
                     && !self.moved[i - GRID_W]
                 {
                     self.swap_cells(i, i - GRID_W, next);
-                    return;
+                    return true;
                 }
                 let alt = (x + (self.steps as usize)).is_multiple_of(2);
                 let dirs = if alt { [-1i32, 1] } else { [1, -1] };
@@ -614,7 +620,7 @@ impl CellularGrid {
                             let j = ny as usize * GRID_W + nx as usize;
                             if Self::can_gas_move_into(self.cells[j]) && !self.moved[j] {
                                 self.swap_cells(i, j, next);
-                                return;
+                                return true;
                             }
                         }
                     }
@@ -625,13 +631,12 @@ impl CellularGrid {
                         let j = y * GRID_W + nx as usize;
                         if Self::can_gas_move_into(self.cells[j]) && !self.moved[j] {
                             self.swap_cells(i, j, next);
-                            return;
+                            return true;
                         }
                     }
                 }
             }
             LAVA => {
-                self.wake_next_into(next, x, y);
                 self.temp[i] = self.temp[i].max(700.0);
                 // Boil touching water into steam and heat neighbours.
                 for (nx, ny) in [
@@ -653,6 +658,7 @@ impl CellularGrid {
             }
             _ => {}
         }
+        true
     }
 
     fn apply_neighbor_heat(
@@ -673,80 +679,95 @@ impl CellularGrid {
                 let j = ny as usize * GRID_W + nx as usize;
                 if self.cells[j] != EMPTY {
                     self.temp[j] += (target - self.temp[j]) * rate;
-                    self.wake_next_into(next, nx as usize, ny as usize);
+                    Self::wake_one(next, nx as usize, ny as usize);
                 }
             }
         }
     }
 
-    fn move_liquid(
-        &mut self,
-        i: usize,
-        x: usize,
-        y: usize,
-        cell: u8,
-        next: &mut [bool; CHUNK_COUNT],
-    ) {
-        if self.moved[i] {
-            return;
+    #[inline(always)]
+    fn try_liquid(&mut self, i: usize, j: usize, next: &mut [bool; CHUNK_COUNT]) -> bool {
+        let c = self.cells[j];
+        if (c == EMPTY || c == SMOKE || c == STEAM) && !self.moved[j] {
+            self.swap_cells(i, j, next);
+            true
+        } else {
+            false
         }
-        // Fall down.
+    }
+
+    #[inline(always)]
+    fn try_sand(&mut self, i: usize, j: usize, next: &mut [bool; CHUNK_COUNT]) -> bool {
+        let c = self.cells[j];
+        if (c == EMPTY || c == WATER || c == RAIN || c == OIL || c == SMOKE || c == STEAM)
+            && !self.moved[j]
+        {
+            self.swap_cells(i, j, next);
+            true
+        } else {
+            false
+        }
+    }
+
+    #[inline(always)]
+    fn move_liquid(&mut self, i: usize, x: usize, y: usize, next: &mut [bool; CHUNK_COUNT]) {
+        let alt = self.steps.is_multiple_of(2);
         if y + 1 < GRID_H {
-            let j = i + GRID_W;
-            if !self.moved[j] && Self::can_liquid_move_into(self.cells[j]) {
-                self.swap_cells(i, j, next);
+            let down = i + GRID_W;
+            if self.try_liquid(i, down, next) {
                 return;
             }
-        }
-        // Diagonal down, direction alternates with tick parity.
-        let alt = self.steps.is_multiple_of(2);
-        let dirs: [i32; 2] = if alt { [-1, 1] } else { [1, -1] };
-        if y + 1 < GRID_H {
-            for dx in dirs {
-                let nx = x as i32 + dx;
-                let ny = y as i32 + 1;
-                if Self::in_bounds(nx, ny) {
-                    let j = ny as usize * GRID_W + nx as usize;
-                    if !self.moved[j] && Self::can_liquid_move_into(self.cells[j]) {
-                        self.swap_cells(i, j, next);
-                        return;
-                    }
+            if alt {
+                if x > 0 && self.try_liquid(i, down - 1, next) {
+                    return;
                 }
-            }
-        }
-        // Spread sideways (one cell per tick keeps the sim cheap and stable).
-        for dx in dirs {
-            let nx = x as i32 + dx;
-            if Self::in_bounds(nx, y as i32) {
-                let j = y * GRID_W + nx as usize;
-                if !self.moved[j] && Self::can_liquid_move_into(self.cells[j]) {
-                    self.swap_cells(i, j, next);
+                if x + 1 < GRID_W && self.try_liquid(i, down + 1, next) {
+                    return;
+                }
+            } else {
+                if x + 1 < GRID_W && self.try_liquid(i, down + 1, next) {
+                    return;
+                }
+                if x > 0 && self.try_liquid(i, down - 1, next) {
                     return;
                 }
             }
         }
-        // Rain that cannot fall becomes water on the next tick.
-        let _ = cell;
-    }
-
-    fn move_sand(&mut self, i: usize, x: usize, y: usize, next: &mut [bool; CHUNK_COUNT]) {
-        if y + 1 < GRID_H {
-            let j = i + GRID_W;
-            if !self.moved[j] && Self::can_sand_move_into(self.cells[j]) {
-                self.swap_cells(i, j, next);
+        if alt {
+            if x > 0 && self.try_liquid(i, i - 1, next) {
                 return;
             }
-            let alt = self.steps.is_multiple_of(2);
-            let dirs: [i32; 2] = if alt { [-1, 1] } else { [1, -1] };
-            for dx in dirs {
-                let nx = x as i32 + dx;
-                let ny = y as i32 + 1;
-                if Self::in_bounds(nx, ny) {
-                    let j = ny as usize * GRID_W + nx as usize;
-                    if !self.moved[j] && Self::can_sand_move_into(self.cells[j]) {
-                        self.swap_cells(i, j, next);
-                        return;
-                    }
+            if x + 1 < GRID_W {
+                let _ = self.try_liquid(i, i + 1, next);
+            }
+        } else {
+            if x + 1 < GRID_W && self.try_liquid(i, i + 1, next) {
+                return;
+            }
+            if x > 0 {
+                let _ = self.try_liquid(i, i - 1, next);
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn move_sand(&mut self, i: usize, x: usize, y: usize, next: &mut [bool; CHUNK_COUNT]) {
+        if y + 1 < GRID_H {
+            let down = i + GRID_W;
+            if self.try_sand(i, down, next) {
+                return;
+            }
+            if self.steps.is_multiple_of(2) {
+                if x > 0 && self.try_sand(i, down - 1, next) {
+                    return;
+                }
+                if x + 1 < GRID_W {
+                    let _ = self.try_sand(i, down + 1, next);
+                }
+            } else {
+                let moved = x + 1 < GRID_W && self.try_sand(i, down + 1, next);
+                if !moved && x > 0 {
+                    let _ = self.try_sand(i, down - 1, next);
                 }
             }
         }
