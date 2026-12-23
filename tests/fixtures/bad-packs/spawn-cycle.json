@@ -1,0 +1,22 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "core.loop-a",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [],
+    "material": "wood",
+    "spawns": ["core.loop-b"],
+    "parts": [{ "part": "core.prop-bolt", "pos": [0, 0], "color": "wood_primary", "joint": null }]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "core.loop-b",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [],
+    "material": "wood",
+    "spawns": ["core.loop-a"],
+    "parts": [{ "part": "core.prop-bolt", "pos": [0, 0], "color": "wood_dark", "joint": null }]
+  }
+]

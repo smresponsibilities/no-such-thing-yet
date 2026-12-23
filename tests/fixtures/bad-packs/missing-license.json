@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "core.unlicensed",
+  "rig": "rigid",
+  "traits": [],
+  "material": "wood",
+  "parts": [{ "part": "core.prop-bolt", "pos": [0, 0], "color": "wood_primary", "joint": null }]
+}

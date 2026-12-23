@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "description": "v0.3 (NSTY-301) IP denylist: trademarks, franchises, consumer brands and profanity checked against pack ids, names and aliases. Matching is case-insensitive on whole words/phrases.",
+  "trademarks": [
+    "mario", "luigi", "pokemon", "pikachu", "zelda", "link", "minecraft", "creeper", "fortnite", "roblox",
+    "sonic", "tetris", "pacman", "pac-man", "angry birds", "among us", "kirby", "metroid", "halo", "doom",
+    "skyrim", "fallout", "witcher", "overwatch", "league of legends", "world of warcraft", "starcraft",
+    "diablo", "call of duty", "battlefield", "grand theft auto", "gta", "resident evil", "street fighter",
+    "mortal kombat", "tekken", "final fantasy", "dragon quest", "kingdom hearts", "animal crossing",
+    "splatoon", "star fox", "donkey kong", "yoshi", "bowser", "peach", "waluigi", "wario",
+    "disney", "mickey", "minnie", "donald duck", "goofy", "pixar", "marvel", "avengers", "spider-man",
+    "spiderman", "iron man", "captain america", "thor", "hulk", "batman", "superman", "wonder woman",
+    "justice league", "star wars", "jedi", "sith", "lightsaber", "darth vader", "mandalorian", "grogu",
+    "harry potter", "hogwarts", "muggle", "quidditch", "lord of the rings", "hobbit", "gandalf",
+    "game of thrones", "targaryen", "hogwarts", "barbie", "hello kitty", "kawaii kitty", "hot wheels",
+    "nerf", "lego", "duplo", "playmobil", "funko", "nintendo", "sega", "playstation", "xbox",
+    "atari", "gameboy", "game boy", "wii", "switch", "steam deck", "gizmo"
+  ],
+  "brands": [
+    "coca-cola", "coca cola", "coke", "pepsi", "sprite", "fanta", "red bull", "monster energy",
+    "starbucks", "mcdonalds", "mcdonald's", "burger king", "kfc", "subway", "dominos", "pizza hut",
+    "nike", "adidas", "puma", "reebok", "under armour", "gucci", "prada", "louis vuitton", "chanel",
+    "rolex", "tesla", "ferrari", "lamborghini", "porsche", "bmw", "mercedes", "audi", "toyota",
+    "honda", "ford", "jeep", "apple iphone", "iphone", "ipad", "android", "samsung", "galaxy phone",
+    "google", "amazon", "facebook", "instagram", "tiktok", "twitter", "youtube", "whatsapp", "netflix",
+    "spotify", "uber", "airbnb", "paypal", "visa", "mastercard", "bitcoin", "ethereum"
+  ],
+  "profanity": [
+    "fuck", "fucks", "fucked", "fucker", "fucking", "shit", "shits", "shitty", "bitch", "bitches",
+    "asshole", "bastard", "damn", "cunt", "dick", "cock", "pussy", "whore", "slut", "piss", "twat",
+    "wanker", "bollocks", "prick", "nigger", "nigga", "faggot", "retard", "rape", "porn", "porno",
+    "nazi", "hitler", "slur"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "core.plumber",
+  "license": "CC0-1.0",
+  "rig": "rigid",
+  "traits": [],
+  "material": "wood",
+  "aliases": ["mario"],
+  "parts": [{ "part": "core.prop-bolt", "pos": [0, 0], "color": "accent_warm", "joint": null }]
+}
