@@ -124,7 +124,8 @@ try {
       await pageVisual.waitForFunction(() => { const a = window.__nstyDebugStats().atlas; return a && a.loaded && a.width >= 512; }, null, { timeout: 15000 });
       const visualPrompts = ['giant flaming anvil', 'cat', 'duck', 'balloon', 'tree', 'fan', 'ice', 'chai'];
       await pageVisual.evaluate((list) => {
-        for (const p of list) window.__nstyBridge.spawn(p);
+        // Spread the 8 objects across the bottom so each one is fully visible in the screenshot.
+        list.forEach((p, i) => window.__nstyBridge.spawn(p, 0.75 + i * 0.92, 1.3));
         window.__nstyStep(45);
       }, visualPrompts);
       await pageVisual.waitForFunction(() => {
