@@ -1,4 +1,4 @@
-import { floatsToParts, } from './protocol.js';
+import { GRID_BYTES, GRID_OFFSET, floatsToParts, } from './protocol.js';
 /** Wrap a real Worker as a transport. Uses module workers; no SharedArrayBuffer needed. */
 export class BrowserWorkerTransport {
     worker;
@@ -80,6 +80,8 @@ export class FrameBridge {
             partCount: msg.partCount,
             stats: msg.stats,
             ackedBuffer: false,
+            gridRevision: msg.gridRevision,
+            gridCells: msg.gridCells,
         };
         this.lastStats = msg.stats;
         // Copy newly seen discrete events. The worker keeps them queued until acked.
@@ -94,7 +96,16 @@ export class FrameBridge {
         this.seenEventSeq = maxSeq;
         this.receivedEventSeq = Math.max(this.receivedEventSeq, msg.eventHighWater);
         const parts = this.latest ? floatsToParts(new Float32Array(msg.buffer, 0, msg.partCount * 12), msg.partCount) : [];
-        this.options.onFrame?.(parts, { seq: msg.seq, slot: msg.slot, partCount: msg.partCount, stats: msg.stats });
+        const grid = msg.gridCells > 0 ? new Uint8Array(msg.buffer, GRID_OFFSET, GRID_BYTES) : undefined;
+        this.options.onFrame?.(parts, {
+            seq: msg.seq,
+            slot: msg.slot,
+            partCount: msg.partCount,
+            stats: msg.stats,
+            grid,
+            gridRevision: msg.gridRevision,
+            gridCells: msg.gridCells,
+        });
     }
     /** Return the current frame's buffer to the worker. */
     ackLatest() {
@@ -135,7 +146,14 @@ export class FrameBridge {
     get latestMeta() {
         if (!this.latest)
             return null;
-        return { seq: this.latest.seq, slot: this.latest.slot, partCount: this.latest.partCount, stats: this.latest.stats };
+        return {
+            seq: this.latest.seq,
+            slot: this.latest.slot,
+            partCount: this.latest.partCount,
+            stats: this.latest.stats,
+            gridRevision: this.latest.gridRevision,
+            gridCells: this.latest.gridCells,
+        };
     }
     get debugStats() {
         return { stats: this.lastStats, pendingEvents: this.pendingEvents.length, seenEventSeq: this.seenEventSeq, ackedEventSeq: this.ackedEventSeq };

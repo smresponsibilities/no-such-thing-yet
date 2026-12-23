@@ -22,6 +22,7 @@ export function measureBundle() {
     js: [
       'dist/main.js',
       'dist/core.js',
+      'dist/lexicon.js',
       ...walk('dist/worker', ['.js']),
       ...walk('dist/renderer', ['.js']),
       ...walk('dist/audio', ['.js']),

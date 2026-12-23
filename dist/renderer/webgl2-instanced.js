@@ -3,7 +3,25 @@
 // active atlas in ONE gl.drawElementsInstanced() call. Fragment shader drives
 // adjective/state effects from stateFlags_bitmask (flaming rim-glow, frozen
 // crystal tint, wet darkening, electrified arc pulse, metallic specular, ghostly alpha).
-import { PART_FLOATS, PART_BYTES, STATE_FLAGS } from '../worker/protocol.js';
+import { PART_FLOATS, PART_BYTES, GRID_W, GRID_H, GRID_BYTES, STATE_FLAGS, gridHasContent } from '../worker/protocol.js';
+const GRID_VERT_SRC = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 a_pos; // clip-space fullscreen quad
+out vec2 v_uv;
+void main() {
+  v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+const GRID_FRAG_SRC = `#version 300 es
+precision highp float;
+uniform sampler2D u_grid;
+in vec2 v_uv;
+out vec4 outColor;
+void main() {
+  vec4 c = texture(u_grid, v_uv);
+  if (c.a <= 0.0) discard;
+  outColor = c;
+}`;
 const VERT_SRC = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 a_quad;
@@ -39,7 +57,9 @@ out vec4 outColor;
 void main() {
   vec4 tex = texture(u_atlas, v_uv);
   // Atlas tiles are already colored; apply the object color token as a gentle tint so silhouettes stay readable.
-  vec3 col = tex.rgb * mix(vec3(1.0), v_tint.rgb, 0.35);
+  // TINT_MODE (bit 7) requests a full recolor multiply for neutral palette-swapped tiles.
+  bool tintMode = (v_flags & 128u) != 0u;
+  vec3 col = tex.rgb * mix(vec3(1.0), v_tint.rgb, tintMode ? 1.0 : 0.35);
   float alpha = tex.a * v_tint.a;
   vec2 p = v_uv * u_atlasSize;
   // Signed distance-ish rim from texture alpha edge.
@@ -96,7 +116,14 @@ export class WebGL2Renderer {
     instances = 0;
     bufferUploads = 0;
     atlasUploads = 0;
+    gridUploads = 0;
+    gridUploadedRevision = -1;
     contextLost = false;
+    gridProgram = null;
+    gridVao = null;
+    gridVbo = null;
+    gridTex = null;
+    gridSampler = null;
     lostHandler = null;
     constructor(canvas, gl, opts = {}) {
         this.canvas = canvas;
@@ -263,8 +290,67 @@ export class WebGL2Renderer {
         this.instances += partCount;
         return 1;
     }
-    /** Render multiple atlas batches; returns draw calls issued this frame. */
-    renderBatches(batches, timeSec = 0) {
+    /** Lazily create the tiny fullscreen-quad program + texture for the cellular grid. */
+    ensureGridResources() {
+        if (this.gridProgram)
+            return;
+        const gl = this.gl;
+        const vs = this.compile(gl.VERTEX_SHADER, GRID_VERT_SRC);
+        const fs = this.compile(gl.FRAGMENT_SHADER, GRID_FRAG_SRC);
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+            throw new Error('grid program link failed: ' + gl.getProgramInfoLog(prog));
+        }
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        this.gridProgram = prog;
+        this.gridSampler = gl.getUniformLocation(prog, 'u_grid');
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const quad = new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]);
+        const vbo = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, quad, gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(prog, 'a_pos');
+        gl.enableVertexAttribArray(loc < 0 ? 0 : loc);
+        gl.vertexAttribPointer(loc < 0 ? 0 : loc, 2, gl.FLOAT, false, 0, 0);
+        gl.bindVertexArray(null);
+        gl.bindBuffer(gl.ARRAY_BUFFER, null);
+        this.gridVao = vao;
+        this.gridVbo = vbo;
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, GRID_W, GRID_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        this.gridTex = tex;
+    }
+    /** One dynamic grid upload via texSubImage2D (never reallocates the texture). */
+    uploadGrid(rgba) {
+        const gl = this.gl;
+        this.ensureGridResources();
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.gridTex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GRID_W, GRID_H, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+        this.gridUploads++;
+    }
+    drawGrid() {
+        const gl = this.gl;
+        gl.useProgram(this.gridProgram);
+        gl.bindVertexArray(this.gridVao);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, this.gridTex);
+        gl.uniform1i(this.gridSampler, 1);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.bindVertexArray(null);
+    }
+    /** Render multiple atlas batches (and the optional cellular grid); returns draw calls issued this frame. */
+    renderBatches(batches, timeSec = 0, grid, gridRevision = 0) {
         const gl = this.gl;
         this.drawCalls = 0;
         this.instances = 0;
@@ -273,6 +359,18 @@ export class WebGL2Renderer {
         gl.viewport(0, 0, this.canvas.width, this.canvas.height);
         gl.clearColor(0.749, 0.89, 1.0, 1.0);
         gl.clear(gl.COLOR_BUFFER_BIT);
+        if (grid && grid.length === GRID_BYTES && gridHasContent(grid)) {
+            this.ensureGridResources();
+            if (gridRevision !== this.gridUploadedRevision) {
+                this.uploadGrid(grid);
+                this.gridUploadedRevision = gridRevision;
+            }
+            this.drawGrid();
+            this.drawCalls++;
+        }
+        else if (grid && grid.length === GRID_BYTES) {
+            this.gridUploadedRevision = -1;
+        }
         let calls = 0;
         for (const b of batches)
             calls += this.renderBatch(b.instances, b.partCount, timeSec);
@@ -295,6 +393,17 @@ export class WebGL2Renderer {
             gl.deleteBuffer(this.instanceVbo);
         if (this.atlasTex)
             gl.deleteTexture(this.atlasTex);
+        if (this.gridProgram)
+            gl.deleteProgram(this.gridProgram);
+        if (this.gridVao)
+            gl.deleteVertexArray(this.gridVao);
+        if (this.gridVbo)
+            gl.deleteBuffer(this.gridVbo);
+        if (this.gridTex)
+            gl.deleteTexture(this.gridTex);
+        this.gridProgram = null;
+        this.gridVao = null;
+        this.gridTex = null;
         this.program = null;
         this.vao = null;
     }

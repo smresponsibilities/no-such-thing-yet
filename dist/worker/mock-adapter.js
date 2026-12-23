@@ -65,6 +65,9 @@ export class MockAdapter {
         if (b)
             b.vx = NaN;
     }
+    /** The JS mock does not simulate the cellular grid; return an empty grid buffer. */
+    grid() { return null; }
+    prepareBenchGrid() { }
     clear(seed) {
         this.bodies = [];
         this.queue = [];

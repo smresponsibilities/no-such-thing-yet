@@ -352,6 +352,68 @@ pub fn hash_str(s: &str) -> u64 {
     h
 }
 
+/// Adjective conflict groups: within a group the rightmost adjective wins (NSTY-205).
+pub fn adjective_group(adj: &str) -> Option<&'static str> {
+    match adj {
+        "giant" | "tiny" => Some("size"),
+        "heavy" | "light" => Some("weight"),
+        "flying" => Some("flight"),
+        "flaming" | "fireproof" | "flammable" => Some("fire"),
+        _ => None,
+    }
+}
+
+pub fn is_adjective_word(w: &str) -> bool {
+    matches!(
+        w,
+        "giant" | "tiny" | "flaming" | "heavy" | "flying" | "fireproof" | "flammable" | "light"
+    )
+}
+
+/// Resolve stacked adjectives deterministically: rightmost wins per conflict group,
+/// and at most 3 stacked adjectives are kept (the rightmost three).
+pub fn resolve_stacked_adjectives(adjs: &[String]) -> Vec<String> {
+    // Keep at most the rightmost 3 stacked adjectives, then resolve conflicts rightmost-wins.
+    let src = if adjs.len() > 3 {
+        &adjs[adjs.len() - 3..]
+    } else {
+        adjs
+    };
+    let mut out: Vec<String> = Vec::new();
+    for a in src {
+        if let Some(g) = adjective_group(a) {
+            out.retain(|b| adjective_group(b) != Some(g));
+        }
+        out.push(a.clone());
+    }
+    out
+}
+
+/// Pack precedence: Active Country (4) > Active Continent (3) > Core (2) > Guest (1) > inactive (0).
+pub fn pack_precedence(
+    pack_id: &str,
+    active_country: Option<&str>,
+    active_continent: Option<&str>,
+) -> u8 {
+    if let Some(c) = active_country {
+        if pack_id == format!("country:{c}") {
+            return 4;
+        }
+    }
+    if let Some(c) = active_continent {
+        if pack_id == format!("continent:{c}") {
+            return 3;
+        }
+    }
+    if pack_id == "core" {
+        return 2;
+    }
+    if pack_id.starts_with("country:") || pack_id.starts_with("continent:") {
+        return 0;
+    }
+    1
+}
+
 pub fn apply_adjective(t: &mut Traits, adj: &str) -> bool {
     match adj {
         "giant" => {
@@ -373,6 +435,15 @@ pub fn apply_adjective(t: &mut Traits, adj: &str) -> bool {
         "flying" => {
             t.buoyant = true;
             t.mass *= 0.3;
+        }
+        "light" => {
+            t.mass *= 0.5;
+        }
+        "fireproof" => {
+            t.flammable = false;
+        }
+        "flammable" => {
+            t.flammable = true;
         }
         _ => return false,
     }
@@ -789,18 +860,24 @@ impl World {
     }
 
     fn resolve_word(&self, prompt: &str) -> (String, Option<String>, Vec<String>) {
-        let words: Vec<String> = prompt
+        // Native-script + Romanized aliases (NSTY-205).
+        let mapped = prompt
             .to_lowercase()
+            .replace("चाय", "chai")
+            .replace("पतंग", "patang")
+            .replace("दिया", "diya");
+        let words: Vec<String> = mapped
             .split_whitespace()
-            .map(|s| s.to_string())
+            .map(|s| match s {
+                "patang" => "kite".to_string(),
+                "diya" => "lamp".to_string(),
+                _ => s.to_string(),
+            })
             .collect();
         let mut adjs = Vec::new();
         let mut rest = Vec::new();
         for w in words {
-            if matches!(
-                w.as_str(),
-                "giant" | "tiny" | "flaming" | "heavy" | "flying"
-            ) {
+            if is_adjective_word(&w) {
                 adjs.push(w);
             } else {
                 rest.push(w);
@@ -833,7 +910,7 @@ impl World {
             // Deterministic hash fallback for unmapped words.
             traits.mass = 1.0 + (hash % 5) as f32;
         }
-        for a in &adjs {
+        for a in &resolve_stacked_adjectives(&adjs) {
             apply_adjective(&mut traits, a);
         }
         apply_word_traits(&mut traits, &prompt_lower);
@@ -3150,5 +3227,64 @@ mod tests {
         let rig = entity_by_id(&w, id).rig.as_ref().unwrap();
         assert_eq!(rig.broken, 0, "normal rope drop should not snap");
         assert_all_finite(&w);
+    }
+
+    // ---- NSTY-205: stacked adjectives, rightmost wins, aliases, pack precedence ----
+
+    #[test]
+    fn stacked_adjectives_rightmost_wins_and_aliases() {
+        let mut w = World::new(17, WorldConfig::default());
+        let a = w.spawn_entity("giant tiny anvil", Some([2.0, 1.0]));
+        assert!(entity_by_id(&w, a).traits.size < 0.75, "giant tiny -> tiny");
+        let b = w.spawn_entity("tiny giant anvil", Some([3.0, 1.0]));
+        assert!(
+            entity_by_id(&w, b).traits.size >= 1.9,
+            "tiny giant -> giant"
+        );
+        let f1 = w.spawn_entity("fireproof flammable wood", Some([4.0, 1.0]));
+        assert!(
+            entity_by_id(&w, f1).traits.flammable,
+            "fireproof flammable -> flammable"
+        );
+        let f2 = w.spawn_entity("flammable fireproof wood", Some([5.0, 1.0]));
+        assert!(
+            !entity_by_id(&w, f2).traits.flammable,
+            "flammable fireproof -> fireproof"
+        );
+        let stack = w.spawn_entity("giant heavy flaming anvil", Some([6.0, 1.0]));
+        let e = entity_by_id(&w, stack);
+        assert!(e.traits.size >= 1.9, "three stacked adjectives: giant");
+        assert!(e.traits.mass > 5.0, "three stacked adjectives: heavy");
+        assert!(e.burning > 0, "three stacked adjectives: flaming");
+        // At most 3 adjectives: the rightmost three win.
+        let many: Vec<String> = ["giant", "heavy", "flying", "light"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert_eq!(resolve_stacked_adjectives(&many), vec!["flying", "light"]);
+        // Native script + Romanized aliases.
+        let c = w.spawn_entity("चाय", Some([1.0, 2.0]));
+        assert_eq!(entity_by_id(&w, c).word_id, "core.chai");
+        let p = w.spawn_entity("patang", Some([2.0, 2.0]));
+        assert_eq!(entity_by_id(&w, p).word_id, "core.kite");
+        let d = w.spawn_entity("दिया", Some([3.0, 2.0]));
+        assert_eq!(entity_by_id(&w, d).word_id, "core.lamp");
+    }
+
+    #[test]
+    fn pack_precedence_country_continent_core() {
+        assert!(
+            pack_precedence("country:in", Some("in"), Some("asia"))
+                > pack_precedence("continent:asia", Some("in"), Some("asia"))
+        );
+        assert!(
+            pack_precedence("continent:asia", Some("in"), Some("asia"))
+                > pack_precedence("core", Some("in"), Some("asia"))
+        );
+        assert!(
+            pack_precedence("core", Some("in"), Some("asia"))
+                > pack_precedence("country:jp", Some("in"), Some("asia"))
+        );
+        assert!(pack_precedence("core", None, None) > pack_precedence("guest", None, None));
     }
 }

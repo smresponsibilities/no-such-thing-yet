@@ -6,6 +6,12 @@ export const PART_BYTES = PART_FLOATS * 4; // 48
 export const RING_SLOTS = 3;
 export const EVENT_RING_SLOTS = 64;
 export const MAX_EVENT_BACKLOG = 64;
+// Cellular grid payload (NSTY-201): 256x144 RGBA8 packed after the part area in each ring slot.
+export const GRID_W = 256;
+export const GRID_H = 144;
+export const GRID_BYTES = GRID_W * GRID_H * 4;
+export const MAX_PARTS = 4000;
+export const GRID_OFFSET = MAX_PARTS * PART_BYTES;
 export const F32_BYTES = 4;
 export const OFFSET = {
     x: 0,
@@ -30,6 +36,7 @@ export const STATE_FLAGS = {
     METALLIC: 1 << 4,
     GHOSTLY: 1 << 5,
     GIANT: 1 << 6,
+    TINT_MODE: 1 << 7,
 };
 export function packPart(part) {
     const buf = new ArrayBuffer(PART_BYTES);
@@ -81,6 +88,14 @@ export function floatsToParts(floats, count = Math.floor(floats.length / PART_FL
 }
 export function hasFlag(flags, flag) {
     return (flags & flag) !== 0;
+}
+/** True when any grid pixel has non-zero alpha (cheap early-out for texture upload). */
+export function gridHasContent(grid) {
+    for (let i = 3; i < grid.length; i += 4) {
+        if (grid[i] !== 0)
+            return true;
+    }
+    return false;
 }
 export function rgbaToCss(tint) {
     const r = (tint >>> 24) & 0xff;

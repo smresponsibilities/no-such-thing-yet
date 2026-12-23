@@ -5,6 +5,8 @@ import { WebGL2Renderer } from './renderer/webgl2-instanced.js';
 import { Canvas2DRenderer } from './renderer/canvas2d-fallback.js';
 import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/atlas-cache.js';
 import { FoleySynth } from './audio/foley-synth.js';
+import { createDefaultLexicon } from './lexicon.js';
+import type { LexEntry } from './lexicon.js';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const input = document.getElementById('prompt') as HTMLInputElement;
@@ -56,6 +58,44 @@ if (!useWasmPipeline) {
   const atlasCache = new AtlasCache({ maxAtlases: 4, maxVramBytes: 64 * 1024 * 1024 });
   const guestScratch = new GuestScratchAtlas();
   guestScratch.alloc(64, 64); // keep one guest glyph cell resident for off-region items
+  const lexicon = createDefaultLexicon();
+  const loadedPacks = new Map<string, { packId: string; ms: number; parts: number; entries: number }>();
+  // Lazy pack loader: fetch a region/guest pack only when asked, stamp guest parts into the scratch atlas.
+  const loadPack = async (packId: string) => {
+    const cached = loadedPacks.get(packId);
+    if (cached) return { ...cached, cached: true };
+    const t0 = performance.now();
+    const res = await fetch(new URL(`./packs/${packId}.pack.json`, import.meta.url).href);
+    if (!res.ok) throw new Error(`pack ${packId} failed to load: ${res.status}`);
+    const doc: any = await res.json();
+    const parts: any[] = Array.isArray(doc.parts) ? doc.parts : [];
+    const allocations: any[] = [];
+    for (const p of parts) {
+      let a = guestScratch.alloc(p.w ?? 64, p.h ?? 64);
+      if (!a) {
+        guestScratch.clear();
+        guestScratch.alloc(64, 64);
+        a = guestScratch.alloc(p.w ?? 64, p.h ?? 64);
+      }
+      if (a) allocations.push(a);
+    }
+    const entries: LexEntry[] = (doc.entries ?? []).map((e: any) => ({ ...e, packId: e.packId ?? packId }));
+    lexicon.addEntries(entries);
+    const rec = {
+      packId,
+      ms: Math.round((performance.now() - t0) * 100) / 100,
+      parts: parts.length,
+      entries: entries.length,
+    };
+    loadedPacks.set(packId, rec);
+    return { ...rec, cached: false, allocations };
+  };
+  (window as any).__nstyLexicon = {
+    parse: (text: string) => lexicon.parse(text),
+    loadPack,
+    loadedPacks: () => [...loadedPacks.keys()],
+    guestScratch: () => ({ used: guestScratch.used, bytes: guestScratch.usedBytes }),
+  };
   const audio = new FoleySynth();
   let framesRendered = 0;
   let paused = false;
@@ -184,8 +224,10 @@ if (!useWasmPipeline) {
   function spawn(): void {
     const v = input.value.trim();
     if (!v) return;
-    bridge.spawn(v);
-    status.textContent = 'Queued ' + v;
+    const parsed = lexicon.parse(v);
+    const prompt = parsed.canonicalPrompt || v;
+    bridge.spawn(prompt);
+    status.textContent = 'Queued ' + prompt;
     input.value = '';
   }
   document.getElementById('spawn')!.addEventListener('click', spawn);

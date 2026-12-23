@@ -1,5 +1,5 @@
 // Canvas2D fallback renderer: reads the exact same flat 12-float instance frame.
-import { STATE_FLAGS, hasFlag, rgbaToCss } from '../worker/protocol.js';
+import { STATE_FLAGS, GRID_W, GRID_H, GRID_BYTES, hasFlag, rgbaToCss, gridHasContent } from '../worker/protocol.js';
 /**
  * Draw a list of part instances to a 2D canvas.
  * World units are meters; world is 8 x 4.5 m mapped to 800 x 450 px.
@@ -10,6 +10,8 @@ export class Canvas2DRenderer {
     ctx;
     drawCalls = 0;
     partsDrawn = 0;
+    gridUploads = 0;
+    gridCanvas = null;
     constructor(canvas, pxPerMeter = 100) {
         this.canvas = canvas;
         this.pxPerMeter = pxPerMeter;
@@ -18,7 +20,7 @@ export class Canvas2DRenderer {
             throw new Error('2d context unavailable');
         this.ctx = ctx;
     }
-    render(parts) {
+    render(parts, grid) {
         const ctx = this.ctx;
         const W = this.canvas.width, H = this.canvas.height;
         const scale = W / 8;
@@ -28,8 +30,26 @@ export class Canvas2DRenderer {
         // water zone
         ctx.fillStyle = 'rgba(78,168,222,0.35)';
         ctx.fillRect(0, 3.9 * scale, W, H - 3.9 * scale);
+        let gridDrawn = false;
+        if (grid && grid.length === GRID_BYTES && gridHasContent(grid)) {
+            if (!this.gridCanvas) {
+                this.gridCanvas = document.createElement('canvas');
+                this.gridCanvas.width = GRID_W;
+                this.gridCanvas.height = GRID_H;
+            }
+            const gctx = this.gridCanvas.getContext('2d');
+            if (gctx) {
+                const img = new ImageData(new Uint8ClampedArray(grid), GRID_W, GRID_H);
+                gctx.putImageData(img, 0, 0);
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(this.gridCanvas, 0, 0, W, H);
+                ctx.imageSmoothingEnabled = true;
+                this.gridUploads++;
+                gridDrawn = true;
+            }
+        }
         this.partsDrawn = 0;
-        let calls = 0;
+        let calls = gridDrawn ? 1 : 0;
         for (const p of parts) {
             const x = p.x * scale, y = p.y * scale;
             const w = p.sx * scale, h = p.sy * scale;

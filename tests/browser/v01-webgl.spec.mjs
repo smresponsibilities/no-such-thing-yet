@@ -150,6 +150,57 @@ try {
       results.push(`chromium(visual): 8 objects screenshot artifacts/v01-visual.png`);
       await pageVisual.close();
 
+      // --- 1c. v0.2 lexicon: lazy guest pack load under 150 ms simulated network latency ---
+      const pageLex = await browser.newPage({ viewport: { width: 900, height: 650 } });
+      const errorsLex = [];
+      watch(pageLex, errorsLex);
+      let guestFetches = 0;
+      await pageLex.route('**/packs/guest.pack.json', async (route) => {
+        guestFetches++;
+        await new Promise((r) => setTimeout(r, 150));
+        await route.continue();
+      });
+      await pageLex.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+      await waitForWasmReady(pageLex);
+      const lexBefore = await pageLex.evaluate(() => ({
+        scratchUsed: window.__nstyLexicon.guestScratch().used,
+        chai: window.__nstyLexicon.parse('चाय').canonicalPrompt,
+        patang: window.__nstyLexicon.parse('patang').nouns[0].canonical,
+        lotusUnknown: window.__nstyLexicon.parse('lotus').unknown.length,
+      }));
+      assert.equal(lexBefore.chai, 'chai', 'Devanagari chai resolves to chai');
+      assert.equal(lexBefore.patang, 'kite', 'Romanized patang resolves to kite');
+      assert.equal(lexBefore.lotusUnknown, 1, 'guest pack word is unknown before lazy load');
+      const lazy = await pageLex.evaluate(async () => {
+        const t0 = performance.now();
+        const first = await window.__nstyLexicon.loadPack('guest');
+        const wallMs = performance.now() - t0;
+        const t1 = performance.now();
+        const second = await window.__nstyLexicon.loadPack('guest');
+        const cachedMs = performance.now() - t1;
+        return {
+          first, wallMs, second, cachedMs,
+          parsed: window.__nstyLexicon.parse('giant lotus'),
+          scratch: window.__nstyLexicon.guestScratch(),
+          loaded: window.__nstyLexicon.loadedPacks(),
+        };
+      });
+      assert.ok(lazy.wallMs >= 140, `guest pack fetch honored the 150 ms simulated latency (got ${lazy.wallMs.toFixed(1)} ms)`);
+      assert.ok(lazy.wallMs < 3000, `lazy guest pack loaded promptly (${lazy.wallMs.toFixed(1)} ms)`);
+      assert.equal(lazy.first.cached, false, 'first load fetched the guest pack');
+      assert.equal(lazy.first.parts, 1, 'guest pack declared one guest scratch part');
+      assert.equal(lazy.second.cached, true, 'second load is served from cache');
+      assert.ok(lazy.cachedMs < 50, `cached pack load is fast (${lazy.cachedMs.toFixed(2)} ms)`);
+      assert.equal(guestFetches, 1, 'guest pack fetched exactly once');
+      assert.equal(lazy.parsed.nouns[0].packId, 'guest', 'lotus now resolves to the guest pack');
+      assert.equal(lazy.parsed.nouns[0].canonical, 'lotus');
+      assert.equal(lazy.scratch.used, lexBefore.scratchUsed + 1, 'guest scratch atlas allocated the lazy pack glyph cell');
+      assert.ok(lazy.loaded.includes('guest'), 'guest pack recorded as loaded');
+      assert.deepEqual(errorsLex, [], 'zero errors during lazy pack load');
+      console.log(`ok e2e lexicon: lazy guest pack loaded in ${lazy.wallMs.toFixed(1)} ms (>=150 ms simulated latency), cached ${lazy.cachedMs.toFixed(2)} ms, guest scratch used=${lazy.scratch.used}`);
+      results.push(`chromium(lexicon): lazy guest pack under 150 ms latency, guest scratch used=${lazy.scratch.used}`);
+      await pageLex.close();
+
       // --- 2a. Canvas2D fallback when getContext('webgl2') returns null ---
       const page2 = await browser.newPage({ viewport: { width: 900, height: 650 } });
       const errors2 = [];

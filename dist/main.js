@@ -4,6 +4,7 @@ import { WebGL2Renderer } from './renderer/webgl2-instanced.js';
 import { Canvas2DRenderer } from './renderer/canvas2d-fallback.js';
 import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/atlas-cache.js';
 import { FoleySynth } from './audio/foley-synth.js';
+import { createDefaultLexicon } from './lexicon.js';
 const canvas = document.getElementById('game');
 const input = document.getElementById('prompt');
 const status = document.getElementById('status');
@@ -61,6 +62,8 @@ if (!useWasmPipeline) {
 else {
     // ---- v0.1 pipeline: Worker + triple buffer + WebGL2/Canvas2D + WebAudio foley ----
     let latestParts = [];
+    let latestGrid = null;
+    let gridRevision = 0;
     let latestStats = null;
     let drawCalls = 0;
     let rendererKind = 'canvas2d';
@@ -70,6 +73,47 @@ else {
     const atlasCache = new AtlasCache({ maxAtlases: 4, maxVramBytes: 64 * 1024 * 1024 });
     const guestScratch = new GuestScratchAtlas();
     guestScratch.alloc(64, 64); // keep one guest glyph cell resident for off-region items
+    const lexicon = createDefaultLexicon();
+    const loadedPacks = new Map();
+    // Lazy pack loader: fetch a region/guest pack only when asked, stamp guest parts into the scratch atlas.
+    const loadPack = async (packId) => {
+        const cached = loadedPacks.get(packId);
+        if (cached)
+            return { ...cached, cached: true };
+        const t0 = performance.now();
+        const res = await fetch(new URL(`./packs/${packId}.pack.json`, import.meta.url).href);
+        if (!res.ok)
+            throw new Error(`pack ${packId} failed to load: ${res.status}`);
+        const doc = await res.json();
+        const parts = Array.isArray(doc.parts) ? doc.parts : [];
+        const allocations = [];
+        for (const p of parts) {
+            let a = guestScratch.alloc(p.w ?? 64, p.h ?? 64);
+            if (!a) {
+                guestScratch.clear();
+                guestScratch.alloc(64, 64);
+                a = guestScratch.alloc(p.w ?? 64, p.h ?? 64);
+            }
+            if (a)
+                allocations.push(a);
+        }
+        const entries = (doc.entries ?? []).map((e) => ({ ...e, packId: e.packId ?? packId }));
+        lexicon.addEntries(entries);
+        const rec = {
+            packId,
+            ms: Math.round((performance.now() - t0) * 100) / 100,
+            parts: parts.length,
+            entries: entries.length,
+        };
+        loadedPacks.set(packId, rec);
+        return { ...rec, cached: false, allocations };
+    };
+    window.__nstyLexicon = {
+        parse: (text) => lexicon.parse(text),
+        loadPack,
+        loadedPacks: () => [...loadedPacks.keys()],
+        guestScratch: () => ({ used: guestScratch.used, bytes: guestScratch.usedBytes }),
+    };
     const audio = new FoleySynth();
     let framesRendered = 0;
     let paused = false;
@@ -152,20 +196,21 @@ else {
         targetCanvas = fresh;
         c2dRenderer = makeCanvas2D(fresh);
     }
-    function render(parts) {
+    function render(parts, grid = latestGrid, rev = gridRevision) {
         const t = performance.now() / 1000;
         const r0 = benchMode ? performance.now() : 0;
         if (rendererKind === 'webgl2' && glRenderer) {
             atlasCache.beginFrame();
             atlasCache.use('core');
-            drawCalls = glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t);
+            glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t, grid, rev);
+            drawCalls = glRenderer.drawCalls;
             const err = glRenderer.gl.getError();
             if (err !== 0)
                 glError = err;
             framesRendered++;
         }
         else if (c2dRenderer) {
-            c2dRenderer.render(parts);
+            c2dRenderer.render(parts, grid);
             drawCalls = c2dRenderer.drawCalls;
             framesRendered++;
         }
@@ -184,12 +229,15 @@ else {
         onFrame: (parts, meta) => {
             latestParts = parts;
             latestStats = meta.stats;
+            gridRevision = meta.gridRevision ?? gridRevision;
+            // Copy the grid pixels only when the cellular grid is active; the buffer returns to the worker after onFrame.
+            latestGrid = meta.grid ? meta.grid.slice() : null;
             if (benchMode && typeof meta.stats.stepMsP50 === 'number') {
                 stepSamples.push(meta.stats.stepMsP50);
                 while (stepSamples.length > 240)
                     stepSamples.shift();
             }
-            render(parts);
+            render(parts, meta.grid ?? null, gridRevision);
         },
     });
     bridge.onError((m) => { status.dataset.error = m; });
@@ -212,8 +260,10 @@ else {
         const v = input.value.trim();
         if (!v)
             return;
-        bridge.spawn(v);
-        status.textContent = 'Queued ' + v;
+        const parsed = lexicon.parse(v);
+        const prompt = parsed.canonicalPrompt || v;
+        bridge.spawn(prompt);
+        status.textContent = 'Queued ' + prompt;
         input.value = '';
     }
     document.getElementById('spawn').addEventListener('click', spawn);
@@ -275,6 +325,11 @@ else {
             eventQueue: { backlog: dbg.stats?.eventBacklog ?? 0, pendingMain: dbg.pendingEvents, dropped: dbg.stats?.eventDropped ?? 0 },
             audio: audio.stats,
             memory: mem,
+            grid: {
+                cells: latestStats?.gridCells ?? 0,
+                revision: gridRevision,
+                uploads: glRenderer?.gridUploads ?? c2dRenderer?.gridUploads ?? 0,
+            },
             glError,
             contextLost: glRenderer?.contextLost ?? false,
             latestMeta: bridge.latestMeta,
@@ -317,6 +372,7 @@ else {
                 `bodies: ${s?.bodies ?? 0}  parts: ${latestParts.length}  drawCalls: ${drawCalls}`,
                 `step ms   p50: ${stepP50.toFixed(2)}  p95: ${stepP95.toFixed(2)}`,
                 `render ms p50: ${renderP50.toFixed(2)}  p95: ${renderP95.toFixed(2)}`,
+                `grid cells: ${latestStats?.gridCells ?? 0}`,
                 `NaN quarantined: ${s?.quarantined ?? 0}`,
             ].join('\n');
         };
@@ -332,13 +388,17 @@ else {
                     bridge.spawn(i % 2 === 0 ? 'giant flaming crate' : 'giant flaming balloon');
                 await waitTicks(15);
             }
+            else if (scenario === 'grid') {
+                // The worker fills the 256x144 fluid/fire/ice/heat grid before stepping.
+                await sleep(20);
+            }
             else {
                 // bodies: 300 awake rigid bodies; parts: fill to body cap then render 2000 instanced parts.
                 for (let i = 0; i < 320; i++)
                     bridge.spawn(['wood', 'stone', 'rubber ball', 'anvil', 'crate', 'cat'][i % 6]);
                 await waitTicks(70);
             }
-            const bench = await bridge.runBench(scenario, scenario === 'chaos' ? 300 : 240);
+            const bench = await bridge.runBench(scenario, scenario === 'chaos' ? 300 : scenario === 'grid' ? 180 : 240);
             // Measure main-thread render ms across 40 frames with the last frame data.
             const renderSamples = [];
             const syncSource = latestParts.length ? latestParts : [];
@@ -366,6 +426,8 @@ else {
                 quarantined: bench.quarantined,
                 bodies: bench.bodies,
                 parts: scenario === 'parts' ? 2000 : bench.parts,
+                gridCells: latestStats?.gridCells ?? 0,
+                gridUploads: glRenderer?.gridUploads ?? c2dRenderer?.gridUploads ?? 0,
                 engine: bridge.currentAdapter,
                 renderer: rendererKind,
             };

@@ -1,6 +1,6 @@
 //! NSTY-204: JSON-driven articulated multi-body rig templates.
 //!
-//! Templates and qualifier keywords live in `packs/core/rigs.json` (compiled in at
+//! Templates and qualifier keywords live in `crates/sim-core/rigs.json` (compiled in at
 //! build time via `include_str!`). No runtime file I/O, no hash maps.
 
 use serde::Deserialize;
@@ -58,8 +58,8 @@ pub struct RigJointDef {
 pub fn rig_file() -> &'static RigFile {
     static FILE: OnceLock<RigFile> = OnceLock::new();
     FILE.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../packs/core/rigs.json"))
-            .expect("valid packs/core/rigs.json")
+        serde_json::from_str(include_str!("../rigs.json"))
+            .expect("valid crates/sim-core/rigs.json")
     })
 }
 
