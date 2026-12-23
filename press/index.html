@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presskit — No Such Thing Yet</title>
+<meta name="description" content="Presskit for No Such Thing Yet: a free, open-source type-to-spawn deterministic physics sandbox. Fact sheet, Earth Atlas, country packs, situations, and proof stills.">
+<link rel="canonical" href="https://shivammahajan.com/no-such-thing-yet/">
+<style>
+  :root { --bg:#f4fbff; --ink:#14202b; --muted:#4b5d6e; --card:#ffffff; --line:#c9dcec; --accent:#1f6fb2; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 20px 16px 48px; }
+  header h1 { margin: 0 0 4px; font-size: 30px; }
+  header p { margin: 0 0 16px; color: var(--muted); }
+  nav a { color: var(--accent); margin-right: 14px; text-decoration: none; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 16px 0; }
+  h2 { margin: 0 0 10px; font-size: 20px; }
+  h3 { margin: 16px 0 6px; font-size: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { width: 34%; color: var(--muted); font-weight: 600; }
+  figure { margin: 14px 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--line); background: #bfe3ff; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  code { background: #eef5fb; padding: 1px 5px; border-radius: 4px; }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>No Such Thing Yet — Presskit</h1>
+  <p>Type a noun and an adjective. Words become deterministic physics objects in your browser.</p>
+  <nav><a href="../index.html">Play</a><a href="../earth/">Earth Atlas</a><a href="../forge/">Forge</a></nav>
+</header>
+
+<section>
+  <h2>Fact sheet</h2>
+  <table>
+    <tr><th>Canonical URL</th><td><a href="https://shivammahajan.com/no-such-thing-yet/">https://shivammahajan.com/no-such-thing-yet/</a></td></tr>
+    <tr><th>Source code</th><td><a href="https://github.com/smresponsibilities/no-such-thing-yet">github.com/smresponsibilities/no-such-thing-yet</a></td></tr>
+    <tr><th>What it is</th><td>Free, open-source, type-to-spawn physics sandbox. One canvas, one prompt. No download, no sign-up, no tracking, no runtime AI or LLM APIs.</td></tr>
+    <tr><th>Engines</th><td><code>?engine=js</code> (default, JavaScript + Canvas2D) and <code>?engine=wasm</code> (Rust + Rapier2D worker pipeline, triple-buffered frames, cellular fluid/fire/ice grid).</td></tr>
+    <tr><th>Determinism</th><td>Fixed-timestep simulation with seeded RNG. Same seed and same inputs give the same snapshot. Golden tapes and mutation checks run on Ubuntu and Windows in CI and must match byte-for-byte.</td></tr>
+    <tr><th>Licenses</th><td>Code: MIT. Original art kit, objects, and country packs: CC0-1.0.</td></tr>
+    <tr><th>Boot budget</th><td>Initial gzipped boot payload is checked against a 450 KB budget in CI. Region packs, the Earth Atlas, and alias tables lazy-load and are not part of the initial boot. No FPS or real-device performance numbers are claimed in this presskit.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>Earth Atlas, continents, and country packs</h2>
+  <ul>
+    <li><a href="../earth/">Vector Earth Atlas</a>: 195 ISO-2 country polygons plus Antarctica, with mouse and touch pan/zoom, well under the 40 KB gzipped asset budget.</li>
+    <li>Status colors: <strong>Playable</strong> (country pack exists), <strong>Continent-Seeded</strong> (continent pack provides defaults), <strong>Unmapped — Claim on GitHub!</strong> (open the Forge to draft a pack).</li>
+    <li>7 continent packs with distinct <code>WorldConfig</code> terrain and weather: Asia monsoon, Africa heat and dry gusts, Europe alpine stone, North America updrafts and lightning, South America rainforest rain, Oceania bushfire wind and returning boomerangs, Antarctica -25&nbsp;°C rapid freezing and low-friction ice.</li>
+    <li>Flagship India pack (<code>in</code>): 42 part-composed objects with Hinglish and Devanagari aliases such as <code>chai</code>/<code>चाय</code>, <code>auto</code>/<code>ऑटो</code>, <code>patang</code>/<code>पतंग</code>, <code>diya</code>/<code>दीया</code>.</li>
+    <li>Starter country packs: Japan (<code>jp</code>), Brazil (<code>br</code>), USA (<code>us</code>), Egypt (<code>eg</code>), 10 objects each with native and Romanized aliases.</li>
+    <li>Zero-code discovery: drop a folder under <code>packs/earth/&lt;continent&gt;/&lt;iso2&gt;/</code> and <code>npm run build:packs</code> compiles its atlas, routes its aliases, and flips the country to Playable.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Emergent situations</h2>
+  <p>12 starter situations (5 India, 1 per continent) use stateless physics win predicates: <code>entity_in_zone</code>, <code>fire_count_eq</code>, <code>entity_alive</code>, <code>bridge_span_connected</code>, <code>temp_below</code>, and <code>water_depth_above</code>. There are no hardcoded solution words. CI enforces 3 distinct golden word-solution tapes per situation (36 tapes), each proven to reach <code>status === "won"</code> with non-overlapping primary nouns.</p>
+</section>
+
+<section>
+  <h2>Stills</h2>
+  <p>Captured from real <code>?engine=wasm</code> runs with fixed seeds and fixed spawn positions by <code>tools/render-earth-stills.mjs</code> (1600×900 canvas, 2× device scale).</p>
+  <figure>
+    <img src="stills/india-monsoon.png" width="1600" height="900" alt="India monsoon scene: auto rickshaw, banyan, chai, diya, samosa, and patang kite under a monsoon cloud">
+    <figcaption>India monsoon — flagship <code>in</code> pack: giant flaming auto rickshaw, banyan, chai, diya, samosa, patang, and monsoon cloud.</figcaption>
+  </figure>
+  <figure>
+    <img src="stills/antarctica-freeze.png" width="1600" height="900" alt="Antarctica scene: penguin, igloo, glacier block, snow sled, ice pick, and snow pile on ice">
+    <figcaption>Antarctica freeze — <code>antarctica</code> pack at −25&nbsp;°C on low-friction ice.</figcaption>
+  </figure>
+  <figure>
+    <img src="stills/africa-savanna.png" width="1600" height="900" alt="Africa savanna scene: baobab, camel, acacia, lion, djembe drum, spear, and flaming gourd">
+    <figcaption>Africa savanna — <code>africa</code> pack: baobab, camel, acacia, lion, djembe drum, spear, and a flaming gourd.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Media and links</h2>
+  <ul>
+    <li>Play: <a href="https://shivammahajan.com/no-such-thing-yet/">shivammahajan.com/no-such-thing-yet/</a></li>
+    <li>Earth Atlas: <a href="../earth/">/no-such-thing-yet/earth/</a></li>
+    <li>Forge (in-browser pack builder): <a href="../forge/">/no-such-thing-yet/forge/</a></li>
+    <li>Code, issues, and pull requests: <a href="https://github.com/smresponsibilities/no-such-thing-yet">GitHub repository</a></li>
+  </ul>
+</section>
+
+<footer>Code MIT · Original assets and packs CC0-1.0 · No runtime AI or LLM APIs · No tracking</footer>
+</main>
+</body>
+</html>
