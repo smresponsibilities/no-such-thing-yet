@@ -4,3 +4,4 @@ playwright-report/
 dist-itch.zip
 /target/
 dist/wasm/
+artifacts/

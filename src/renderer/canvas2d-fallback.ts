@@ -1,5 +1,5 @@
 // Canvas2D fallback renderer: reads the exact same flat 12-float instance frame.
-import { PartInstance, STATE_FLAGS, hasFlag, rgbaToCss } from '../worker/protocol.js';
+import { PartInstance, STATE_FLAGS, GRID_W, GRID_H, GRID_BYTES, hasFlag, rgbaToCss, gridHasContent } from '../worker/protocol.js';
 
 export interface Canvas2DSurface {
   width: number;
@@ -15,6 +15,8 @@ export class Canvas2DRenderer {
   private ctx: CanvasRenderingContext2D;
   drawCalls = 0;
   partsDrawn = 0;
+  gridUploads = 0;
+  private gridCanvas: HTMLCanvasElement | null = null;
 
   constructor(private canvas: Canvas2DSurface, private pxPerMeter = 100) {
     const ctx = canvas.getContext('2d');
@@ -22,7 +24,7 @@ export class Canvas2DRenderer {
     this.ctx = ctx;
   }
 
-  render(parts: PartInstance[]): void {
+  render(parts: PartInstance[], grid?: Uint8Array | null): void {
     const ctx = this.ctx;
     const W = this.canvas.width, H = this.canvas.height;
     const scale = W / 8;
@@ -32,8 +34,26 @@ export class Canvas2DRenderer {
     // water zone
     ctx.fillStyle = 'rgba(78,168,222,0.35)';
     ctx.fillRect(0, 3.9 * scale, W, H - 3.9 * scale);
+    let gridDrawn = false;
+    if (grid && grid.length === GRID_BYTES && gridHasContent(grid)) {
+      if (!this.gridCanvas) {
+        this.gridCanvas = document.createElement('canvas');
+        this.gridCanvas.width = GRID_W;
+        this.gridCanvas.height = GRID_H;
+      }
+      const gctx = this.gridCanvas.getContext('2d');
+      if (gctx) {
+        const img = new ImageData(new Uint8ClampedArray(grid), GRID_W, GRID_H);
+        gctx.putImageData(img, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(this.gridCanvas, 0, 0, W, H);
+        ctx.imageSmoothingEnabled = true;
+        this.gridUploads++;
+        gridDrawn = true;
+      }
+    }
     this.partsDrawn = 0;
-    let calls = 0;
+    let calls = gridDrawn ? 1 : 0;
     for (const p of parts) {
       const x = p.x * scale, y = p.y * scale;
       const w = p.sx * scale, h = p.sy * scale;

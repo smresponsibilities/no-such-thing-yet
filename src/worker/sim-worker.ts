@@ -3,6 +3,9 @@ import {
   PART_FLOATS,
   RING_SLOTS,
   EVENT_RING_SLOTS,
+  GRID_BYTES,
+  GRID_OFFSET,
+  MAX_PARTS as PROTOCOL_MAX_PARTS,
   FrameMessage,
   MainToWorker,
   WorkerToMain,
@@ -13,7 +16,7 @@ import {
 import { EventRing, FrameRing } from './ring.js';
 import { EngineAdapter, MockAdapter } from './mock-adapter.js';
 
-export const MAX_PARTS = 4000; // 192 KB per ring slot (4000 * 48 bytes)
+export const MAX_PARTS = PROTOCOL_MAX_PARTS; // 192 KB part area + 144 KB grid per ring slot
 
 export type PostFn = (msg: WorkerToMain, transfer?: Transferable[]) => void;
 export type AdapterFactory = (seed: number, config?: Partial<WorldConfigMsg>) => EngineAdapter | Promise<EngineAdapter>;
@@ -58,6 +61,11 @@ class WasmAdapter implements EngineAdapter {
   requestSpawnAt(prompt: string, x: number, y: number): void { this.handle.request_spawn_at(prompt, x, y); }
   step(): void { this.handle.step(); }
   frame(): Float32Array { return this.handle.frame(); }
+  grid(): Uint8Array | null {
+    const g = this.handle.grid_rgba?.();
+    return g ? new Uint8Array(g) : null;
+  }
+  prepareBenchGrid(): void { this.handle.fill_grid_bench?.(); }
   drainEvents(): any[] {
     try { return JSON.parse(this.handle.events_json()); } catch { return []; }
   }
@@ -103,7 +111,7 @@ export class WorkerCore {
   constructor(post: PostFn, factory: AdapterFactory = loadDefaultAdapter) {
     this.post = post;
     this.factory = factory;
-    this.ring = new FrameRing(MAX_PARTS * PART_BYTES);
+    this.ring = new FrameRing(GRID_OFFSET + GRID_BYTES);
     this.eventRing = new EventRing(EVENT_RING_SLOTS);
   }
 
@@ -165,6 +173,11 @@ export class WorkerCore {
     const srcFloats = Math.min(frame.length, MAX_PARTS * PART_FLOATS);
     const dst = new Float32Array(buf, 0, srcFloats);
     dst.set(frame.subarray(0, srcFloats));
+    // Pack the cellular grid RGBA pixels after the part area in the same ring slot.
+    const grid = this.adapter?.grid?.();
+    const gridDst = new Uint8Array(buf, GRID_OFFSET, GRID_BYTES);
+    if (grid && grid.length === GRID_BYTES) gridDst.set(grid);
+    else gridDst.fill(0);
     return Math.floor(srcFloats / PART_FLOATS);
   }
 
@@ -181,6 +194,8 @@ export class WorkerCore {
       rngDraws: st?.rngDraws ?? 0,
       eventBacklog: this.eventRing.backlog,
       eventDropped: this.eventRing.dropped,
+      gridCells: st?.gridCells ?? 0,
+      gridRevision: st?.gridRevision ?? 0,
       ...extra,
     };
   }
@@ -202,15 +217,18 @@ export class WorkerCore {
     const sent = this.ring.publish();
     if (!sent) return null;
     this.framesPosted++;
+    const stats = this.stats(stepMs !== undefined ? { stepMsP50: stepMs } : undefined);
     const msg: FrameMessage = {
       type: 'frame',
       slot: sent.slot,
       seq: sent.seq,
       partCount,
       buffer: sent.buffer,
+      gridRevision: stats.gridRevision ?? 0,
+      gridCells: stats.gridCells ?? 0,
       events: this.eventRing.unacked(),
       eventHighWater: this.eventRing.currentSeq,
-      stats: this.stats(stepMs !== undefined ? { stepMsP50: stepMs } : undefined),
+      stats,
     };
     this.post(msg, [sent.buffer]);
     return msg;
@@ -225,6 +243,7 @@ export class WorkerCore {
 
   private runBench(mode: string, frames: number): void {
     if (!this.adapter) return;
+    if (mode === 'grid') this.adapter.prepareBenchGrid?.();
     const stepSamples: number[] = [];
     let partCount = 0;
     for (let i = 0; i < frames; i++) {

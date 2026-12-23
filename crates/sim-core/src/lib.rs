@@ -14,6 +14,8 @@
     clippy::manual_range_contains
 )]
 
+pub mod grid;
+use grid::CellularGrid;
 use rapier2d::pipeline::EventHandler;
 use rapier2d::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -42,6 +44,7 @@ pub const FLAG_ELECTRIFIED: u32 = 1 << 3;
 pub const FLAG_METALLIC: u32 = 1 << 4;
 pub const FLAG_GHOSTLY: u32 = 1 << 5;
 pub const FLAG_GIANT: u32 = 1 << 6;
+pub const FLAG_TINT_MODE: u32 = 1 << 7;
 
 /// Pcg32 deterministic RNG. No floats inside state; next_f32 uses top 24 bits.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -119,6 +122,9 @@ pub struct PartDef {
     pub material: Option<String>,
     #[serde(default)]
     pub joint: Option<serde_json::Value>,
+    /// When true, the renderer applies the palette color as a full multiply (neutral tiles only).
+    #[serde(default)]
+    pub tint_mode: bool,
 }
 fn one() -> f32 {
     1.0
@@ -479,6 +485,8 @@ pub struct World {
     pub events: Vec<SimEvent>,
     pub entities: Vec<Entity>,
     pub queue: VecDeque<SpawnRequest>,
+    /// NSTY-201: deterministic 256x144 cellular grid (fluids, fire, ice, heat).
+    pub grid: CellularGrid,
     sim_rng: Pcg32,
     fx_rng: Pcg32,
     catalog: Catalog,
@@ -549,6 +557,7 @@ impl World {
             events: Vec::new(),
             entities: Vec::new(),
             queue: VecDeque::new(),
+            grid: CellularGrid::new(config.temperature_c),
             sim_rng: Pcg32::new(seed, 0x5eed),
             fx_rng: Pcg32::new(seed, 0xf00d),
             catalog: Catalog::core(),
@@ -785,6 +794,7 @@ impl World {
                     color: "shadow_purple".into(),
                     material: None,
                     joint: None,
+                    tint_mode: false,
                 }]
             });
         let color = parts
@@ -1224,6 +1234,8 @@ impl World {
         }
         // Quarantine bad states before they enter the solver.
         self.quarantine_check();
+        // NSTY-201: advance the cellular grid using the current world config.
+        self.grid.step(DT, &self.config, self.tick);
         self.apply_rules();
         self.quarantine_check();
         self.sync_from_physics();
@@ -1356,6 +1368,11 @@ impl World {
                         (u, v, u + 0.125, v + 0.125)
                     }
                 };
+                let part_flags = if part.tint_mode {
+                    flags | FLAG_TINT_MODE
+                } else {
+                    flags
+                };
                 out.extend_from_slice(&[
                     px,
                     py,
@@ -1367,7 +1384,7 @@ impl World {
                     u1,
                     v1,
                     f32::from_bits(tint),
-                    f32::from_bits(flags),
+                    f32::from_bits(part_flags),
                     part.z,
                 ]);
             }
@@ -1391,6 +1408,11 @@ impl World {
         mix(self.config.wind.to_bits() as u64);
         mix(self.config.air_density.to_bits() as u64);
         mix(self.config.oxygen.to_bits() as u64);
+        // Grid state only enters the hash when the grid is active, so v0.1 tapes
+        // that never touch the grid keep their exact snapshot hashes.
+        if self.grid.active() {
+            mix(self.grid.state_hash());
+        }
         for e in &self.entities {
             mix(e.id as u64);
             let q = |v: f32| -> i64 { (v * 1e4).round() as i64 };
@@ -1418,6 +1440,46 @@ impl World {
 
     pub fn known_ids(&self) -> BTreeSet<String> {
         self.catalog.by_id.keys().cloned().collect()
+    }
+
+    /// NSTY-201: RGBA8 pixels of the cellular grid (256x144) for one dynamic texture upload.
+    pub fn export_grid_rgba(&self) -> Vec<u8> {
+        self.grid.export_rgba()
+    }
+
+    /// NSTY-205: fill the grid with a dense mix of fluids/solids/fire for `?bench=grid`.
+    pub fn fill_grid_bench(&mut self) {
+        use grid::{EMPTY, FIRE, ICE, LAVA, OIL, RAIN, SAND, STEAM, WATER};
+        for y in 0..grid::GRID_H {
+            for x in 0..grid::GRID_W {
+                let c = match (x / 32 + y / 24) % 7 {
+                    0 => SAND,
+                    1 => WATER,
+                    2 => OIL,
+                    3 => WATER,
+                    4 => SAND,
+                    5 => RAIN,
+                    _ => {
+                        if y > 96 {
+                            WATER
+                        } else if y > 60 {
+                            SAND
+                        } else {
+                            EMPTY
+                        }
+                    }
+                };
+                if c != EMPTY {
+                    self.grid.set_cell(x, y, c);
+                }
+            }
+        }
+        for k in 0..24 {
+            self.grid.set_cell(8 + k * 10, 20, FIRE);
+            self.grid.set_cell(20 + k * 9, 110, ICE);
+            self.grid.set_cell(30 + k * 7, 60, LAVA);
+            self.grid.set_cell(40 + k * 8, 40, STEAM);
+        }
     }
 }
 

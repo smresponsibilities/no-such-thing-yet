@@ -63,14 +63,26 @@ impl SimHandle {
 
     pub fn stats_json(&self) -> String {
         format!(
-            "{{\"tick\":{},\"bodies\":{},\"queue\":{},\"rngDraws\":{},\"quarantined\":{},\"evictions\":{}}}",
+            "{{\"tick\":{},\"bodies\":{},\"queue\":{},\"rngDraws\":{},\"quarantined\":{},\"evictions\":{},\"gridCells\":{},\"gridRevision\":{}}}",
             self.world.tick,
             self.world.entities.len(),
             self.world.queue.len(),
             self.world.rng_draws,
             self.world.quarantine_count,
-            self.world.eviction_count
+            self.world.eviction_count,
+            self.world.grid.non_empty(),
+            self.world.grid.revision()
         )
+    }
+
+    /// RGBA8 pixels of the 256x144 cellular grid (single dynamic texture upload).
+    pub fn grid_rgba(&self) -> Vec<u8> {
+        self.world.export_grid_rgba()
+    }
+
+    /// Fill the grid with an active fluid/fire/ice/heat mix for `?bench=grid`.
+    pub fn fill_grid_bench(&mut self) {
+        self.world.fill_grid_bench();
     }
 
     pub fn set_config_json(&mut self, config_json: &str) -> Result<(), JsValue> {

@@ -18,7 +18,9 @@ export interface EngineAdapter {
   step(): void;
   frame(): Float32Array;
   drainEvents(): RawSimEvent[];
-  stats(): { tick: number; bodies: number; parts: number; queuedSpawns: number; quarantined: number; evictions: number; rngDraws: number };
+  grid?(): Uint8Array | null;
+  prepareBenchGrid?(): void;
+  stats(): { tick: number; bodies: number; parts: number; queuedSpawns: number; quarantined: number; evictions: number; rngDraws: number; gridCells?: number; gridRevision?: number };
   setConfig(cfg: WorldConfigMsg): void;
   injectNan(bodyId: number): void;
   clear(seed?: number): void;
@@ -109,6 +111,9 @@ export class MockAdapter implements EngineAdapter {
     const b = this.bodies.find((x) => x.id === bodyId);
     if (b) b.vx = NaN;
   }
+  /** The JS mock does not simulate the cellular grid; return an empty grid buffer. */
+  grid(): Uint8Array | null { return null; }
+  prepareBenchGrid(): void { /* no-op */ }
   clear(seed?: number): void {
     this.bodies = [];
     this.queue = [];

@@ -7,6 +7,12 @@ export const PART_BYTES = PART_FLOATS * 4; // 48
 export const RING_SLOTS = 3;
 export const EVENT_RING_SLOTS = 64;
 export const MAX_EVENT_BACKLOG = 64;
+// Cellular grid payload (NSTY-201): 256x144 RGBA8 packed after the part area in each ring slot.
+export const GRID_W = 256;
+export const GRID_H = 144;
+export const GRID_BYTES = GRID_W * GRID_H * 4;
+export const MAX_PARTS = 4000;
+export const GRID_OFFSET = MAX_PARTS * PART_BYTES;
 
 export const F32_BYTES = 4;
 export const OFFSET = {
@@ -33,6 +39,7 @@ export const STATE_FLAGS = {
   METALLIC: 1 << 4,
   GHOSTLY: 1 << 5,
   GIANT: 1 << 6,
+  TINT_MODE: 1 << 7,
 } as const;
 
 export type StateFlagName = keyof typeof STATE_FLAGS;
@@ -108,6 +115,14 @@ export function hasFlag(flags: number, flag: number): boolean {
   return (flags & flag) !== 0;
 }
 
+/** True when any grid pixel has non-zero alpha (cheap early-out for texture upload). */
+export function gridHasContent(grid: Uint8Array): boolean {
+  for (let i = 3; i < grid.length; i += 4) {
+    if (grid[i] !== 0) return true;
+  }
+  return false;
+}
+
 export function rgbaToCss(tint: number): string {
   const r = (tint >>> 24) & 0xff;
   const g = (tint >>> 16) & 0xff;
@@ -167,7 +182,7 @@ export type MainToWorker =
   | { type: 'ack-events'; eventSeq: number }
   | { type: 'set-paused'; paused: boolean }
   | { type: 'inject-nan'; bodyId: number }
-  | { type: 'bench'; mode: 'bodies' | 'parts' | 'chaos' }
+  | { type: 'bench'; mode: 'bodies' | 'parts' | 'chaos' | 'grid' }
   | { type: 'start-bench'; mode: string; frames: number };
 
 export interface FrameMessage {
@@ -176,8 +191,12 @@ export interface FrameMessage {
   seq: number;
   /** parts actually used in the buffer */
   partCount: number;
-  /** Transferable frame buffer (partCount * 48 bytes used) */
+  /** Transferable frame buffer: parts at 0, cellular grid RGBA at GRID_OFFSET. */
   buffer: ArrayBuffer;
+  /** Grid texture revision; the main thread only uploads when this changes. */
+  gridRevision: number;
+  /** Non-empty grid cells (0 means the grid texture can be skipped). */
+  gridCells: number;
   /** All unacknowledged discrete events (deduped by seq on the main thread). */
   events: QueuedSimEvent[];
   eventHighWater: number;
@@ -205,6 +224,8 @@ export interface WorkerStats {
   stepMsP95?: number;
   stepMsP99?: number;
   heapBytes?: number;
+  gridCells?: number;
+  gridRevision?: number;
 }
 
 export interface BenchStats {

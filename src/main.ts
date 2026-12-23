@@ -45,6 +45,8 @@ if (!useWasmPipeline) {
 } else {
   // ---- v0.1 pipeline: Worker + triple buffer + WebGL2/Canvas2D + WebAudio foley ----
   let latestParts: PartInstance[] = [];
+  let latestGrid: Uint8Array | null = null;
+  let gridRevision = 0;
   let latestStats: WorkerStats | null = null;
   let drawCalls = 0;
   let rendererKind: 'webgl2' | 'canvas2d' = 'canvas2d';
@@ -123,18 +125,19 @@ if (!useWasmPipeline) {
     c2dRenderer = makeCanvas2D(fresh);
   }
 
-  function render(parts: PartInstance[]): void {
+  function render(parts: PartInstance[], grid: Uint8Array | null = latestGrid, rev = gridRevision): void {
     const t = performance.now() / 1000;
     const r0 = benchMode ? performance.now() : 0;
     if (rendererKind === 'webgl2' && glRenderer) {
       atlasCache.beginFrame();
       atlasCache.use('core');
-      drawCalls = glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t);
+      glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t, grid, rev);
+      drawCalls = glRenderer.drawCalls;
       const err = glRenderer.gl.getError();
       if (err !== 0) glError = err;
       framesRendered++;
     } else if (c2dRenderer) {
-      c2dRenderer.render(parts);
+      c2dRenderer.render(parts, grid);
       drawCalls = c2dRenderer.drawCalls;
       framesRendered++;
     }
@@ -153,11 +156,14 @@ if (!useWasmPipeline) {
     onFrame: (parts, meta) => {
       latestParts = parts;
       latestStats = meta.stats;
+      gridRevision = meta.gridRevision ?? gridRevision;
+      // Copy the grid pixels only when the cellular grid is active; the buffer returns to the worker after onFrame.
+      latestGrid = meta.grid ? meta.grid.slice() : null;
       if (benchMode && typeof meta.stats.stepMsP50 === 'number') {
         stepSamples.push(meta.stats.stepMsP50);
         while (stepSamples.length > 240) stepSamples.shift();
       }
-      render(parts);
+      render(parts, meta.grid ?? null, gridRevision);
     },
   });
   bridge.onError((m) => { status.dataset.error = m; });
@@ -233,6 +239,11 @@ if (!useWasmPipeline) {
       eventQueue: { backlog: dbg.stats?.eventBacklog ?? 0, pendingMain: dbg.pendingEvents, dropped: dbg.stats?.eventDropped ?? 0 },
       audio: audio.stats,
       memory: mem,
+      grid: {
+        cells: latestStats?.gridCells ?? 0,
+        revision: gridRevision,
+        uploads: glRenderer?.gridUploads ?? c2dRenderer?.gridUploads ?? 0,
+      },
       glError,
       contextLost: glRenderer?.contextLost ?? false,
       latestMeta: bridge.latestMeta,
@@ -275,6 +286,7 @@ if (!useWasmPipeline) {
         `bodies: ${s?.bodies ?? 0}  parts: ${latestParts.length}  drawCalls: ${drawCalls}`,
         `step ms   p50: ${stepP50.toFixed(2)}  p95: ${stepP95.toFixed(2)}`,
         `render ms p50: ${renderP50.toFixed(2)}  p95: ${renderP95.toFixed(2)}`,
+        `grid cells: ${latestStats?.gridCells ?? 0}`,
         `NaN quarantined: ${s?.quarantined ?? 0}`,
       ].join('\n');
     };
@@ -287,12 +299,15 @@ if (!useWasmPipeline) {
       if (scenario === 'chaos') {
         for (let i = 0; i < 50; i++) bridge.spawn(i % 2 === 0 ? 'giant flaming crate' : 'giant flaming balloon');
         await waitTicks(15);
+      } else if (scenario === 'grid') {
+        // The worker fills the 256x144 fluid/fire/ice/heat grid before stepping.
+        await sleep(20);
       } else {
         // bodies: 300 awake rigid bodies; parts: fill to body cap then render 2000 instanced parts.
         for (let i = 0; i < 320; i++) bridge.spawn(['wood', 'stone', 'rubber ball', 'anvil', 'crate', 'cat'][i % 6]);
         await waitTicks(70);
       }
-      const bench = await bridge.runBench(scenario, scenario === 'chaos' ? 300 : 240);
+      const bench = await bridge.runBench(scenario, scenario === 'chaos' ? 300 : scenario === 'grid' ? 180 : 240);
       // Measure main-thread render ms across 40 frames with the last frame data.
       const renderSamples: number[] = [];
       const syncSource = latestParts.length ? latestParts : [];
@@ -318,6 +333,8 @@ if (!useWasmPipeline) {
         quarantined: bench.quarantined,
         bodies: bench.bodies,
         parts: scenario === 'parts' ? 2000 : bench.parts,
+        gridCells: (latestStats as WorkerStats | null)?.gridCells ?? 0,
+        gridUploads: glRenderer?.gridUploads ?? c2dRenderer?.gridUploads ?? 0,
         engine: bridge.currentAdapter,
         renderer: rendererKind,
       };
