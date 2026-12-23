@@ -69,3 +69,11 @@ four-link template, the side view binds the near-side axle only. A plain cart, o
 stones, unbound sockets and non-wheel rigs keep their original art. The v0.5 browser
 gate types `wheeled bicycle` and compares six exact-hash checkpoints across a smooth run
 and a run that delivers frames in batches. Its `v05-wheel-strip.png` comes from the real canvas.
+
+
+The original cat's two visible leg tiles swing from their authored hip pivots. When the
+corresponding Rapier leg actually bears on fixed ground, the same tile pivots around
+its drawn sole with a smaller rotation. The pipeline never stretches the tiles or
+changes their color, collision shapes, or replay state. This is a fixed-tick stance
+presentation, not world-space IK. The real canvas evidence is the six-frame
+`v05-cat-foot-strip.png`; the test also compares burst vs. single-tick replay hashes.

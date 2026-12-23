@@ -327,7 +327,7 @@ try {
 
   // Record actual game canvases from a fixed-tick fall. Read back each render through
   // a separate destination canvas (never replace or redraw the production frame).
-  for (const [prompt, output] of [['giant anvil', 'v05-motion-strip'], ['wheeled bicycle', 'v05-wheel-strip']]) {
+  for (const [prompt, output] of [['giant anvil', 'v05-motion-strip'], ['wheeled bicycle', 'v05-wheel-strip'], ['cat', 'v05-cat-foot-strip']]) {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await page.goto(base + '/index.html?engine=wasm&pause=1');
@@ -376,7 +376,7 @@ try {
     assert.ok(new Set(strip.thumbnails).size >= 3, 'rendered filmstrip must move, not six copies of a blank/identical canvas');
     fs.writeFileSync('artifacts/' + output + '.png', Buffer.from(strip.png, 'base64'));
     results.push('motion: six real canvas frames, 12 ticks apart; ' + new Set(strip.thumbnails).size + ' distinct thumbnails; no quarantine');
-    if (prompt === 'wheeled bicycle') {
+    if (prompt !== 'giant anvil') {
       // Sample in a second fresh context in bursts, with no renderer reads between
       // checkpoints. The underlying simulation must not depend on delivered frames.
       const repeated = await browser.newContext();
@@ -397,8 +397,8 @@ try {
           }
           return hashes;
         });
-        assert.deepEqual(burstHashes, strip.hashes, 'coalescing cannot change the wheel replay trajectory');
-        results.push('wheel: six 12-tick coalesced checkpoints match the single-tick session; solver axle poses checked in Rust');
+        assert.deepEqual(burstHashes, strip.hashes, 'coalescing cannot change the rig replay trajectory');
+        results.push(prompt + ': six 12-tick coalesced checkpoints match the single-tick session; solver poses checked in Rust');
       } finally { await repeated.close(); }
     }
     await ctx.close();

@@ -182,6 +182,7 @@ jobs:
             artifacts/v05-earth-coverage.png
             artifacts/v05-motion-strip.png
             artifacts/v05-wheel-strip.png
+            artifacts/v05-cat-foot-strip.png
             artifacts/no-such-thing-yet-clip.webm
             artifacts/no-such-thing-yet-clip.mp4
             artifacts/v05-clip-fallback.png
