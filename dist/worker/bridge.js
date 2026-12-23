@@ -44,6 +44,8 @@ export class FrameBridge {
     lastStats = null;
     benchResolver = null;
     situationResolver = null;
+    snapshotResolver = null;
+    snapshotRequestId = 0;
     errorHandler = null;
     constructor(transport, options = {}) {
         this.transport = transport;
@@ -70,6 +72,18 @@ export class FrameBridge {
             this.situationResolver = null;
             return;
         }
+        if (msg.type === 'snapshot-result') {
+            if (msg.requestId === this.snapshotRequestId) {
+                let parsed = {};
+                try {
+                    parsed = JSON.parse(msg.snapshot);
+                }
+                catch { /* keep empty snapshot */ }
+                this.snapshotResolver?.(parsed);
+                this.snapshotResolver = null;
+            }
+            return;
+        }
         if (msg.type === 'error') {
             this.errorHandler?.(msg.message);
             return;
@@ -92,9 +106,11 @@ export class FrameBridge {
         this.lastStats = msg.stats;
         // Copy newly seen discrete events. The worker keeps them queued until acked.
         let maxSeq = this.seenEventSeq;
+        const newEvents = [];
         for (const e of msg.events) {
             if (e.seq > this.seenEventSeq) {
                 this.pendingEvents.push(e);
+                newEvents.push(e);
                 if (e.seq > maxSeq)
                     maxSeq = e.seq;
             }
@@ -111,6 +127,7 @@ export class FrameBridge {
             grid,
             gridRevision: msg.gridRevision,
             gridCells: msg.gridCells,
+            events: newEvents,
         });
     }
     /** Return the current frame's buffer to the worker. */
@@ -192,6 +209,14 @@ export class FrameBridge {
     }
     injectNan(bodyId) {
         this.transport.postMessage({ type: 'inject-nan', bodyId });
+    }
+    /** NSTY-502: ask the worker for the deterministic snapshot (queued after prior steps/spawns). */
+    snapshot() {
+        return new Promise((resolve) => {
+            this.snapshotRequestId += 1;
+            this.snapshotResolver = resolve;
+            this.transport.postMessage({ type: 'snapshot', requestId: this.snapshotRequestId });
+        });
     }
     runBench(mode, frames) {
         return new Promise((resolve) => {

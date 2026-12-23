@@ -2,6 +2,8 @@
 // Loads only the lazy atlas assets (never part of the main boot budget).
 const REGISTRY_URL = new URL('../dist/packs/earth-registry.json', import.meta.url).href;
 const ATLAS_URL = new URL('../dist/packs/earth-atlas.json', import.meta.url).href;
+// NSTY-504: build-time coverage board + contributor attribution (static JSON, no GitHub API calls).
+const COVERAGE_URL = new URL('../dist/packs/earth-coverage.json', import.meta.url).href;
 const STATUS_LABEL = {
   playable: 'Playable (Country Pack)',
   'continent-seeded': 'Continent-Seeded',
@@ -28,18 +30,22 @@ const state = {
   ty: 0,
   countries: {},
   continents: {},
+  coverage: null,
   loaded: false,
 };
 
 const ready = (async () => {
-  const [registry, atlas] = await Promise.all([
+  const [registry, atlas, coverage] = await Promise.all([
     fetch(REGISTRY_URL).then((r) => { if (!r.ok) throw new Error(`registry ${r.status}`); return r.json(); }),
     fetch(ATLAS_URL).then((r) => { if (!r.ok) throw new Error(`atlas ${r.status}`); return r.json(); }),
+    fetch(COVERAGE_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   state.countries = registry.regions.countries;
   state.continents = registry.regions.continents;
+  state.coverage = coverage;
   renderAtlas(atlas, registry);
   renderContinentBar();
+  renderCoverage();
   statsEl.textContent =
     `Country Packs: ${registry.countriesMapped} / ${registry.countriesTotal} · ` +
     `Continent-Seeded: ${registry.continentSeeded} · Unmapped: ${registry.unmappedCountries} · ` +
@@ -47,6 +53,63 @@ const ready = (async () => {
   state.loaded = true;
   return true;
 })();
+
+function renderCoverage() {
+  const cov = state.coverage;
+  if (!cov) return;
+  const fill = document.getElementById('coverage-fill');
+  const progress = document.getElementById('coverage-progress');
+  const stats = document.getElementById('coverage-stats');
+  const meta = document.getElementById('coverage-meta');
+  const total = cov.countriesTotal ?? 195;
+  const pct = total > 0 ? Math.max(0, Math.min(100, (cov.countriesMapped / total) * 100)) : 0;
+  if (fill) fill.style.width = `${pct.toFixed(2)}%`;
+  if (progress) {
+    progress.setAttribute('aria-valuemax', String(total));
+    progress.setAttribute('aria-valuenow', String(cov.countriesMapped));
+    progress.setAttribute('aria-valuetext', `${cov.countriesMapped} of ${total} countries mapped`);
+  }
+  if (stats) stats.textContent = `Countries Mapped: ${cov.countriesMapped} / ${total}`;
+  if (meta) {
+    meta.textContent =
+      `Total Objects: ${cov.totalObjects} · Active Languages: ${(cov.activeLanguages ?? cov.languages ?? []).join(', ')}` +
+      ` · Continent-Seeded: ${cov.continentSeeded} · Unmapped: ${cov.unmappedCountries}`;
+  }
+  const continentsEl = document.getElementById('coverage-continents');
+  if (continentsEl) {
+    continentsEl.replaceChildren();
+    for (const continent of CONTINENT_ORDER) {
+      const c = cov.continents?.[continent];
+      if (!c) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.coverageContinent = continent;
+      const credits = c.contributors?.length ? ' · by ' + c.contributors.map((h) => '@' + h).join(', ') : '';
+      btn.innerHTML = `${CONTINENT_NAMES[continent]}<small>${c.countriesMapped} playable · ${c.continentSeeded} seeded · ${c.unmappedCountries} unmapped · ${c.objects} objects${credits}</small>`;
+      btn.addEventListener('click', (ev) => { ev.stopPropagation(); selectContinent(continent); });
+      continentsEl.appendChild(btn);
+    }
+  }
+  const contribEl = document.getElementById('coverage-contributors');
+  if (contribEl) {
+    contribEl.replaceChildren();
+    const board = cov.contributorLeaderboard ?? [];
+    if (!board.length) {
+      const span = document.createElement('span');
+      span.textContent = 'Be the first contributor!';
+      contribEl.appendChild(span);
+    }
+    for (const entry of board) {
+      const span = document.createElement('span');
+      span.dataset.handle = entry.handle;
+      span.title = `${entry.objects} objects · ${entry.countries} country pack(s) · ${entry.seededCountries} seeded countries`;
+      span.textContent = `@${entry.handle} · ${entry.objects}`;
+      contribEl.appendChild(span);
+    }
+  }
+  const progressEl = document.getElementById('coverage-progress');
+  if (progressEl) progressEl.dataset.mapped = String(cov.countriesMapped);
+}
 
 function ringsToPath(rings) {
   let d = '';
@@ -124,7 +187,7 @@ function continentPlayUrl(continent) {
   return `../index.html?engine=wasm&continent=${encodeURIComponent(continent)}`;
 }
 
-function showInfo({ title, statusClass, statusText, lines, primary, secondary }) {
+function showInfo({ title, statusClass, statusText, lines, primary, secondary, credits }) {
   info.replaceChildren();
   const st = document.createElement('div');
   st.className = `status ${statusClass}`;
@@ -137,6 +200,12 @@ function showInfo({ title, statusClass, statusText, lines, primary, secondary })
     const p = document.createElement('p');
     p.textContent = line;
     info.appendChild(p);
+  }
+  if (credits && credits.length) {
+    const div = document.createElement('div');
+    div.className = 'credits';
+    div.textContent = `Contributors: ${credits.map((h) => '@' + h).join(', ')}`;
+    info.appendChild(div);
   }
   const mk = (label, href, cls) => {
     const a = document.createElement('a');
@@ -160,11 +229,13 @@ function select(iso2, { navigate = true } = {}) {
   if (meta.status === 'playable') {
     const href = playCountryUrl(iso2);
     state.lastAction = { type: 'navigate', iso2, href };
+    const credits = state.coverage?.countries?.[iso2]?.contributors ?? meta.contributors ?? [];
     showInfo({
       title: meta.name,
       statusClass: 'playable',
       statusText: STATUS_LABEL.playable,
       lines: [`${meta.objects} native objects · ${(meta.languages ?? ['en']).join(', ')}`, 'Opening the country pack and its terrain…'],
+      credits,
       primary: { label: `Play ${meta.name}`, href },
     });
     if (navigate) setTimeout(() => { location.href = href; }, 0);
@@ -173,11 +244,13 @@ function select(iso2, { navigate = true } = {}) {
   if (meta.status === 'continent-seeded') {
     const href = playCountryUrl(iso2);
     state.lastAction = { type: 'navigate', iso2, href };
+    const credits = state.coverage?.countries?.[iso2]?.contributors ?? [];
     showInfo({
       title: meta.name,
       statusClass: 'continent-seeded',
       statusText: STATUS_LABEL['continent-seeded'],
       lines: [`Seeded by the ${CONTINENT_NAMES[meta.continent]} continent pack.`, 'Opens with continent terrain and native objects.'],
+      credits,
       primary: { label: `Play with ${CONTINENT_NAMES[meta.continent]} Defaults`, href },
       secondary: { label: `Claim ${meta.name} in the Forge (/forge/?country=${iso2})`, href: `../forge/?country=${encodeURIComponent(iso2)}` },
     });
@@ -213,6 +286,7 @@ function selectContinent(continent) {
   updatePressed();
   const seeded = Object.values(state.countries).filter((x) => x.continent === continent && x.status === 'continent-seeded').length;
   const playable = Object.values(state.countries).filter((x) => x.continent === continent && x.status === 'playable').length;
+  const credits = state.coverage?.continents?.[continent]?.contributors ?? [];
   showInfo({
     title: CONTINENT_NAMES[continent],
     statusClass: c.status,
@@ -220,6 +294,7 @@ function selectContinent(continent) {
     lines: c.status === 'unmapped'
       ? ['No continent pack yet. Claim it on GitHub.']
       : [`${c.objects} native objects · ${playable} playable country pack(s) · ${seeded} seeded countries.`, `WorldConfig: ${JSON.stringify(c.worldConfig ?? {})}`],
+    credits,
     primary: c.status === 'unmapped' ? null : { label: `Play ${CONTINENT_NAMES[continent]} with continent defaults`, href: continentPlayUrl(continent) },
   });
   return state.lastAction;
@@ -311,6 +386,8 @@ window.__earthAtlas = {
   state,
   ready,
   registry: () => ({ countries: state.countries, continents: state.continents }),
+  coverage: () => state.coverage,
+  coverageFor: (iso2) => state.coverage?.countries?.[iso2] ?? null,
   select: (iso2) => select(iso2, { navigate: false }),
   selectContinent,
   playCountryUrl,

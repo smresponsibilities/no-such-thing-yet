@@ -9,6 +9,7 @@
 // and runs a deterministic 180-tick WASM arena test (gravity drop, fire contact, water basin).
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { PALETTE } from './generate-parts.mjs';
@@ -167,7 +168,7 @@ export function staticCheckObject(obj) {
   return { errors, visual: { id, com: [0, 0], parts: [] } };
 }
 
-function collectObjects(paths) {
+export function collectObjects(paths) {
   const out = [];
   for (const p of paths) {
     const st = fs.statSync(p);
@@ -387,7 +388,7 @@ async function runBrowser(items, sheetPath, { skipSheet = false } = {}) {
       await page.locator('#sheet').screenshot({ path: sheetPath });
     }
     if (errors.length) throw new Error('QA page errors: ' + errors.join('; '));
-    return arenaErrors;
+    return { arenaErrors, arenaResults: new Map(Object.entries(arena)) };
   } finally {
     await browser.close();
     server.close();
@@ -401,10 +402,13 @@ export async function runQa({ objects, sheetPath, jsonPath, browser = true }) {
     items.push({ file, obj, errors, visual });
   }
   let arenaErrors = new Map();
+  let arenaResults = new Map();
   let sheetWritten = false;
   if (browser) {
     try {
-      arenaErrors = await runBrowser(items, sheetPath);
+      const out = await runBrowser(items, sheetPath);
+      arenaErrors = out.arenaErrors;
+      arenaResults = out.arenaResults;
       sheetWritten = true;
     } catch (e) {
       throw new Error(`QA browser/WASM arena failed: ${e.message}`);
@@ -417,7 +421,22 @@ export async function runQa({ objects, sheetPath, jsonPath, browser = true }) {
     sheet: browser ? sheetPath : null,
     objects: items.map((it) => {
       const errors = [...it.errors, ...(arenaErrors.get(it.obj.id) ?? [])];
-      return { id: it.obj.id, file: it.file, ok: errors.length === 0, errors, arena: browser ? undefined : 'skipped' };
+      const arena = arenaResults.get(it.obj.id);
+      let metrics = null;
+      if (browser) {
+        const codes = new Set(errors.map((e) => e.code));
+        const maxSpeed = arena && !arena.error
+          ? Math.max(arena.drop?.maxSpeed ?? 0, arena.fire?.maxSpeed ?? 0, arena.water?.maxSpeed ?? 0)
+          : null;
+        metrics = {
+          comOk: !codes.has(QA_CODES.COM_OUTSIDE_BBOX),
+          hullsOk: !codes.has(QA_CODES.HULL_NON_CONVEX) && !codes.has(QA_CODES.HULL_SELF_INTERSECTING) && !codes.has(QA_CODES.DETACHED_PART) && !codes.has(QA_CODES.PART_CLIPPING),
+          nanOk: !codes.has(QA_CODES.NAN_QUARANTINE),
+          maxSpeed,
+          arenaOk: !codes.has(QA_CODES.NAN_QUARANTINE) && !codes.has(QA_CODES.VELOCITY_EXPLOSION) && !codes.has(QA_CODES.WASM_SPAWN_FAILED),
+        };
+      }
+      return { id: it.obj.id, file: it.file, ok: errors.length === 0, errors, metrics, arena: browser ? undefined : 'skipped' };
     }),
   };
   report.totals = {
@@ -433,7 +452,7 @@ export async function runQa({ objects, sheetPath, jsonPath, browser = true }) {
   return { report, sheetWritten };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = process.argv.slice(2);
   const fixtures = args.includes('--fixtures');

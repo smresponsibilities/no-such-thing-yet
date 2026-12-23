@@ -56,6 +56,8 @@ export interface FrameMeta {
   grid?: Uint8Array;
   gridRevision?: number;
   gridCells?: number;
+  /** Newly arrived simulation events for visual FX (non-draining). */
+  events?: QueuedSimEvent[];
 }
 
 interface Latest {
@@ -89,6 +91,8 @@ export class FrameBridge {
   private lastStats: WorkerStats | null = null;
   private benchResolver: ((result: any) => void) | null = null;
   private situationResolver: ((result: SituationResult) => void) | null = null;
+  private snapshotResolver: ((result: any) => void) | null = null;
+  private snapshotRequestId = 0;
   private errorHandler: ((msg: string) => void) | null = null;
 
   constructor(private transport: WorkerTransport, private options: BridgeOptions = {}) {
@@ -116,6 +120,15 @@ export class FrameBridge {
       this.situationResolver = null;
       return;
     }
+    if (msg.type === 'snapshot-result') {
+      if (msg.requestId === this.snapshotRequestId) {
+        let parsed: any = {};
+        try { parsed = JSON.parse(msg.snapshot); } catch { /* keep empty snapshot */ }
+        this.snapshotResolver?.(parsed);
+        this.snapshotResolver = null;
+      }
+      return;
+    }
     if (msg.type === 'error') {
       this.errorHandler?.(msg.message);
       return;
@@ -136,9 +149,11 @@ export class FrameBridge {
     this.lastStats = msg.stats;
     // Copy newly seen discrete events. The worker keeps them queued until acked.
     let maxSeq = this.seenEventSeq;
+    const newEvents: QueuedSimEvent[] = [];
     for (const e of msg.events) {
       if (e.seq > this.seenEventSeq) {
         this.pendingEvents.push(e);
+        newEvents.push(e);
         if (e.seq > maxSeq) maxSeq = e.seq;
       }
     }
@@ -154,6 +169,7 @@ export class FrameBridge {
       grid,
       gridRevision: msg.gridRevision,
       gridCells: msg.gridCells,
+      events: newEvents,
     });
   }
 
@@ -236,6 +252,14 @@ export class FrameBridge {
   }
   injectNan(bodyId: number): void {
     this.transport.postMessage({ type: 'inject-nan', bodyId });
+  }
+  /** NSTY-502: ask the worker for the deterministic snapshot (queued after prior steps/spawns). */
+  snapshot(): Promise<any> {
+    return new Promise((resolve) => {
+      this.snapshotRequestId += 1;
+      this.snapshotResolver = resolve;
+      this.transport.postMessage({ type: 'snapshot', requestId: this.snapshotRequestId });
+    });
   }
   runBench(mode: string, frames: number): Promise<any> {
     return new Promise((resolve) => {

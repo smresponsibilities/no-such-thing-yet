@@ -1,0 +1,5201 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/pack-compiler.mjs",
+  "source": "build-time pack manifests (zero runtime GitHub API calls)",
+  "countriesTotal": 195,
+  "countriesMapped": 5,
+  "continentSeeded": 36,
+  "unmappedCountries": 154,
+  "playableCountries": 5,
+  "continentsWithPacks": 7,
+  "coreObjects": 50,
+  "earthObjects": 152,
+  "totalObjects": 202,
+  "activeLanguages": [
+    "ar",
+    "en",
+    "hi",
+    "ja",
+    "pt"
+  ],
+  "languages": [
+    "ar",
+    "en",
+    "hi",
+    "ja",
+    "pt"
+  ],
+  "continents": {
+    "africa": {
+      "continent": "africa",
+      "name": "Africa",
+      "status": "continent-seeded",
+      "packId": "continent:africa",
+      "objects": 20,
+      "countriesMapped": 1,
+      "continentSeeded": 6,
+      "unmappedCountries": 47,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "countries": {
+        "ao": {
+          "iso2": "ao",
+          "name": "Angola",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ao"
+        },
+        "bf": {
+          "iso2": "bf",
+          "name": "Burkina Faso",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=bf"
+        },
+        "bi": {
+          "iso2": "bi",
+          "name": "Burundi",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=bi"
+        },
+        "bj": {
+          "iso2": "bj",
+          "name": "Benin",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=bj"
+        },
+        "bw": {
+          "iso2": "bw",
+          "name": "Botswana",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=bw"
+        },
+        "cd": {
+          "iso2": "cd",
+          "name": "DR Congo",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=cd"
+        },
+        "cf": {
+          "iso2": "cf",
+          "name": "Central African Republic",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=cf"
+        },
+        "cg": {
+          "iso2": "cg",
+          "name": "Republic of the Congo",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=cg"
+        },
+        "ci": {
+          "iso2": "ci",
+          "name": "Ivory Coast",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ci"
+        },
+        "cm": {
+          "iso2": "cm",
+          "name": "Cameroon",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=cm"
+        },
+        "cv": {
+          "iso2": "cv",
+          "name": "Cape Verde",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=cv"
+        },
+        "dj": {
+          "iso2": "dj",
+          "name": "Djibouti",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=dj"
+        },
+        "dz": {
+          "iso2": "dz",
+          "name": "Algeria",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=dz"
+        },
+        "eg": {
+          "iso2": "eg",
+          "name": "Egypt",
+          "continent": "africa",
+          "status": "playable",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "ar",
+            "en"
+          ],
+          "packId": "country:eg",
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=eg"
+        },
+        "er": {
+          "iso2": "er",
+          "name": "Eritrea",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=er"
+        },
+        "et": {
+          "iso2": "et",
+          "name": "Ethiopia",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=et"
+        },
+        "ga": {
+          "iso2": "ga",
+          "name": "Gabon",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ga"
+        },
+        "gh": {
+          "iso2": "gh",
+          "name": "Ghana",
+          "continent": "africa",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=gh"
+        },
+        "gm": {
+          "iso2": "gm",
+          "name": "Gambia",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=gm"
+        },
+        "gn": {
+          "iso2": "gn",
+          "name": "Guinea",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=gn"
+        },
+        "gq": {
+          "iso2": "gq",
+          "name": "Equatorial Guinea",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=gq"
+        },
+        "gw": {
+          "iso2": "gw",
+          "name": "Guinea-Bissau",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=gw"
+        },
+        "ke": {
+          "iso2": "ke",
+          "name": "Kenya",
+          "continent": "africa",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ke"
+        },
+        "km": {
+          "iso2": "km",
+          "name": "Comoros",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=km"
+        },
+        "lr": {
+          "iso2": "lr",
+          "name": "Liberia",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=lr"
+        },
+        "ls": {
+          "iso2": "ls",
+          "name": "Lesotho",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ls"
+        },
+        "ly": {
+          "iso2": "ly",
+          "name": "Libya",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ly"
+        },
+        "ma": {
+          "iso2": "ma",
+          "name": "Morocco",
+          "continent": "africa",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ma"
+        },
+        "mg": {
+          "iso2": "mg",
+          "name": "Madagascar",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=mg"
+        },
+        "ml": {
+          "iso2": "ml",
+          "name": "Mali",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ml"
+        },
+        "mr": {
+          "iso2": "mr",
+          "name": "Mauritania",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=mr"
+        },
+        "mu": {
+          "iso2": "mu",
+          "name": "Mauritius",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=mu"
+        },
+        "mw": {
+          "iso2": "mw",
+          "name": "Malawi",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=mw"
+        },
+        "mz": {
+          "iso2": "mz",
+          "name": "Mozambique",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=mz"
+        },
+        "na": {
+          "iso2": "na",
+          "name": "Namibia",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=na"
+        },
+        "ne": {
+          "iso2": "ne",
+          "name": "Niger",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ne"
+        },
+        "ng": {
+          "iso2": "ng",
+          "name": "Nigeria",
+          "continent": "africa",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ng"
+        },
+        "rw": {
+          "iso2": "rw",
+          "name": "Rwanda",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=rw"
+        },
+        "sc": {
+          "iso2": "sc",
+          "name": "Seychelles",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=sc"
+        },
+        "sd": {
+          "iso2": "sd",
+          "name": "Sudan",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=sd"
+        },
+        "sl": {
+          "iso2": "sl",
+          "name": "Sierra Leone",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=sl"
+        },
+        "sn": {
+          "iso2": "sn",
+          "name": "Senegal",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=sn"
+        },
+        "so": {
+          "iso2": "so",
+          "name": "Somalia",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=so"
+        },
+        "ss": {
+          "iso2": "ss",
+          "name": "South Sudan",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ss"
+        },
+        "st": {
+          "iso2": "st",
+          "name": "São Tomé and Príncipe",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=st"
+        },
+        "sz": {
+          "iso2": "sz",
+          "name": "Eswatini",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=sz"
+        },
+        "td": {
+          "iso2": "td",
+          "name": "Chad",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=td"
+        },
+        "tg": {
+          "iso2": "tg",
+          "name": "Togo",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=tg"
+        },
+        "tn": {
+          "iso2": "tn",
+          "name": "Tunisia",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=tn"
+        },
+        "tz": {
+          "iso2": "tz",
+          "name": "Tanzania",
+          "continent": "africa",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=tz"
+        },
+        "ug": {
+          "iso2": "ug",
+          "name": "Uganda",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=ug"
+        },
+        "za": {
+          "iso2": "za",
+          "name": "South Africa",
+          "continent": "africa",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=za"
+        },
+        "zm": {
+          "iso2": "zm",
+          "name": "Zambia",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=zm"
+        },
+        "zw": {
+          "iso2": "zw",
+          "name": "Zimbabwe",
+          "continent": "africa",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:africa",
+          "forgeUrl": "/forge/?country=zw"
+        }
+      }
+    },
+    "asia": {
+      "continent": "asia",
+      "name": "Asia",
+      "status": "continent-seeded",
+      "packId": "continent:asia",
+      "objects": 62,
+      "countriesMapped": 2,
+      "continentSeeded": 6,
+      "unmappedCountries": 39,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en",
+        "hi",
+        "ja"
+      ],
+      "countries": {
+        "ae": {
+          "iso2": "ae",
+          "name": "United Arab Emirates",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=ae"
+        },
+        "af": {
+          "iso2": "af",
+          "name": "Afghanistan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=af"
+        },
+        "am": {
+          "iso2": "am",
+          "name": "Armenia",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=am"
+        },
+        "az": {
+          "iso2": "az",
+          "name": "Azerbaijan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=az"
+        },
+        "bd": {
+          "iso2": "bd",
+          "name": "Bangladesh",
+          "continent": "asia",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=bd"
+        },
+        "bh": {
+          "iso2": "bh",
+          "name": "Bahrain",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=bh"
+        },
+        "bn": {
+          "iso2": "bn",
+          "name": "Brunei",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=bn"
+        },
+        "bt": {
+          "iso2": "bt",
+          "name": "Bhutan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=bt"
+        },
+        "cn": {
+          "iso2": "cn",
+          "name": "China",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=cn"
+        },
+        "ge": {
+          "iso2": "ge",
+          "name": "Georgia",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=ge"
+        },
+        "id": {
+          "iso2": "id",
+          "name": "Indonesia",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=id"
+        },
+        "il": {
+          "iso2": "il",
+          "name": "Israel",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=il"
+        },
+        "in": {
+          "iso2": "in",
+          "name": "India",
+          "continent": "asia",
+          "status": "playable",
+          "objects": 42,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en",
+            "hi"
+          ],
+          "packId": "country:in",
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=in"
+        },
+        "iq": {
+          "iso2": "iq",
+          "name": "Iraq",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=iq"
+        },
+        "ir": {
+          "iso2": "ir",
+          "name": "Iran",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=ir"
+        },
+        "jo": {
+          "iso2": "jo",
+          "name": "Jordan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=jo"
+        },
+        "jp": {
+          "iso2": "jp",
+          "name": "Japan",
+          "continent": "asia",
+          "status": "playable",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en",
+            "ja"
+          ],
+          "packId": "country:jp",
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=jp"
+        },
+        "kg": {
+          "iso2": "kg",
+          "name": "Kyrgyzstan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=kg"
+        },
+        "kh": {
+          "iso2": "kh",
+          "name": "Cambodia",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=kh"
+        },
+        "kp": {
+          "iso2": "kp",
+          "name": "North Korea",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=kp"
+        },
+        "kr": {
+          "iso2": "kr",
+          "name": "South Korea",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=kr"
+        },
+        "kw": {
+          "iso2": "kw",
+          "name": "Kuwait",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=kw"
+        },
+        "kz": {
+          "iso2": "kz",
+          "name": "Kazakhstan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=kz"
+        },
+        "la": {
+          "iso2": "la",
+          "name": "Laos",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=la"
+        },
+        "lb": {
+          "iso2": "lb",
+          "name": "Lebanon",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=lb"
+        },
+        "lk": {
+          "iso2": "lk",
+          "name": "Sri Lanka",
+          "continent": "asia",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=lk"
+        },
+        "mm": {
+          "iso2": "mm",
+          "name": "Myanmar",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=mm"
+        },
+        "mn": {
+          "iso2": "mn",
+          "name": "Mongolia",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=mn"
+        },
+        "mv": {
+          "iso2": "mv",
+          "name": "Maldives",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=mv"
+        },
+        "my": {
+          "iso2": "my",
+          "name": "Malaysia",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=my"
+        },
+        "np": {
+          "iso2": "np",
+          "name": "Nepal",
+          "continent": "asia",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=np"
+        },
+        "om": {
+          "iso2": "om",
+          "name": "Oman",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=om"
+        },
+        "ph": {
+          "iso2": "ph",
+          "name": "Philippines",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=ph"
+        },
+        "pk": {
+          "iso2": "pk",
+          "name": "Pakistan",
+          "continent": "asia",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=pk"
+        },
+        "ps": {
+          "iso2": "ps",
+          "name": "Palestine",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=ps"
+        },
+        "qa": {
+          "iso2": "qa",
+          "name": "Qatar",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=qa"
+        },
+        "sa": {
+          "iso2": "sa",
+          "name": "Saudi Arabia",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=sa"
+        },
+        "sg": {
+          "iso2": "sg",
+          "name": "Singapore",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=sg"
+        },
+        "sy": {
+          "iso2": "sy",
+          "name": "Syria",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=sy"
+        },
+        "th": {
+          "iso2": "th",
+          "name": "Thailand",
+          "continent": "asia",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=th"
+        },
+        "tj": {
+          "iso2": "tj",
+          "name": "Tajikistan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=tj"
+        },
+        "tl": {
+          "iso2": "tl",
+          "name": "Timor-Leste",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=tl"
+        },
+        "tm": {
+          "iso2": "tm",
+          "name": "Turkmenistan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=tm"
+        },
+        "tr": {
+          "iso2": "tr",
+          "name": "Türkiye",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=tr"
+        },
+        "uz": {
+          "iso2": "uz",
+          "name": "Uzbekistan",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=uz"
+        },
+        "vn": {
+          "iso2": "vn",
+          "name": "Vietnam",
+          "continent": "asia",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=vn"
+        },
+        "ye": {
+          "iso2": "ye",
+          "name": "Yemen",
+          "continent": "asia",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:asia",
+          "forgeUrl": "/forge/?country=ye"
+        }
+      }
+    },
+    "europe": {
+      "continent": "europe",
+      "name": "Europe",
+      "status": "continent-seeded",
+      "packId": "continent:europe",
+      "objects": 10,
+      "countriesMapped": 0,
+      "continentSeeded": 6,
+      "unmappedCountries": 39,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "countries": {
+        "ad": {
+          "iso2": "ad",
+          "name": "Andorra",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ad"
+        },
+        "al": {
+          "iso2": "al",
+          "name": "Albania",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=al"
+        },
+        "at": {
+          "iso2": "at",
+          "name": "Austria",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=at"
+        },
+        "ba": {
+          "iso2": "ba",
+          "name": "Bosnia and Herzegovina",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ba"
+        },
+        "be": {
+          "iso2": "be",
+          "name": "Belgium",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=be"
+        },
+        "bg": {
+          "iso2": "bg",
+          "name": "Bulgaria",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=bg"
+        },
+        "by": {
+          "iso2": "by",
+          "name": "Belarus",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=by"
+        },
+        "ch": {
+          "iso2": "ch",
+          "name": "Switzerland",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ch"
+        },
+        "cy": {
+          "iso2": "cy",
+          "name": "Cyprus",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=cy"
+        },
+        "cz": {
+          "iso2": "cz",
+          "name": "Czechia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=cz"
+        },
+        "de": {
+          "iso2": "de",
+          "name": "Germany",
+          "continent": "europe",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=de"
+        },
+        "dk": {
+          "iso2": "dk",
+          "name": "Denmark",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=dk"
+        },
+        "ee": {
+          "iso2": "ee",
+          "name": "Estonia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ee"
+        },
+        "es": {
+          "iso2": "es",
+          "name": "Spain",
+          "continent": "europe",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=es"
+        },
+        "fi": {
+          "iso2": "fi",
+          "name": "Finland",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=fi"
+        },
+        "fr": {
+          "iso2": "fr",
+          "name": "France",
+          "continent": "europe",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=fr"
+        },
+        "gb": {
+          "iso2": "gb",
+          "name": "United Kingdom",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=gb"
+        },
+        "gr": {
+          "iso2": "gr",
+          "name": "Greece",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=gr"
+        },
+        "hr": {
+          "iso2": "hr",
+          "name": "Croatia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=hr"
+        },
+        "hu": {
+          "iso2": "hu",
+          "name": "Hungary",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=hu"
+        },
+        "ie": {
+          "iso2": "ie",
+          "name": "Ireland",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ie"
+        },
+        "is": {
+          "iso2": "is",
+          "name": "Iceland",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=is"
+        },
+        "it": {
+          "iso2": "it",
+          "name": "Italy",
+          "continent": "europe",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=it"
+        },
+        "li": {
+          "iso2": "li",
+          "name": "Liechtenstein",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=li"
+        },
+        "lt": {
+          "iso2": "lt",
+          "name": "Lithuania",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=lt"
+        },
+        "lu": {
+          "iso2": "lu",
+          "name": "Luxembourg",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=lu"
+        },
+        "lv": {
+          "iso2": "lv",
+          "name": "Latvia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=lv"
+        },
+        "mc": {
+          "iso2": "mc",
+          "name": "Monaco",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=mc"
+        },
+        "md": {
+          "iso2": "md",
+          "name": "Moldova",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=md"
+        },
+        "me": {
+          "iso2": "me",
+          "name": "Montenegro",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=me"
+        },
+        "mk": {
+          "iso2": "mk",
+          "name": "North Macedonia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=mk"
+        },
+        "mt": {
+          "iso2": "mt",
+          "name": "Malta",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=mt"
+        },
+        "nl": {
+          "iso2": "nl",
+          "name": "Netherlands",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=nl"
+        },
+        "no": {
+          "iso2": "no",
+          "name": "Norway",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=no"
+        },
+        "pl": {
+          "iso2": "pl",
+          "name": "Poland",
+          "continent": "europe",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=pl"
+        },
+        "pt": {
+          "iso2": "pt",
+          "name": "Portugal",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=pt"
+        },
+        "ro": {
+          "iso2": "ro",
+          "name": "Romania",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ro"
+        },
+        "rs": {
+          "iso2": "rs",
+          "name": "Serbia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=rs"
+        },
+        "ru": {
+          "iso2": "ru",
+          "name": "Russia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ru"
+        },
+        "se": {
+          "iso2": "se",
+          "name": "Sweden",
+          "continent": "europe",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=se"
+        },
+        "si": {
+          "iso2": "si",
+          "name": "Slovenia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=si"
+        },
+        "sk": {
+          "iso2": "sk",
+          "name": "Slovakia",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=sk"
+        },
+        "sm": {
+          "iso2": "sm",
+          "name": "San Marino",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=sm"
+        },
+        "ua": {
+          "iso2": "ua",
+          "name": "Ukraine",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=ua"
+        },
+        "va": {
+          "iso2": "va",
+          "name": "Vatican City",
+          "continent": "europe",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:europe",
+          "forgeUrl": "/forge/?country=va"
+        }
+      }
+    },
+    "north_america": {
+      "continent": "north_america",
+      "name": "North America",
+      "status": "continent-seeded",
+      "packId": "continent:north_america",
+      "objects": 20,
+      "countriesMapped": 1,
+      "continentSeeded": 6,
+      "unmappedCountries": 16,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "countries": {
+        "ag": {
+          "iso2": "ag",
+          "name": "Antigua and Barbuda",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=ag"
+        },
+        "bb": {
+          "iso2": "bb",
+          "name": "Barbados",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=bb"
+        },
+        "bs": {
+          "iso2": "bs",
+          "name": "Bahamas",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=bs"
+        },
+        "bz": {
+          "iso2": "bz",
+          "name": "Belize",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=bz"
+        },
+        "ca": {
+          "iso2": "ca",
+          "name": "Canada",
+          "continent": "north_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=ca"
+        },
+        "cr": {
+          "iso2": "cr",
+          "name": "Costa Rica",
+          "continent": "north_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=cr"
+        },
+        "cu": {
+          "iso2": "cu",
+          "name": "Cuba",
+          "continent": "north_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=cu"
+        },
+        "dm": {
+          "iso2": "dm",
+          "name": "Dominica",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=dm"
+        },
+        "do": {
+          "iso2": "do",
+          "name": "Dominican Republic",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=do"
+        },
+        "gd": {
+          "iso2": "gd",
+          "name": "Grenada",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=gd"
+        },
+        "gt": {
+          "iso2": "gt",
+          "name": "Guatemala",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=gt"
+        },
+        "hn": {
+          "iso2": "hn",
+          "name": "Honduras",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=hn"
+        },
+        "ht": {
+          "iso2": "ht",
+          "name": "Haiti",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=ht"
+        },
+        "jm": {
+          "iso2": "jm",
+          "name": "Jamaica",
+          "continent": "north_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=jm"
+        },
+        "kn": {
+          "iso2": "kn",
+          "name": "Saint Kitts and Nevis",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=kn"
+        },
+        "lc": {
+          "iso2": "lc",
+          "name": "Saint Lucia",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=lc"
+        },
+        "mx": {
+          "iso2": "mx",
+          "name": "Mexico",
+          "continent": "north_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=mx"
+        },
+        "ni": {
+          "iso2": "ni",
+          "name": "Nicaragua",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=ni"
+        },
+        "pa": {
+          "iso2": "pa",
+          "name": "Panama",
+          "continent": "north_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=pa"
+        },
+        "sv": {
+          "iso2": "sv",
+          "name": "El Salvador",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=sv"
+        },
+        "tt": {
+          "iso2": "tt",
+          "name": "Trinidad and Tobago",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=tt"
+        },
+        "us": {
+          "iso2": "us",
+          "name": "United States",
+          "continent": "north_america",
+          "status": "playable",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": "country:us",
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=us"
+        },
+        "vc": {
+          "iso2": "vc",
+          "name": "Saint Vincent and the Grenadines",
+          "continent": "north_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:north_america",
+          "forgeUrl": "/forge/?country=vc"
+        }
+      }
+    },
+    "south_america": {
+      "continent": "south_america",
+      "name": "South America",
+      "status": "continent-seeded",
+      "packId": "continent:south_america",
+      "objects": 20,
+      "countriesMapped": 1,
+      "continentSeeded": 6,
+      "unmappedCountries": 5,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en",
+        "pt"
+      ],
+      "countries": {
+        "ar": {
+          "iso2": "ar",
+          "name": "Argentina",
+          "continent": "south_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=ar"
+        },
+        "bo": {
+          "iso2": "bo",
+          "name": "Bolivia",
+          "continent": "south_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=bo"
+        },
+        "br": {
+          "iso2": "br",
+          "name": "Brazil",
+          "continent": "south_america",
+          "status": "playable",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en",
+            "pt"
+          ],
+          "packId": "country:br",
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=br"
+        },
+        "cl": {
+          "iso2": "cl",
+          "name": "Chile",
+          "continent": "south_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=cl"
+        },
+        "co": {
+          "iso2": "co",
+          "name": "Colombia",
+          "continent": "south_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=co"
+        },
+        "ec": {
+          "iso2": "ec",
+          "name": "Ecuador",
+          "continent": "south_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=ec"
+        },
+        "gy": {
+          "iso2": "gy",
+          "name": "Guyana",
+          "continent": "south_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=gy"
+        },
+        "pe": {
+          "iso2": "pe",
+          "name": "Peru",
+          "continent": "south_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=pe"
+        },
+        "py": {
+          "iso2": "py",
+          "name": "Paraguay",
+          "continent": "south_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=py"
+        },
+        "sr": {
+          "iso2": "sr",
+          "name": "Suriname",
+          "continent": "south_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=sr"
+        },
+        "uy": {
+          "iso2": "uy",
+          "name": "Uruguay",
+          "continent": "south_america",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=uy"
+        },
+        "ve": {
+          "iso2": "ve",
+          "name": "Venezuela",
+          "continent": "south_america",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:south_america",
+          "forgeUrl": "/forge/?country=ve"
+        }
+      }
+    },
+    "oceania": {
+      "continent": "oceania",
+      "name": "Oceania",
+      "status": "continent-seeded",
+      "packId": "continent:oceania",
+      "objects": 10,
+      "countriesMapped": 0,
+      "continentSeeded": 6,
+      "unmappedCountries": 8,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "countries": {
+        "au": {
+          "iso2": "au",
+          "name": "Australia",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=au"
+        },
+        "fj": {
+          "iso2": "fj",
+          "name": "Fiji",
+          "continent": "oceania",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=fj"
+        },
+        "fm": {
+          "iso2": "fm",
+          "name": "Micronesia",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=fm"
+        },
+        "ki": {
+          "iso2": "ki",
+          "name": "Kiribati",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=ki"
+        },
+        "mh": {
+          "iso2": "mh",
+          "name": "Marshall Islands",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=mh"
+        },
+        "nr": {
+          "iso2": "nr",
+          "name": "Nauru",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=nr"
+        },
+        "nz": {
+          "iso2": "nz",
+          "name": "New Zealand",
+          "continent": "oceania",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=nz"
+        },
+        "pg": {
+          "iso2": "pg",
+          "name": "Papua New Guinea",
+          "continent": "oceania",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=pg"
+        },
+        "pw": {
+          "iso2": "pw",
+          "name": "Palau",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=pw"
+        },
+        "sb": {
+          "iso2": "sb",
+          "name": "Solomon Islands",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=sb"
+        },
+        "to": {
+          "iso2": "to",
+          "name": "Tonga",
+          "continent": "oceania",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=to"
+        },
+        "tv": {
+          "iso2": "tv",
+          "name": "Tuvalu",
+          "continent": "oceania",
+          "status": "unmapped",
+          "objects": 0,
+          "contributors": [],
+          "languages": [],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=tv"
+        },
+        "vu": {
+          "iso2": "vu",
+          "name": "Vanuatu",
+          "continent": "oceania",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=vu"
+        },
+        "ws": {
+          "iso2": "ws",
+          "name": "Samoa",
+          "continent": "oceania",
+          "status": "continent-seeded",
+          "objects": 10,
+          "contributors": [
+            "nsty-v0.4-pack-generator"
+          ],
+          "languages": [
+            "en"
+          ],
+          "packId": null,
+          "continentPackId": "continent:oceania",
+          "forgeUrl": "/forge/?country=ws"
+        }
+      }
+    },
+    "antarctica": {
+      "continent": "antarctica",
+      "name": "Antarctica",
+      "status": "continent-seeded",
+      "packId": "continent:antarctica",
+      "objects": 10,
+      "countriesMapped": 0,
+      "continentSeeded": 0,
+      "unmappedCountries": 0,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "countries": {}
+    }
+  },
+  "countries": {
+    "ao": {
+      "iso2": "ao",
+      "name": "Angola",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ao"
+    },
+    "bf": {
+      "iso2": "bf",
+      "name": "Burkina Faso",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=bf"
+    },
+    "bi": {
+      "iso2": "bi",
+      "name": "Burundi",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=bi"
+    },
+    "bj": {
+      "iso2": "bj",
+      "name": "Benin",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=bj"
+    },
+    "bw": {
+      "iso2": "bw",
+      "name": "Botswana",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=bw"
+    },
+    "cd": {
+      "iso2": "cd",
+      "name": "DR Congo",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=cd"
+    },
+    "cf": {
+      "iso2": "cf",
+      "name": "Central African Republic",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=cf"
+    },
+    "cg": {
+      "iso2": "cg",
+      "name": "Republic of the Congo",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=cg"
+    },
+    "ci": {
+      "iso2": "ci",
+      "name": "Ivory Coast",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ci"
+    },
+    "cm": {
+      "iso2": "cm",
+      "name": "Cameroon",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=cm"
+    },
+    "cv": {
+      "iso2": "cv",
+      "name": "Cape Verde",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=cv"
+    },
+    "dj": {
+      "iso2": "dj",
+      "name": "Djibouti",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=dj"
+    },
+    "dz": {
+      "iso2": "dz",
+      "name": "Algeria",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=dz"
+    },
+    "eg": {
+      "iso2": "eg",
+      "name": "Egypt",
+      "continent": "africa",
+      "status": "playable",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "packId": "country:eg",
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=eg"
+    },
+    "er": {
+      "iso2": "er",
+      "name": "Eritrea",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=er"
+    },
+    "et": {
+      "iso2": "et",
+      "name": "Ethiopia",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=et"
+    },
+    "ga": {
+      "iso2": "ga",
+      "name": "Gabon",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ga"
+    },
+    "gh": {
+      "iso2": "gh",
+      "name": "Ghana",
+      "continent": "africa",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=gh"
+    },
+    "gm": {
+      "iso2": "gm",
+      "name": "Gambia",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=gm"
+    },
+    "gn": {
+      "iso2": "gn",
+      "name": "Guinea",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=gn"
+    },
+    "gq": {
+      "iso2": "gq",
+      "name": "Equatorial Guinea",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=gq"
+    },
+    "gw": {
+      "iso2": "gw",
+      "name": "Guinea-Bissau",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=gw"
+    },
+    "ke": {
+      "iso2": "ke",
+      "name": "Kenya",
+      "continent": "africa",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ke"
+    },
+    "km": {
+      "iso2": "km",
+      "name": "Comoros",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=km"
+    },
+    "lr": {
+      "iso2": "lr",
+      "name": "Liberia",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=lr"
+    },
+    "ls": {
+      "iso2": "ls",
+      "name": "Lesotho",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ls"
+    },
+    "ly": {
+      "iso2": "ly",
+      "name": "Libya",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ly"
+    },
+    "ma": {
+      "iso2": "ma",
+      "name": "Morocco",
+      "continent": "africa",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ma"
+    },
+    "mg": {
+      "iso2": "mg",
+      "name": "Madagascar",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=mg"
+    },
+    "ml": {
+      "iso2": "ml",
+      "name": "Mali",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ml"
+    },
+    "mr": {
+      "iso2": "mr",
+      "name": "Mauritania",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=mr"
+    },
+    "mu": {
+      "iso2": "mu",
+      "name": "Mauritius",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=mu"
+    },
+    "mw": {
+      "iso2": "mw",
+      "name": "Malawi",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=mw"
+    },
+    "mz": {
+      "iso2": "mz",
+      "name": "Mozambique",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=mz"
+    },
+    "na": {
+      "iso2": "na",
+      "name": "Namibia",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=na"
+    },
+    "ne": {
+      "iso2": "ne",
+      "name": "Niger",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ne"
+    },
+    "ng": {
+      "iso2": "ng",
+      "name": "Nigeria",
+      "continent": "africa",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ng"
+    },
+    "rw": {
+      "iso2": "rw",
+      "name": "Rwanda",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=rw"
+    },
+    "sc": {
+      "iso2": "sc",
+      "name": "Seychelles",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=sc"
+    },
+    "sd": {
+      "iso2": "sd",
+      "name": "Sudan",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=sd"
+    },
+    "sl": {
+      "iso2": "sl",
+      "name": "Sierra Leone",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=sl"
+    },
+    "sn": {
+      "iso2": "sn",
+      "name": "Senegal",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=sn"
+    },
+    "so": {
+      "iso2": "so",
+      "name": "Somalia",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=so"
+    },
+    "ss": {
+      "iso2": "ss",
+      "name": "South Sudan",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ss"
+    },
+    "st": {
+      "iso2": "st",
+      "name": "São Tomé and Príncipe",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=st"
+    },
+    "sz": {
+      "iso2": "sz",
+      "name": "Eswatini",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=sz"
+    },
+    "td": {
+      "iso2": "td",
+      "name": "Chad",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=td"
+    },
+    "tg": {
+      "iso2": "tg",
+      "name": "Togo",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=tg"
+    },
+    "tn": {
+      "iso2": "tn",
+      "name": "Tunisia",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=tn"
+    },
+    "tz": {
+      "iso2": "tz",
+      "name": "Tanzania",
+      "continent": "africa",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=tz"
+    },
+    "ug": {
+      "iso2": "ug",
+      "name": "Uganda",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=ug"
+    },
+    "za": {
+      "iso2": "za",
+      "name": "South Africa",
+      "continent": "africa",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=za"
+    },
+    "zm": {
+      "iso2": "zm",
+      "name": "Zambia",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=zm"
+    },
+    "zw": {
+      "iso2": "zw",
+      "name": "Zimbabwe",
+      "continent": "africa",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:africa",
+      "forgeUrl": "/forge/?country=zw"
+    },
+    "ae": {
+      "iso2": "ae",
+      "name": "United Arab Emirates",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=ae"
+    },
+    "af": {
+      "iso2": "af",
+      "name": "Afghanistan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=af"
+    },
+    "am": {
+      "iso2": "am",
+      "name": "Armenia",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=am"
+    },
+    "az": {
+      "iso2": "az",
+      "name": "Azerbaijan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=az"
+    },
+    "bd": {
+      "iso2": "bd",
+      "name": "Bangladesh",
+      "continent": "asia",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=bd"
+    },
+    "bh": {
+      "iso2": "bh",
+      "name": "Bahrain",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=bh"
+    },
+    "bn": {
+      "iso2": "bn",
+      "name": "Brunei",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=bn"
+    },
+    "bt": {
+      "iso2": "bt",
+      "name": "Bhutan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=bt"
+    },
+    "cn": {
+      "iso2": "cn",
+      "name": "China",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=cn"
+    },
+    "ge": {
+      "iso2": "ge",
+      "name": "Georgia",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=ge"
+    },
+    "id": {
+      "iso2": "id",
+      "name": "Indonesia",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=id"
+    },
+    "il": {
+      "iso2": "il",
+      "name": "Israel",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=il"
+    },
+    "in": {
+      "iso2": "in",
+      "name": "India",
+      "continent": "asia",
+      "status": "playable",
+      "objects": 42,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en",
+        "hi"
+      ],
+      "packId": "country:in",
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=in"
+    },
+    "iq": {
+      "iso2": "iq",
+      "name": "Iraq",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=iq"
+    },
+    "ir": {
+      "iso2": "ir",
+      "name": "Iran",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=ir"
+    },
+    "jo": {
+      "iso2": "jo",
+      "name": "Jordan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=jo"
+    },
+    "jp": {
+      "iso2": "jp",
+      "name": "Japan",
+      "continent": "asia",
+      "status": "playable",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "packId": "country:jp",
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=jp"
+    },
+    "kg": {
+      "iso2": "kg",
+      "name": "Kyrgyzstan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=kg"
+    },
+    "kh": {
+      "iso2": "kh",
+      "name": "Cambodia",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=kh"
+    },
+    "kp": {
+      "iso2": "kp",
+      "name": "North Korea",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=kp"
+    },
+    "kr": {
+      "iso2": "kr",
+      "name": "South Korea",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=kr"
+    },
+    "kw": {
+      "iso2": "kw",
+      "name": "Kuwait",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=kw"
+    },
+    "kz": {
+      "iso2": "kz",
+      "name": "Kazakhstan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=kz"
+    },
+    "la": {
+      "iso2": "la",
+      "name": "Laos",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=la"
+    },
+    "lb": {
+      "iso2": "lb",
+      "name": "Lebanon",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=lb"
+    },
+    "lk": {
+      "iso2": "lk",
+      "name": "Sri Lanka",
+      "continent": "asia",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=lk"
+    },
+    "mm": {
+      "iso2": "mm",
+      "name": "Myanmar",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=mm"
+    },
+    "mn": {
+      "iso2": "mn",
+      "name": "Mongolia",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=mn"
+    },
+    "mv": {
+      "iso2": "mv",
+      "name": "Maldives",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=mv"
+    },
+    "my": {
+      "iso2": "my",
+      "name": "Malaysia",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=my"
+    },
+    "np": {
+      "iso2": "np",
+      "name": "Nepal",
+      "continent": "asia",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=np"
+    },
+    "om": {
+      "iso2": "om",
+      "name": "Oman",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=om"
+    },
+    "ph": {
+      "iso2": "ph",
+      "name": "Philippines",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=ph"
+    },
+    "pk": {
+      "iso2": "pk",
+      "name": "Pakistan",
+      "continent": "asia",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=pk"
+    },
+    "ps": {
+      "iso2": "ps",
+      "name": "Palestine",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=ps"
+    },
+    "qa": {
+      "iso2": "qa",
+      "name": "Qatar",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=qa"
+    },
+    "sa": {
+      "iso2": "sa",
+      "name": "Saudi Arabia",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=sa"
+    },
+    "sg": {
+      "iso2": "sg",
+      "name": "Singapore",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=sg"
+    },
+    "sy": {
+      "iso2": "sy",
+      "name": "Syria",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=sy"
+    },
+    "th": {
+      "iso2": "th",
+      "name": "Thailand",
+      "continent": "asia",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=th"
+    },
+    "tj": {
+      "iso2": "tj",
+      "name": "Tajikistan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=tj"
+    },
+    "tl": {
+      "iso2": "tl",
+      "name": "Timor-Leste",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=tl"
+    },
+    "tm": {
+      "iso2": "tm",
+      "name": "Turkmenistan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=tm"
+    },
+    "tr": {
+      "iso2": "tr",
+      "name": "Türkiye",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=tr"
+    },
+    "uz": {
+      "iso2": "uz",
+      "name": "Uzbekistan",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=uz"
+    },
+    "vn": {
+      "iso2": "vn",
+      "name": "Vietnam",
+      "continent": "asia",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=vn"
+    },
+    "ye": {
+      "iso2": "ye",
+      "name": "Yemen",
+      "continent": "asia",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:asia",
+      "forgeUrl": "/forge/?country=ye"
+    },
+    "ad": {
+      "iso2": "ad",
+      "name": "Andorra",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ad"
+    },
+    "al": {
+      "iso2": "al",
+      "name": "Albania",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=al"
+    },
+    "at": {
+      "iso2": "at",
+      "name": "Austria",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=at"
+    },
+    "ba": {
+      "iso2": "ba",
+      "name": "Bosnia and Herzegovina",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ba"
+    },
+    "be": {
+      "iso2": "be",
+      "name": "Belgium",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=be"
+    },
+    "bg": {
+      "iso2": "bg",
+      "name": "Bulgaria",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=bg"
+    },
+    "by": {
+      "iso2": "by",
+      "name": "Belarus",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=by"
+    },
+    "ch": {
+      "iso2": "ch",
+      "name": "Switzerland",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ch"
+    },
+    "cy": {
+      "iso2": "cy",
+      "name": "Cyprus",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=cy"
+    },
+    "cz": {
+      "iso2": "cz",
+      "name": "Czechia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=cz"
+    },
+    "de": {
+      "iso2": "de",
+      "name": "Germany",
+      "continent": "europe",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=de"
+    },
+    "dk": {
+      "iso2": "dk",
+      "name": "Denmark",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=dk"
+    },
+    "ee": {
+      "iso2": "ee",
+      "name": "Estonia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ee"
+    },
+    "es": {
+      "iso2": "es",
+      "name": "Spain",
+      "continent": "europe",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=es"
+    },
+    "fi": {
+      "iso2": "fi",
+      "name": "Finland",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=fi"
+    },
+    "fr": {
+      "iso2": "fr",
+      "name": "France",
+      "continent": "europe",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=fr"
+    },
+    "gb": {
+      "iso2": "gb",
+      "name": "United Kingdom",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=gb"
+    },
+    "gr": {
+      "iso2": "gr",
+      "name": "Greece",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=gr"
+    },
+    "hr": {
+      "iso2": "hr",
+      "name": "Croatia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=hr"
+    },
+    "hu": {
+      "iso2": "hu",
+      "name": "Hungary",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=hu"
+    },
+    "ie": {
+      "iso2": "ie",
+      "name": "Ireland",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ie"
+    },
+    "is": {
+      "iso2": "is",
+      "name": "Iceland",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=is"
+    },
+    "it": {
+      "iso2": "it",
+      "name": "Italy",
+      "continent": "europe",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=it"
+    },
+    "li": {
+      "iso2": "li",
+      "name": "Liechtenstein",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=li"
+    },
+    "lt": {
+      "iso2": "lt",
+      "name": "Lithuania",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=lt"
+    },
+    "lu": {
+      "iso2": "lu",
+      "name": "Luxembourg",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=lu"
+    },
+    "lv": {
+      "iso2": "lv",
+      "name": "Latvia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=lv"
+    },
+    "mc": {
+      "iso2": "mc",
+      "name": "Monaco",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=mc"
+    },
+    "md": {
+      "iso2": "md",
+      "name": "Moldova",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=md"
+    },
+    "me": {
+      "iso2": "me",
+      "name": "Montenegro",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=me"
+    },
+    "mk": {
+      "iso2": "mk",
+      "name": "North Macedonia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=mk"
+    },
+    "mt": {
+      "iso2": "mt",
+      "name": "Malta",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=mt"
+    },
+    "nl": {
+      "iso2": "nl",
+      "name": "Netherlands",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=nl"
+    },
+    "no": {
+      "iso2": "no",
+      "name": "Norway",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=no"
+    },
+    "pl": {
+      "iso2": "pl",
+      "name": "Poland",
+      "continent": "europe",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=pl"
+    },
+    "pt": {
+      "iso2": "pt",
+      "name": "Portugal",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=pt"
+    },
+    "ro": {
+      "iso2": "ro",
+      "name": "Romania",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ro"
+    },
+    "rs": {
+      "iso2": "rs",
+      "name": "Serbia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=rs"
+    },
+    "ru": {
+      "iso2": "ru",
+      "name": "Russia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ru"
+    },
+    "se": {
+      "iso2": "se",
+      "name": "Sweden",
+      "continent": "europe",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=se"
+    },
+    "si": {
+      "iso2": "si",
+      "name": "Slovenia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=si"
+    },
+    "sk": {
+      "iso2": "sk",
+      "name": "Slovakia",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=sk"
+    },
+    "sm": {
+      "iso2": "sm",
+      "name": "San Marino",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=sm"
+    },
+    "ua": {
+      "iso2": "ua",
+      "name": "Ukraine",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=ua"
+    },
+    "va": {
+      "iso2": "va",
+      "name": "Vatican City",
+      "continent": "europe",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:europe",
+      "forgeUrl": "/forge/?country=va"
+    },
+    "ag": {
+      "iso2": "ag",
+      "name": "Antigua and Barbuda",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=ag"
+    },
+    "bb": {
+      "iso2": "bb",
+      "name": "Barbados",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=bb"
+    },
+    "bs": {
+      "iso2": "bs",
+      "name": "Bahamas",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=bs"
+    },
+    "bz": {
+      "iso2": "bz",
+      "name": "Belize",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=bz"
+    },
+    "ca": {
+      "iso2": "ca",
+      "name": "Canada",
+      "continent": "north_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=ca"
+    },
+    "cr": {
+      "iso2": "cr",
+      "name": "Costa Rica",
+      "continent": "north_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=cr"
+    },
+    "cu": {
+      "iso2": "cu",
+      "name": "Cuba",
+      "continent": "north_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=cu"
+    },
+    "dm": {
+      "iso2": "dm",
+      "name": "Dominica",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=dm"
+    },
+    "do": {
+      "iso2": "do",
+      "name": "Dominican Republic",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=do"
+    },
+    "gd": {
+      "iso2": "gd",
+      "name": "Grenada",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=gd"
+    },
+    "gt": {
+      "iso2": "gt",
+      "name": "Guatemala",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=gt"
+    },
+    "hn": {
+      "iso2": "hn",
+      "name": "Honduras",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=hn"
+    },
+    "ht": {
+      "iso2": "ht",
+      "name": "Haiti",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=ht"
+    },
+    "jm": {
+      "iso2": "jm",
+      "name": "Jamaica",
+      "continent": "north_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=jm"
+    },
+    "kn": {
+      "iso2": "kn",
+      "name": "Saint Kitts and Nevis",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=kn"
+    },
+    "lc": {
+      "iso2": "lc",
+      "name": "Saint Lucia",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=lc"
+    },
+    "mx": {
+      "iso2": "mx",
+      "name": "Mexico",
+      "continent": "north_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=mx"
+    },
+    "ni": {
+      "iso2": "ni",
+      "name": "Nicaragua",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=ni"
+    },
+    "pa": {
+      "iso2": "pa",
+      "name": "Panama",
+      "continent": "north_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=pa"
+    },
+    "sv": {
+      "iso2": "sv",
+      "name": "El Salvador",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=sv"
+    },
+    "tt": {
+      "iso2": "tt",
+      "name": "Trinidad and Tobago",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=tt"
+    },
+    "us": {
+      "iso2": "us",
+      "name": "United States",
+      "continent": "north_america",
+      "status": "playable",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": "country:us",
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=us"
+    },
+    "vc": {
+      "iso2": "vc",
+      "name": "Saint Vincent and the Grenadines",
+      "continent": "north_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:north_america",
+      "forgeUrl": "/forge/?country=vc"
+    },
+    "ar": {
+      "iso2": "ar",
+      "name": "Argentina",
+      "continent": "south_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=ar"
+    },
+    "bo": {
+      "iso2": "bo",
+      "name": "Bolivia",
+      "continent": "south_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=bo"
+    },
+    "br": {
+      "iso2": "br",
+      "name": "Brazil",
+      "continent": "south_america",
+      "status": "playable",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en",
+        "pt"
+      ],
+      "packId": "country:br",
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=br"
+    },
+    "cl": {
+      "iso2": "cl",
+      "name": "Chile",
+      "continent": "south_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=cl"
+    },
+    "co": {
+      "iso2": "co",
+      "name": "Colombia",
+      "continent": "south_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=co"
+    },
+    "ec": {
+      "iso2": "ec",
+      "name": "Ecuador",
+      "continent": "south_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=ec"
+    },
+    "gy": {
+      "iso2": "gy",
+      "name": "Guyana",
+      "continent": "south_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=gy"
+    },
+    "pe": {
+      "iso2": "pe",
+      "name": "Peru",
+      "continent": "south_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=pe"
+    },
+    "py": {
+      "iso2": "py",
+      "name": "Paraguay",
+      "continent": "south_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=py"
+    },
+    "sr": {
+      "iso2": "sr",
+      "name": "Suriname",
+      "continent": "south_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=sr"
+    },
+    "uy": {
+      "iso2": "uy",
+      "name": "Uruguay",
+      "continent": "south_america",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=uy"
+    },
+    "ve": {
+      "iso2": "ve",
+      "name": "Venezuela",
+      "continent": "south_america",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:south_america",
+      "forgeUrl": "/forge/?country=ve"
+    },
+    "au": {
+      "iso2": "au",
+      "name": "Australia",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=au"
+    },
+    "fj": {
+      "iso2": "fj",
+      "name": "Fiji",
+      "continent": "oceania",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=fj"
+    },
+    "fm": {
+      "iso2": "fm",
+      "name": "Micronesia",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=fm"
+    },
+    "ki": {
+      "iso2": "ki",
+      "name": "Kiribati",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=ki"
+    },
+    "mh": {
+      "iso2": "mh",
+      "name": "Marshall Islands",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=mh"
+    },
+    "nr": {
+      "iso2": "nr",
+      "name": "Nauru",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=nr"
+    },
+    "nz": {
+      "iso2": "nz",
+      "name": "New Zealand",
+      "continent": "oceania",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=nz"
+    },
+    "pg": {
+      "iso2": "pg",
+      "name": "Papua New Guinea",
+      "continent": "oceania",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=pg"
+    },
+    "pw": {
+      "iso2": "pw",
+      "name": "Palau",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=pw"
+    },
+    "sb": {
+      "iso2": "sb",
+      "name": "Solomon Islands",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=sb"
+    },
+    "to": {
+      "iso2": "to",
+      "name": "Tonga",
+      "continent": "oceania",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=to"
+    },
+    "tv": {
+      "iso2": "tv",
+      "name": "Tuvalu",
+      "continent": "oceania",
+      "status": "unmapped",
+      "objects": 0,
+      "contributors": [],
+      "languages": [],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=tv"
+    },
+    "vu": {
+      "iso2": "vu",
+      "name": "Vanuatu",
+      "continent": "oceania",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=vu"
+    },
+    "ws": {
+      "iso2": "ws",
+      "name": "Samoa",
+      "continent": "oceania",
+      "status": "continent-seeded",
+      "objects": 10,
+      "contributors": [
+        "nsty-v0.4-pack-generator"
+      ],
+      "languages": [
+        "en"
+      ],
+      "packId": null,
+      "continentPackId": "continent:oceania",
+      "forgeUrl": "/forge/?country=ws"
+    }
+  },
+  "contributorLeaderboard": [
+    {
+      "handle": "nsty-v0.4-pack-generator",
+      "countries": 5,
+      "seededCountries": 36,
+      "objects": 152,
+      "languages": [
+        "ar",
+        "en",
+        "hi",
+        "ja",
+        "pt"
+      ],
+      "continents": [
+        "africa",
+        "antarctica",
+        "asia",
+        "europe",
+        "north_america",
+        "oceania",
+        "south_america"
+      ]
+    }
+  ]
+}

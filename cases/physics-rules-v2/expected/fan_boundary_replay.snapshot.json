@@ -1,0 +1,20 @@
+{
+  "name": "fan_boundary_replay",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "physicsRules": 2,
+    "seed": 71,
+    "tick": 6,
+    "rngDraws": 4,
+    "stepHash": "8e0f6ee327f8456f",
+    "entityCount": 2,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 2
+  },
+  "eventsTotal": 2
+}

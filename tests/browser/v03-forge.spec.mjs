@@ -37,7 +37,7 @@ const CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webg
 const results = [];
 
 try {
-  const browser = await chromium.launch({ args: CHROME_ARGS });
+  const browser = await chromium.launch(process.platform === 'win32' ? { channel: 'chromium', args: CHROME_ARGS } : { args: CHROME_ARGS });
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const errors = [];
@@ -97,8 +97,8 @@ try {
     // 3. Test Drop on the live WASM canvas: zero console errors, animated non-blank canvas.
     const before = await page.locator('#forge-canvas').evaluate((c) => c.toDataURL('image/png'));
     await page.locator('#test-drop').click();
-    await page.waitForFunction(() => window.__forge.state().frameCount >= 8, null, { timeout: 15000 });
-    await page.waitForTimeout(180);
+    await page.waitForFunction(() => window.__forge.state().frameCount >= 8 &&
+      Number(document.getElementById('status').dataset.bodies) >= 1, null, { timeout: 15000 });
     const after = await page.locator('#forge-canvas').evaluate((c) => c.toDataURL('image/png'));
     assert.notEqual(after, before, 'Test Drop animates the canvas (non-zero change)');
     assert.ok(after.length > 3000, `Test Drop canvas is non-blank (${after.length} chars)`);

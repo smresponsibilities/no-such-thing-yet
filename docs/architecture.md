@@ -12,10 +12,36 @@ Frame budgets are targets to measure on mid-range Android and iOS Safari before 
 
 ## Schema v1
 Namespaced IDs (`core.kettle`, parts `core.spout`). Objects carry `rig`, `traits[]`, optional `material` token (wood/iron/rubber/organic/fabric/glass) or `{density, restitution, friction}` override, and a `license` field. Parts carry `pos`, `rot` (default 0), `scale` (default 1), `z` (default 0), `color`, optional per-part `material`, and `joint`. See packs/example.json.
-`WorldConfig` stub (gravity, temperature, wind, airDensity, oxygen) is read by the sim today; later layers extend it.
+`WorldConfig` exposes independent gravity, temperature, wind, air density and oxygen. A vacuum removes atmospheric wind and balloon/wing lift, not gravity. Setting gravity itself to zero gives weightlessness. The JS and Rust engines retain separate integrators; they are not expected to produce identical coordinates to one another.
 
 ## Later-stage design notes (targets)
 - Triple-buffer ring with an events queue between worker and main thread; slow frames coalesce instead of stalling.
 - Guest scratch atlas for user/unknown objects so procedural fallback never evicts core packs.
 - Rapier enhanced-determinism must pass a benchmark + snapshot-hash CI gate before adoption claims.
 - Cellular grid: scanline-parity updates with dirty chunks, deterministic order.
+
+
+### Replay physics compatibility
+
+Replay format 1 is unchanged: its bytes implicitly select physics rules **1**,
+as does historical format 0. A format-2 replay places one rules byte after the
+envelope byte. Unknown versions never run. Each replay, including implicit rules-1 links, is attested by the
+real WASM world before playback, and re-sharing retains that envelope. A rules-2
+request cannot fall back to the JS mock, and no replay reports success on a mock world. New recordings still use format 1
+and the default game still uses JS.
+
+Rules **2** opt into the Rapier grid changes. They estimate displaced liquid from
+row-major cell centers inside the body's circular collider, including shoreline
+contact with a dry center. Density-weighted buoyancy and drag use the immersed
+fraction. Only overlapping liquid cells receive splash wind; an edge fan still
+moves the in-bounds cells. No new solver, art, or auto-promotion of old links.
+Rules-1 tapes retain their original expected hashes. Verify explicit rules-2
+fixtures against their separate expected hashes with:
+
+```sh
+cargo run -p sim-cli -- verify-tapes --cases cases/physics-rules-v2
+```
+
+The browser also replays the fan link and runs the shoreline geometry in real
+WASM, then compares both against those CLI golden snapshots. Rules 2 are tagged
+in the step hash; changing rules on an already-running world is rejected.

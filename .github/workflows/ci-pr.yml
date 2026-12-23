@@ -73,6 +73,8 @@ jobs:
       - name: Golden tapes (compares against committed expected snapshots => cross-OS parity)
         shell: bash
         run: cargo run -p sim-cli -- verify-tapes --cases cases --out artifacts/tapes-hashes-${{ matrix.os }}.json
+      - name: Verify opt-in physics rules 2 tapes
+        run: cargo run -p sim-cli -- verify-tapes --cases cases/physics-rules-v2 --out artifacts/rules-v2-hashes-${{ matrix.os }}.json
       - name: Mutation checks (4 deliberate faults must fail with field-path diffs)
         run: cargo run -p sim-cli -- verify-mutations --cases cases --json
       - uses: actions/setup-node@v4
@@ -85,7 +87,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tapes-hashes-${{ matrix.os }}
-          path: artifacts/tapes-hashes-${{ matrix.os }}.json
+          path: |
+            artifacts/tapes-hashes-${{ matrix.os }}.json
+            artifacts/rules-v2-hashes-${{ matrix.os }}.json
           retention-days: 14
           if-no-files-found: error
 
@@ -171,6 +175,23 @@ jobs:
         run: npm run test:browser:v03
       - name: v0.4 Earth Atlas + India pack + situation browser E2E
         run: npm run test:browser:v04
+      - name: v0.5 growth E2E (#r= replay, 8s clip recorder + PNG fallback, Earth Coverage board)
+        run: npm run test:browser:v05
+      - name: Upload v0.5 growth artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v05-growth-artifacts
+          path: |
+            artifacts/v05-earth-coverage.png
+            artifacts/v05-motion-strip.png
+            artifacts/v05-wheel-strip.png
+            artifacts/v05-cat-foot-strip.png
+            artifacts/no-such-thing-yet-clip.webm
+            artifacts/no-such-thing-yet-clip.mp4
+            artifacts/v05-clip-fallback.png
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload v0.4 Earth/India screenshots
         if: always()
         uses: actions/upload-artifact@v4

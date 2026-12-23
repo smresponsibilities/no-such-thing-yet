@@ -1,0 +1,29 @@
+{
+  "name": "fan_boundary_replay",
+  "seed": 71,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "physicsRules": 2
+  },
+  "steps": 6,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "fan"
+    },
+    {
+      "tick": 0,
+      "prompt": "stone"
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "grid_wind_at_least",
+      "value": 0.03
+    }
+  ]
+}

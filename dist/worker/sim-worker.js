@@ -1,9 +1,14 @@
 import { PART_BYTES, PART_FLOATS, RING_SLOTS, EVENT_RING_SLOTS, GRID_BYTES, GRID_OFFSET, MAX_PARTS as PROTOCOL_MAX_PARTS, } from './protocol.js';
 import { EventRing, FrameRing } from './ring.js';
 import { MockAdapter } from './mock-adapter.js';
+import { PHYSICS_RULES_V2, supportedPhysicsRules } from '../replay/codec.js';
 export const MAX_PARTS = PROTOCOL_MAX_PARTS; // 192 KB part area + 144 KB grid per ring slot
 /** Load the wasm-pack glue from /dist/wasm/nsty_sim.js when present, else fall back to the mock adapter. */
 export async function loadDefaultAdapter(seed, config) {
+    // A caller cannot silently get different rules by falling back to the mock.
+    if (config?.physicsRules !== undefined && !supportedPhysicsRules(config.physicsRules)) {
+        throw new Error('unsupported physics rules');
+    }
     try {
         const url = new URL('../wasm/nsty_sim.js', import.meta.url).href;
         // Probe first: a failed module import logs a console error in the browser, which
@@ -23,6 +28,8 @@ export async function loadDefaultAdapter(seed, config) {
         return new WasmAdapter(mod, handle, configJson);
     }
     catch {
+        if (config?.physicsRules === PHYSICS_RULES_V2)
+            throw new Error('physics rules 2 require the real WASM engine');
         // Mock fallback: give it the real atlas UV table so local renders show actual kit tiles.
         let tiles = [];
         try {
@@ -77,8 +84,9 @@ class WasmAdapter {
         }
     }
     setConfig(cfg) {
-        this.configJson = JSON.stringify(cfg);
-        this.handle.set_config_json(this.configJson);
+        const json = JSON.stringify(cfg);
+        this.handle.set_config_json(json);
+        this.configJson = json;
     }
     registerPack(json) {
         const n = this.handle.register_objects_json(json);
@@ -94,6 +102,14 @@ class WasmAdapter {
         }
     }
     injectNan(bodyId) { this.handle.inject_nan(bodyId); }
+    snapshotJson() {
+        try {
+            return this.handle.snapshot_json();
+        }
+        catch {
+            return '{}';
+        }
+    }
     clear(seed) {
         const s = seed ?? 42;
         this.handle.free?.();
@@ -169,7 +185,9 @@ export class WorkerCore {
     handleMessage(msg) {
         switch (msg.type) {
             case 'init':
-                void this.init(msg.seed, msg.config);
+                void this.init(msg.seed, msg.config).catch(e => {
+                    this.post({ type: 'error', message: e instanceof Error ? e.message : 'engine init failed' });
+                });
                 break;
             case 'config':
                 this.adapter?.setConfig(msg.config);
@@ -201,6 +219,11 @@ export class WorkerCore {
             case 'inject-nan':
                 this.adapter?.injectNan(msg.bodyId);
                 break;
+            case 'snapshot': {
+                const snapshot = this.adapter?.snapshotJson?.() ?? '{}';
+                this.post({ type: 'snapshot-result', requestId: msg.requestId, snapshot });
+                break;
+            }
             case 'ack': {
                 this.ring.reclaim(msg.slot, msg.buffer);
                 break;

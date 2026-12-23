@@ -44,6 +44,18 @@
   #info a.btn { display: block; margin-top: 8px; padding: 9px 10px; border-radius: 8px; text-align: center; text-decoration: none; font-weight: 600; background: #2e9e5b; color: #04150b; }
   #info a.btn.secondary { background: #24405a; color: var(--ink); border: 1px solid var(--line); }
   #info a.btn[hidden] { display: none; }
+  #coverage h2 { margin: 0 0 8px; font-size: 15px; }
+  .progress { height: 10px; border-radius: 6px; background: #0e1a25; border: 1px solid var(--line); overflow: hidden; margin-bottom: 8px; }
+  #coverage-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--seeded), var(--playable)); transition: width .2s; }
+  #coverage-stats { font-size: 13px; font-weight: 600; }
+  #coverage-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  #coverage details { margin-top: 8px; font-size: 12px; }
+  #coverage summary { cursor: pointer; color: #9fd3ff; }
+  #coverage-continents button { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--line); background: #1d2c3b; color: var(--ink); cursor: pointer; font-size: 11px; }
+  #coverage-continents small { display: block; color: var(--muted); font-size: 10px; }
+  #coverage-contributors { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  #coverage-contributors span { padding: 2px 6px; border-radius: 999px; border: 1px solid var(--line); background: #132030; font-size: 11px; color: #b9d9ff; }
+  #info .credits { margin-top: 8px; font-size: 12px; color: #b9d9ff; }
   footer { padding: 10px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   @media (max-width: 820px) {
     main { grid-template-columns: 1fr; grid-template-rows: minmax(52vh, 1fr) auto; }
@@ -83,6 +95,18 @@
       <h3>Earth Atlas</h3>
       <p>Pick a country on the map. Drag to pan, use the buttons or wheel to zoom. Tap works on touch screens.</p>
     </div>
+    <section id="coverage" aria-label="Earth Coverage">
+      <h2>Earth Coverage</h2>
+      <div class="progress" id="coverage-progress" role="progressbar" aria-valuemin="0" aria-valuemax="195" aria-valuenow="0"><div id="coverage-fill"></div></div>
+      <div id="coverage-stats">Countries Mapped: … / 195</div>
+      <div id="coverage-meta">Total Objects: … · Active Languages: …</div>
+      <details id="coverage-breakdown">
+        <summary>Per-continent breakdown &amp; contributors</summary>
+        <div id="coverage-continents"></div>
+        <h2 style="margin-top:8px">Contributors</h2>
+        <div id="coverage-contributors"></div>
+      </details>
+    </section>
     <div id="atlas-stats" style="color:var(--muted);font-size:12px"></div>
   </aside>
 </main>

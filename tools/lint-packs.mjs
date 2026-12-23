@@ -4,6 +4,7 @@
 // physics budgets (traits/sub-bodies/density/scale) and spawn-graph cycle detection.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PALETTE_NAMES, PALETTE } from './generate-parts.mjs';
 import { discoverEarthPacks, CONTINENTS, primaryWord } from './earth-packs.mjs';
 
@@ -197,7 +198,7 @@ export function lintObject(obj, file, where, errs, ctx = {}) {
       if (p && p.z !== undefined && (typeof p.z !== 'number' || !Number.isFinite(p.z))) errs.push({ code: CODES.PART_OPTIONAL, file, where: pw, message: 'part.z must be a finite number' });
       if (p && p.material !== undefined && p.material !== null) checkMaterial(p.material, pw, errs, file);
       if (p && p.license !== undefined && !LICENSES.has(p.license)) errs.push({ code: CODES.LICENSE, file, where: pw, message: `part license invalid: ${JSON.stringify(p.license)}` });
-      const checkRefs = PART_MANIFEST && !file.includes('test/fixtures');
+      const checkRefs = PART_MANIFEST && !file.split(path.sep).join('/').includes('test/fixtures');
       if (checkRefs && p && typeof p.part === 'string') {
         const def = PART_MANIFEST.get(p.part);
         if (!def) errs.push({ code: CODES.PART_UNKNOWN, file, where: pw, message: `unknown kit part \"${p.part}\" (not in parts/manifest.json)` });
@@ -482,7 +483,7 @@ export function validateEarthPacks(paths, errs, warnings = []) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = process.argv.slice(2);
   const json = args.includes('--json');

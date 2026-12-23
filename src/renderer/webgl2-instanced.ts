@@ -31,18 +31,21 @@ layout(location=0) in vec2 a_quad;
 layout(location=1) in vec4 a_i0; // x, y, rot, sx
 layout(location=2) in vec4 a_i1; // sy, u0, v0, u1
 layout(location=3) in vec4 a_i2; // v1, tintBits, flagsBits, zLayer
+uniform vec2 u_shake;
 out vec2 v_uv;
+out vec2 v_quad;
 out vec4 v_tint;
 flat out uint v_flags;
 void main() {
   float c = cos(a_i0.z), s = sin(a_i0.z);
   vec2 local = a_quad * vec2(a_i0.w, a_i1.x);
-  vec2 world = a_i0.xy + vec2(local.x * c - local.y * s, local.x * s + local.y * c);
+  vec2 world = a_i0.xy + u_shake + vec2(local.x * c - local.y * s, local.x * s + local.y * c);
   // World is 8m x 4.5m, y down. Map to clip space.
   vec2 clip = vec2(world.x / 4.0 - 1.0, 1.0 - world.y / 2.25);
   gl_Position = vec4(clip, 0.0, 1.0);
   float u0 = a_i1.y, v0 = a_i1.z, u1 = a_i1.w, v1 = a_i2.x;
   v_uv = vec2(mix(u0, u1, a_quad.x + 0.5), mix(v0, v1, a_quad.y + 0.5));
+  v_quad = a_quad;
   uint tint = floatBitsToUint(a_i2.y);
   v_tint = vec4(float((tint >> 24u) & 255u), float((tint >> 16u) & 255u), float((tint >> 8u) & 255u), float(tint & 255u)) / 255.0;
   v_flags = floatBitsToUint(a_i2.z);
@@ -55,10 +58,20 @@ uniform float u_time;
 uniform float u_pxScale;
 uniform vec2 u_atlasSize;
 in vec2 v_uv;
+in vec2 v_quad;
 in vec4 v_tint;
 flat in uint v_flags;
 out vec4 outColor;
 void main() {
+  if ((v_flags & 256u) != 0u) {
+    float d = length(v_quad) * 2.0;
+    if (d > 1.0) discard;
+    vec3 ink = vec3(0.106, 0.106, 0.106);
+    vec3 shade = v_quad.y < -0.05 ? mix(v_tint.rgb, vec3(1.0), 0.22) : v_tint.rgb;
+    vec3 pcol = d > 0.68 ? ink : shade;
+    outColor = vec4(pcol, v_tint.a);
+    return;
+  }
   vec4 tex = texture(u_atlas, v_uv);
   // Atlas tiles are already colored; apply the object color token as a gentle tint so silhouettes stay readable.
   // TINT_MODE (bit 7) requests a full recolor multiply for neutral palette-swapped tiles.
@@ -128,6 +141,7 @@ export class WebGL2Renderer {
   private uTime: WebGLUniformLocation | null = null;
   private uPxScale: WebGLUniformLocation | null = null;
   private uAtlasSize: WebGLUniformLocation | null = null;
+  private uShake: WebGLUniformLocation | null = null;
   private capacityInstances: number;
   private instanceData: Float32Array;
   atlasW = 1024;
@@ -197,6 +211,7 @@ export class WebGL2Renderer {
     this.uTime = gl.getUniformLocation(prog, 'u_time');
     this.uPxScale = gl.getUniformLocation(prog, 'u_pxScale');
     this.uAtlasSize = gl.getUniformLocation(prog, 'u_atlasSize');
+    this.uShake = gl.getUniformLocation(prog, 'u_shake');
 
     const vao = gl.createVertexArray()!;
     gl.bindVertexArray(vao);
@@ -253,7 +268,7 @@ export class WebGL2Renderer {
   }
 
   /** Render one batch (one atlas) in a single instanced draw call. */
-  renderBatch(instances: Float32Array | PartInstance[], partCount: number, timeSec = 0, clear = true): number {
+  renderBatch(instances: Float32Array | PartInstance[], partCount: number, timeSec = 0, clear = true, shake: [number, number] = [0, 0]): number {
     const gl = this.gl;
     if (this.contextLost || partCount <= 0) return 0;
     let src: Float32Array;
@@ -298,6 +313,7 @@ export class WebGL2Renderer {
     gl.uniform1f(this.uTime, timeSec);
     gl.uniform1f(this.uPxScale, 1.0);
     gl.uniform2f(this.uAtlasSize, this.atlasW, this.atlasH);
+    if (this.uShake) gl.uniform2f(this.uShake, shake[0], shake[1]);
     gl.drawElementsInstanced(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0, partCount);
     gl.bindVertexArray(null);
     this.drawCalls++;
@@ -372,6 +388,7 @@ export class WebGL2Renderer {
     timeSec = 0,
     grid?: Uint8Array | null,
     gridRevision = 0,
+    shake: [number, number] = [0, 0],
   ): number {
     const gl = this.gl;
     this.drawCalls = 0;
@@ -393,7 +410,7 @@ export class WebGL2Renderer {
     }
     let calls = 0;
     // Batches draw on top of the already-cleared grid pass; do not clear again.
-    for (const b of batches) calls += this.renderBatch(b.instances, b.partCount, timeSec, false);
+    for (const b of batches) calls += this.renderBatch(b.instances, b.partCount, timeSec, false, shake);
     return calls;
   }
 

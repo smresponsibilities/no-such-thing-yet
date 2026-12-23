@@ -88,6 +88,11 @@ impl SimHandle {
     pub fn set_config_json(&mut self, config_json: &str) -> Result<(), JsValue> {
         let cfg: WorldConfig =
             serde_json::from_str(config_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+        if cfg.physics_rules != self.world.config.physics_rules {
+            return Err(JsValue::from_str(
+                "cannot change the physics rules of a running world",
+            ));
+        }
         self.world.config = cfg;
         Ok(())
     }

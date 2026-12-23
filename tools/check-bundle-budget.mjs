@@ -3,6 +3,7 @@
 // Target: < 450 KB gzipped. Usage: node tools/check-bundle-budget.mjs [--json] [--out FILE]
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const BUDGET_BYTES = 450 * 1024;
@@ -56,7 +57,7 @@ export function measureBundle() {
   };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const m = measureBundle();
   const outIdx = process.argv.indexOf('--out');

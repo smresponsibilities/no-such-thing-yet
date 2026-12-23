@@ -167,15 +167,15 @@ export class MockAdapter {
                 this.events.push({ kind: 'quarantine', body: b.id, reason: 'non-finite body transform' });
             }
         }
-        const g = (this.cfg.gravity / 100) * this.cfg.airDensity;
+        const g = this.cfg.gravity / 100;
         const dt = 1 / 60;
         for (const b of this.bodies) {
             b.vy += g * dt;
             if (b.wordId === 'core.balloon' && b.y > 1.2)
-                b.vy -= 8 * dt;
+                b.vy -= 8 * dt * this.cfg.airDensity;
             if (b.wordId === 'core.balloon' && b.y > H - 0.5)
                 b.vy *= 0.5;
-            b.x += (b.vx + (this.cfg.wind / 100) * dt) * dt * 60;
+            b.x += (b.vx + (this.cfg.wind / 100) * dt * this.cfg.airDensity) * dt * 60;
             b.y += b.vy * dt;
             b.vx *= 0.995;
             if (b.y > H - b.radius) {
@@ -289,5 +289,29 @@ export class MockAdapter {
             evictions: this.evictions,
             rngDraws: this.rngDraws,
         };
+    }
+    snapshotJson() {
+        // Deterministic FNV-1a over the integer-quantized body state (mock fallback only).
+        let h = 2166136261;
+        const mix = (v) => {
+            h = Math.imul(h ^ (v | 0), 16777619) >>> 0;
+        };
+        mix(this.tick);
+        mix(this.seed);
+        mix(this.bodies.length);
+        for (const b of this.bodies) {
+            mix(b.id);
+            mix(Math.round(b.x * 1000));
+            mix(Math.round(b.y * 1000));
+            mix(Math.round(b.vx * 1000));
+            mix(Math.round(b.vy * 1000));
+            mix(b.flags);
+        }
+        return JSON.stringify({
+            replayVersion: 1,
+            rapierVersion: '0.22',
+            tick: this.tick,
+            stepHash: h.toString(16).padStart(16, '0'),
+        });
     }
 }

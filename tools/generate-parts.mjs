@@ -3,6 +3,7 @@
 // Usage: node tools/generate-parts.mjs   (writes parts/<category>/*.svg + parts/manifest.json)
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const PALETTE = {
   wood_primary: '#b07a4b', wood_dark: '#7a4f2b', metal_light: '#c9d1d9', metal_dark: '#5c6670',
@@ -229,7 +230,7 @@ export function buildParts(outDir = 'parts') {
   return manifest;
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const m = buildParts();
   console.log(`generated ${m.length} parts across ${Object.keys(CATEGORIES).length} categories -> parts/manifest.json`);

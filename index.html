@@ -10,11 +10,17 @@ html,body{margin:0;padding:0;overscroll-behavior:none;-webkit-text-size-adjust:1
 body{font-family:system-ui,-apple-system,sans-serif;background:#f4fbff;color:#1b1b1b}
 main{max-width:840px;margin:0 auto;padding:12px}
 #game{display:block;width:100%;height:auto;border:1px solid #999;touch-action:none;border-radius:8px;background:#bfe3ff}
+#replay-banner{margin:8px 0;padding:8px 10px;border:1px solid #d9a441;background:#fff7e0;border-radius:6px;font-size:13px}
+#replay-banner[hidden],#growth-tools[hidden]{display:none}
+#growth-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+#replay-info{font-size:12px;color:#444}
 </style>
 </head>
 <body><main><h1>No Such Thing Yet</h1><p>Words turn into objects: type a noun and an adjective, e.g. “giant anvil” or “flaming balloon”.</p>
 <label>Prompt <input id="prompt" placeholder="giant anvil" autocomplete="off" autocapitalize="none" spellcheck="false"></label> <button id="spawn">Spawn</button> <button id="clear">Clear</button>
 <p id="status" role="status"></p><canvas id="game" width="800" height="450"></canvas>
 <section id="situations" hidden><h2>Situations</h2><p>Optional challenge from the active region pack. Free sandbox stays default.</p><label>Situation <select id="situation-select"></select></label> <button id="situation-check">Check status</button> <p id="situation-status" role="status"></p></section>
+<div id="replay-banner" role="status" hidden></div>
+<div id="growth-tools" hidden><button id="copy-replay" type="button">Copy Replay Link</button> <button id="record-clip" type="button">Record 8s Clip</button> <span id="replay-info" role="status"></span></div>
 <h2>How it works</h2><p>Deterministic fixed-timestep physics: gravity and collision, burning, buoyancy, magnetism. Unknown words spawn a procedural fallback object.</p>
 </main><script type="module" src="./dist/main.js"></script></body></html>

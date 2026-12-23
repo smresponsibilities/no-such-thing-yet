@@ -215,6 +215,122 @@ export function buildEarthRegistry(root, packs, atlasCountries = null) {
   };
 }
 
+/**
+ * NSTY-504: build-time Earth Coverage data (contributor leaderboard + per-country credits).
+ * Reads only local pack manifests — zero runtime GitHub API calls.
+ */
+export function buildEarthCoverage(root, packs) {
+  const isoDoc = readJsonSafe(path.join(root, 'assets/earth/iso2-continents.json'), { countries: {} });
+  const isoCountries = isoDoc.countries ?? {};
+  const coreDoc = readJsonSafe(path.join(root, 'packs/core/objects.json'), []);
+  const coreObjects = Array.isArray(coreDoc) ? coreDoc.length : Array.isArray(coreDoc?.objects) ? coreDoc.objects.length : 0;
+  const normHandle = (h) => String(h).trim().toLowerCase();
+  const handles = (list) => [...new Set((Array.isArray(list) ? list : []).map(normHandle).filter(Boolean))].sort();
+  const packLangs = (pack) => { try { return packLanguageList(pack); } catch { return ['en']; } };
+  const byCountry = new Map(packs.filter((p) => p.kind === 'country').map((p) => [p.iso2, p]));
+  const byContinent = new Map(packs.filter((p) => p.kind === 'continent').map((p) => [p.continent, p]));
+
+  const countries = {};
+  const continents = {};
+  for (const continent of CONTINENTS) {
+    const cp = byContinent.get(continent);
+    const cpHandles = handles(cp?.manifest?.contributors);
+    const cpLangs = cp ? packLangs(cp) : [];
+    const seeds = new Set(Array.isArray(cp?.manifest?.seeds) ? cp.manifest.seeds.map((s) => String(s).toLowerCase()) : []);
+    let playable = 0, seeded = 0, unmapped = 0;
+    const contHandles = new Set(cpHandles);
+    const contLangs = new Set(cpLangs);
+    const continentCountries = {};
+    const entries = Object.entries(isoCountries)
+      .filter(([, meta]) => meta.continent === continent)
+      .sort((a, b) => a[0].localeCompare(b[0]));
+    for (const [iso2, meta] of entries) {
+      const pp = byCountry.get(iso2);
+      const isSeeded = !pp && !!cp && seeds.has(iso2);
+      const status = pp ? 'playable' : isSeeded ? 'continent-seeded' : 'unmapped';
+      if (pp) playable++; else if (isSeeded) seeded++; else unmapped++;
+      const cHandles = pp ? handles(pp.manifest?.contributors) : isSeeded ? cpHandles : [];
+      const cLangs = pp ? packLangs(pp) : isSeeded ? cpLangs : [];
+      for (const h of cHandles) contHandles.add(h);
+      for (const l of cLangs) contLangs.add(l);
+      const entry = {
+        iso2,
+        name: meta.name,
+        continent,
+        status,
+        objects: pp ? pp.objects.length : isSeeded ? cp?.objects.length ?? 0 : 0,
+        contributors: cHandles,
+        languages: cLangs,
+        packId: pp ? pp.packId : null,
+        continentPackId: cp ? cp.packId : null,
+        forgeUrl: `/forge/?country=${iso2}`,
+      };
+      countries[iso2] = entry;
+      continentCountries[iso2] = entry;
+    }
+    const continentObjects = (cp?.objects.length ?? 0)
+      + packs.filter((p) => p.kind === 'country' && p.continent === continent).reduce((n, p) => n + p.objects.length, 0);
+    continents[continent] = {
+      continent,
+      name: CONTINENT_NAMES[continent] ?? continent,
+      status: cp ? 'continent-seeded' : 'unmapped',
+      packId: cp ? cp.packId : null,
+      objects: continentObjects,
+      countriesMapped: playable,
+      continentSeeded: seeded,
+      unmappedCountries: unmapped,
+      contributors: [...contHandles].sort(),
+      languages: [...contLangs].sort(),
+      countries: continentCountries,
+    };
+  }
+
+  // Contributor leaderboard: deduplicated handles across every continent + country pack.
+  const agg = new Map();
+  for (const pack of packs) {
+    for (const h of handles(pack.manifest?.contributors)) {
+      if (!agg.has(h)) agg.set(h, { handle: h, countries: 0, seededCountries: 0, objects: 0, languages: new Set(), continents: new Set() });
+      const e = agg.get(h);
+      e.objects += pack.objects.length;
+      e.continents.add(pack.continent);
+      for (const l of packLangs(pack)) e.languages.add(l);
+      if (pack.kind === 'country') e.countries += 1;
+      if (pack.kind === 'continent') {
+        e.seededCountries += Object.values(countries).filter((c) => c.continent === pack.continent && c.status === 'continent-seeded').length;
+      }
+    }
+  }
+  const contributorLeaderboard = [...agg.values()]
+    .map((e) => ({ ...e, languages: [...e.languages].sort(), continents: [...e.continents].sort() }))
+    .sort((a, b) => b.objects - a.objects || a.handle.localeCompare(b.handle));
+
+  const allCountries = Object.values(countries);
+  const countryPackCount = packs.filter((p) => p.kind === 'country').length;
+  const languages = [...new Set(packs.flatMap((p) => packLangs(p)))].sort();
+  if (languages.length === 0) languages.push('en');
+  const earthObjects = packs.reduce((n, p) => n + p.objects.length, 0);
+  return {
+    schemaVersion: 1,
+    generatedBy: 'tools/pack-compiler.mjs',
+    source: 'build-time pack manifests (zero runtime GitHub API calls)',
+    countriesTotal: Object.keys(isoCountries).length,
+    // Strict ISO-2 country pack count (e.g. 5 / 195); continent-seeded coverage is tracked separately.
+    countriesMapped: countryPackCount,
+    continentSeeded: allCountries.filter((c) => c.status === 'continent-seeded').length,
+    unmappedCountries: allCountries.filter((c) => c.status === 'unmapped').length,
+    playableCountries: countryPackCount,
+    continentsWithPacks: packs.filter((p) => p.kind === 'continent').length,
+    coreObjects,
+    earthObjects,
+    totalObjects: coreObjects + earthObjects,
+    activeLanguages: languages,
+    languages,
+    continents,
+    countries,
+    contributorLeaderboard,
+  };
+}
+
 /** Collect all starter situations with their pack worldConfig (for dist/packs/situations.json). */
 export function collectSituations(packs) {
   const out = [];
