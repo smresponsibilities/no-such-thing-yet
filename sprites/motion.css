@@ -1,0 +1,14 @@
+#stage g{transform-box:fill-box;transform-origin:center;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+#stage .spin,#stage .rotor{animation:spin 1s linear infinite}#stage .rotor{transform-box:view-box;transform-origin:40px 35px}
+#stage .walk,#stage .ride{animation:lift .38s ease-in-out infinite alternate}
+#stage .step,#stage .back,#stage .swing{transform-origin:50% 0;animation:sway .38s ease-in-out infinite alternate}#stage .back{animation-direction:alternate-reverse}#stage .swing{animation-duration:1.4s}
+#stage .flap,#stage .waddle,#stage .tail{transform-origin:80% 90%;animation:sway .65s ease-in-out infinite alternate}#stage .waddle{animation-name:tilt;animation-duration:.38s}
+#stage .float{animation:drift 2s ease-in-out infinite alternate}#stage .roll,#stage .pull{animation:slide 1.4s ease-in-out infinite alternate}
+#stage .drop,#stage .bounce{transform-origin:50% 100%;animation:land 2s infinite}#stage .bounce{animation:bop .85s infinite}
+#stage .blink{animation:blink 3s infinite}#stage .steam{animation:steam 1.8s infinite}#stage .flick{transform-origin:bottom;animation:flame .27s ease-in-out infinite alternate}
+.paused svg g{animation-play-state:paused!important}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes lift{to{transform:translateY(-1.6px)}}@keyframes sway{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}@keyframes tilt{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes drift{from{transform:translate(-3px,4px) rotate(-6deg)}to{transform:translate(4px,-5px) rotate(7deg)}}@keyframes slide{from{transform:translateX(-6px)}to{transform:translateX(6px)}}
+@keyframes land{0%,100%{transform:translateY(-7px);animation-timing-function:ease-in}26%{transform:translateY(5px)}30%{transform:translateY(5px) scale(1.04,.94)}39%{transform:translateY(3px)}48%,78%{transform:translateY(5px)}}
+@keyframes bop{0%,100%{transform:translateY(-12px);animation-timing-function:ease-in}47%,55%{transform:translateY(10px) scale(1.2,.8)}60%{transform:translateY(6px) scale(.9,1.1);animation-timing-function:ease-out}}
+@keyframes blink{0%,87%,94%,100%{transform:scaleY(1)}90%{transform:scaleY(.07)}}@keyframes steam{0%{opacity:.6}40%{opacity:1}100%{opacity:0;transform:translate(3px,-8px)}}@keyframes flame{to{transform:scale(.92,.86) skewX(5deg)}}

@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Toss lab · No Such Thing Yet</title>
+<link rel="stylesheet" href="./motion.css">
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:18px 14px 40px;max-width:780px;background:#faf7ee;color:#202135;font:14px system-ui}
+header{display:flex;gap:8px;justify-content:space-between;align-items:center}h1{font-size:23px;letter-spacing:-.5px;margin:14px 0 5px}p{font-size:13px;line-height:1.45}button,input{font:600 13px system-ui;padding:9px 11px;border:1px solid #20213544;border-radius:10px;background:#fffdf8;color:inherit}button{cursor:pointer}button[aria-pressed=true]{background:#23243c;color:#fff}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#stage{position:relative;height:430px;border-radius:18px;overflow:hidden;background:#bfe3ff;background-image:radial-gradient(#23446520 1px,transparent 1px);background-size:18px 18px;touch-action:none;user-select:none;-webkit-user-select:none}
+body[data-look="1"] #stage{background:#f3e5c9;background-image:radial-gradient(#392d331c 1px,transparent 1px)}
+body[data-look="2"] #stage{background:#0e1830;background-image:radial-gradient(#80fff419 1px,transparent 1px)}
+#floor{position:absolute;left:0;right:0;bottom:0;height:14px;background:#7a4f2b;box-shadow:inset 0 3px 0 #b07a4b;pointer-events:none}
+body[data-look="2"] #floor{background:#14344b;box-shadow:inset 0 3px 0 #00b5a8}
+.body{position:absolute;left:0;top:0;cursor:grab;will-change:transform;touch-action:none}
+.body:active{cursor:grabbing}
+.body>svg{position:relative;display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.body>.ember{position:absolute;left:30%;top:-26%;width:40%;height:40%;pointer-events:none;animation:flick .28s ease-in-out infinite alternate;transform-origin:50% 100%}
+.body.flaming>svg:first-child{filter:drop-shadow(0 0 5px #f3722c)}
+body[data-look="2"] .body>svg:first-child{filter:drop-shadow(0 0 4px #80fff4aa)}
+body.paused svg g{animation-play-state:paused!important}
+@keyframes flick{from{transform:scaleY(1) rotate(-3deg)}to{transform:scaleY(.86) rotate(4deg)}}
+@media(max-width:520px){#stage{height:360px}}
+</style>
+<header><a href="index.html" style="color:inherit;font-weight:700;text-decoration:none">← Sprite studies</a><span style="font-size:12px;opacity:.7">lab prototype</span></header>
+<h1>Toss lab</h1><p>Type a word or tap a chip. Drag a body and throw it. Adjectives change size or weight; <b>flying</b> lifts, <b>flaming</b> adds an ember.</p>
+<p style="opacity:.8">This lab uses a small purpose-built physics prototype. It is not connected to the game's Rapier engine, replay hashes or production parts.</p>
+<div class="bar" id="lookbar" role="group" aria-label="Style"><button data-i="0" aria-pressed="true">Ink</button><button data-i="1" aria-pressed="false">Paper</button><button data-i="2" aria-pressed="false">Neon</button></div>
+<form id="spawn-form" class="bar"><label for="word" style="position:absolute;left:-9999px">Word</label><input id="word" placeholder="giant anvil or flying balloon" autocomplete="off"><button type="submit">Spawn</button></form>
+<div class="bar" id="chips"></div>
+<div class="bar"><button id="pause" type="button">Pause</button><button id="clear" type="button">Clear</button><span id="status" role="status" style="font-size:12px"></span></div>
+<div id="stage" aria-label="Physics play area"><div id="floor"></div></div>
+<script type="module" src="./play.js"></script></html>
