@@ -1,0 +1,16 @@
+# Pinned from the upstream baidu/Unlimited-SVG README (Transformers inference path), checked 2026-12-25.
+# Use a Python 3.12 virtualenv on x86-64 Linux with an NVIDIA CUDA GPU and sufficient VRAM.
+# The upstream README uses `uv venv .venv-svg-hf --python 3.12` and `uv pip install --python .venv-svg-hf/bin/python ...`.
+# This file is a convenience list; match your CUDA driver/toolkit versions as upstream describes.
+torch==2.6.0
+torchvision==0.21.0
+transformers==4.46.3
+tokenizers==0.20.3
+safetensors==0.8.0
+pillow==13.0.0
+einops==0.8.2
+addict==2.4.0
+easydict==1.14
+accelerate==1.16.0
+requests==2.34.2
+huggingface_hub==0.36.0

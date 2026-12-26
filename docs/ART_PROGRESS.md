@@ -28,6 +28,14 @@ Updated 2026-12-25. This file tracks what actually changed in the art/asset expe
 - Live `/no-such-thing-yet/forge/` returns 404; the forge exists in the repo and works as a form/validator, but its WASM test-drop needs `dist/wasm` which is not committed, and its part picker is a 120-option text dropdown with no sprite preview.
 - No console errors were observed on the live game.
 
+## Art-trace pipeline (branch art/unlimited-svg-pipeline)
+
+- Added `tools/art-trace/build-references.mjs`: renders 512×512 transparent reference rasters for pack objects (cache-friendly, `--scope core|all`, `--ids`, `--look 0..2`) into `art-sources/references/`.
+- Added `tools/art-trace/unlimited_svg_batch.py`: batch wrapper around MIT-licensed Baidu Unlimited-SVG (`--input`, `--out`, one model load per directory run, writes `.raw.txt` and `traced-manifest.json` with source SHA-256; requires Linux CUDA GPU + `tools/art-trace/requirements.txt`).
+- Added `tools/art-trace/svg-post.mjs` + `postprocess.mjs`: sanitize via the pack compiler (strip script/image/style/handlers/external refs, palette-snap), normalize arbitrary viewBox to 64×64, apply one of `none|grain|halftone|hatch|scanlines` clipped to the art, emit candidate SVGs + `report.json` + `contact-sheet.html`. Demo fixtures tested by `test/art-trace.test.ts` (part of `npm test`).
+- Added `.github/workflows/art-trace.yml`: CPU demo on branch push/manual dispatch; GPU tracing job only on a self-hosted Linux GPU runner via manual dispatch.
+- Not done: actual GPU trace run, model weights, automatic path simplification for >16 KB traces, and importing candidates into `parts/` or the atlas.
+
 ## Next 1-2 sessions
 
 1. Pick **one** treatment (Ink or Paper recommended; Neon is weakest Scribblenauts match).

@@ -1,0 +1,92 @@
+name: art-trace
+
+on:
+  push:
+    branches:
+      - art/unlimited-svg-pipeline
+    paths:
+      - 'tools/art-trace/**'
+      - 'test/art-trace.test.ts'
+      - 'sprites/art.js'
+      - 'sprites/render.js'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'demo (CPU fixture test) or gpu (full Unlimited-SVG trace on self-hosted GPU runner)'
+        default: demo
+        type: choice
+        options: [demo, gpu]
+      scope:
+        description: 'core or all objects for reference rendering'
+        default: core
+        type: choice
+        options: [core, all]
+      textures:
+        description: 'Comma-separated textures'
+        default: 'none,grain,halftone,hatch,scanlines'
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    if: github.event_name == 'push' || inputs.mode == 'demo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Art-trace unit test (sanitizer, 64x64 normalize, texture clip, CLI)
+        run: npm run test:art-trace
+      - name: Build demo candidate sheet
+        run: node tools/art-trace/postprocess.mjs --demo --out artifacts/art-trace-demo --textures "${{ inputs.textures || 'none,grain,halftone,hatch,scanlines' }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: art-trace-demo
+          path: artifacts/art-trace-demo
+          retention-days: 14
+          if-no-files-found: error
+
+  gpu-trace:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'gpu'
+    runs-on: [self-hosted, linux, gpu]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Install Playwright Chromium (reference rendering)
+        run: npx playwright install --with-deps chromium
+      - name: Render reference rasters for every pack object
+        run: node tools/art-trace/build-references.mjs --out art-sources/references --scope "${{ inputs.scope || 'core' }}" --look 0
+      - name: Install Unlimited-SVG Python dependencies
+        run: python3 -m pip install -r tools/art-trace/requirements.txt
+      - name: Trace rasters to SVG with Unlimited-SVG (MIT)
+        run: python3 tools/art-trace/unlimited_svg_batch.py --input art-sources/references --out art-traces/raw
+      - name: Normalize, sanitize, add textures and build contact sheet
+        run: node tools/art-trace/postprocess.mjs --in art-traces/raw --out art-output --textures "${{ inputs.textures || 'none,grain,halftone,hatch,scanlines' }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: art-trace-candidates
+          path: |
+            art-output
+            art-traces/raw/traced-manifest.json
+          retention-days: 14
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: art-reference-rasters
+          path: art-sources/references
+          retention-days: 7
+          if-no-files-found: warn

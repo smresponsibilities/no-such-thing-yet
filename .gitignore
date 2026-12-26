@@ -5,3 +5,11 @@ dist-itch.zip
 /target/
 dist/wasm/
 artifacts/
+# Generated art-trace sources/outputs (raster inputs, raw traces, candidate SVGs, model weights)
+art-sources/references/*.png
+art-sources/references/*.svg
+art-sources/references/manifest.json
+art-traces/
+art-output/
+*.raw.txt
+

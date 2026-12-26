@@ -1,26 +1,25 @@
-# Optional Unlimited-SVG importer (not wired into the game)
+# Unlimited-SVG batch art-trace pipeline
 
-Checked 2026-12-25: [baidu/Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) is an MIT-licensed Python inference project that redraws an input raster image as editable SVG. Its README requires x86-64 Linux, an NVIDIA GPU, and the Hugging Face model `baidu/Unlimited-SVG`. It is not a browser library and is not a runtime dependency of this sandbox.
+Checked 2026-12-25: [baidu/Unlimited-SVG](https://github.com/baidu/Unlimited-SVG) is an MIT-licensed Python inference project that redraws an input raster image as editable SVG. Its README requires x86-64 Linux, an NVIDIA CUDA GPU, and the Hugging Face model `baidu/Unlimited-SVG`. It is not a browser library and is not a runtime dependency of this sandbox.
 
-## What it could do here
+The batch pipeline is implemented on branch `art/unlimited-svg-pipeline`:
 
-1. Draw or select an original licensed image for one object (for example a new chai pot or auto rickshaw), then run the upstream trace on a build machine.
-2. Inspect and simplify the generated SVG. Strip text, unsupported nodes, and external references. Keep only geometry.
-3. Pass through a validation step: valid SVG, no tracking/trademark likeness, source license, bounds/sockets, and contact-sheet review at 0.5× / 1× / 2×.
-4. Recolor through a chosen style preset and add the generated SVG as a candidate source, **not** as a ready part. The current `parts/` pipeline expects numeric shape output, 64×64 bounds and semantic palette tokens; arbitrary traced SVG needs adaptation.
+| Step | Command | Output |
+| --- | --- | --- |
+| 1. Build licensed reference rasters for pack objects (512×512 transparent PNG) | `npm run art:references -- --scope core` (or `--scope all`, `--ids core.cat,in.auto-rickshaw`) | `art-sources/references/*.png` + `manifest.json` |
+| 2. Batch trace on a Linux CUDA build machine (model cached once; one process for many images) | `python3 tools/art-trace/unlimited_svg_batch.py --input art-sources/references --out art-traces/raw` | `art-traces/raw/*.svg`, `.raw.txt`, `traced-manifest.json` (SHA-256 of each source) |
+| 3. Sanitize, fit to 64×64, apply textures, render contact sheet | `npm run art:postprocess -- --in art-traces/raw --out art-output --textures none,grain,halftone,hatch,scanlines` | `art-output/<texture>/<slug>.svg`, `report.json`, `contact-sheet.html` |
+| 4. Human review, then integrate candidates into packs/atlas | follow `tools/lint-packs.mjs` + contact-sheet QA | candidate only until approved |
 
-This avoids letting a generative model silently invent a third-party character or rewrite an existing object's rig. It also means only one image->SVG pass per object; "traces" with embedded rasters or 10k paths must be rejected.
+Run steps 1–3 on the phone/CPU first as a no-GPU dry run: `node tools/art-trace/postprocess.mjs --demo --out artifacts/art-trace-demo --textures none,grain,halftone,hatch,scanlines`. This tests sanitization, 64×64 normalization, texture clipping and the contact sheet on built-in fixtures without the model.
 
-## Upstream use (requires GPU; not run here)
+GitHub Actions: `.github/workflows/art-trace.yml` runs the unit/demo job on branch pushes and manual dispatch; the `gpu-trace` job runs only from manual dispatch (`mode: gpu`) on a self-hosted Linux runner labeled `gpu`. No hosted GPU is assumed and no model weights are committed.
 
-Follow the upstream README for environment setup (Python 3.12, torch, transformers, `baidu/Unlimited-SVG`). The model card and code are MIT; preserve the license and attribution for the tool. The output's rights depend on the **input image and its provenance**, not the MIT license of the tool.
+What the sanitizer does (via `tools/pack-compiler.mjs`): removes `<script>`, `<foreignObject>`, `<image>`, `<style>`, `<iframe>`, event handlers, external refs, and snaps colors to the 24-token semantic palette. The post-processor then centers the trace inside a 64×64 viewBox and adds one deterministic SVG `<pattern>` clipped to the artwork. It also records bytes and issue counts in `report.json`.
 
-```sh
-python infer_hf.py original-source.png       # upstream sample, writes output.svg
-```
-
-Do not commit model weights, tokens, or generated outputs with unclear input rights. Keep `output.svg` provenance beside any accepted part.
+Limits: dotted/halftone edges from an arbitrary trace can exceed the 16 KB SVG budget; the report flags byte sizes but does not yet auto-simplify path points. The GPU trace itself is not run by this branch's automated test. The output's rights depend on the input image provenance; the built-in references are CC0 original compositions from this repo.
 
 ## Do not use it for textures
 
-Unlimited-SVG is an image-to-vector model. If you need grain, halftone, hatch or scanlines, prefer procedural SVG patterns/filters (as in `sprites/gallery.js`) or CC0 raster textures packed into the atlas. Turning a texture into thousands of traced paths is wasteful and hard to validate.
+Unlimited-SVG is an image-to-vector model. If you need grain, halftone, hatch or scanlines, prefer procedural SVG patterns/filters (as in `sprites/gallery.js` and `tools/art-trace/svg-post.mjs`) or CC0 raster textures packed into the atlas. Turning a texture into thousands of traced paths is wasteful and hard to validate.
+

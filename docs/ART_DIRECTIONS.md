@@ -29,7 +29,7 @@ The gallery has a transparent **Save SVG** still in the selected treatment; that
 
 ## Optional Unlimited-SVG tracing
 
-[`docs/UNLIMITED_SVG.md`](UNLIMITED_SVG.md) describes the MIT-licensed Baidu Unlimited-SVG image-to-SVG project and a gated workflow for using it on original source images. It requires a GPU and is not wired into this repository.
+[`docs/UNLIMITED_SVG.md`](UNLIMITED_SVG.md) describes the MIT-licensed Baidu Unlimited-SVG image-to-SVG project and the implemented batch pipeline (`tools/art-trace/`): render reference rasters for many pack objects, trace them on a CUDA GPU, sanitize and normalize to 64×64, apply procedural textures, emit a contact sheet with a report. The GPU trace itself needs a Linux GPU runner; the no-GPU demo and tests run on CPU.
 
 ## Motion vocabulary and how it will work
 
