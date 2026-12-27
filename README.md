@@ -36,4 +36,4 @@ v0.0.1 — playable micro-sandbox: 20 objects, 5 adjectives, 4 rules, unknown-wo
 Code MIT (LICENSE). Original assets CC0 (ASSETS-LICENSE).
 
 ## Roadmap
-v0.0.1 JS/Canvas micro-sandbox with pack schema v1 and guardrails. Later, staged behind measured gates: Rust/Rapier2D WASM worker, cellular grid, offline asset factory. See docs/ROADMAP.md for the full v0.0.1 → v1.0 plan and docs/architecture.md for design notes — targets, not claims.
+v0.0.1 JS/Canvas micro-sandbox with pack schema v1 and guardrails. Later, staged behind measured gates: Rust/Rapier2D WASM worker, cellular grid, offline asset factory. See docs/ROADMAP.md for the full v0.0.2 → v2.0 plan and docs/architecture.md for design notes — targets, not claims. v2.0 artwork-scale architecture (strict source-art policy, 3-lane harvester, inverted processing + auto-rigging, 25k/10k lexicon, $0 infrastructure): [docs/ARTWORK-AND-SCALE-PIPELINE.md](docs/ARTWORK-AND-SCALE-PIPELINE.md).
