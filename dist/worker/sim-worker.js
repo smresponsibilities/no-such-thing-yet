@@ -258,6 +258,7 @@ export class WorkerCore {
             eventDropped: this.eventRing.dropped,
             gridCells: st?.gridCells ?? 0,
             gridRevision: st?.gridRevision ?? 0,
+            terrainHash: st?.terrainHash ?? '',
             ...extra,
         };
     }

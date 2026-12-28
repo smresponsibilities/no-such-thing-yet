@@ -6,6 +6,7 @@ import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/a
 import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
 import { PackLoader } from './region-packs.js';
+import { parseWorldHash, forgePhrase } from './world/forger.js';
 import { encodeReplay, parseReplayHash, REPLAY_VERSION, CURRENT_RAPIER_VERSION, MISMATCH_BANNER, INVALID_BANNER, } from './replay/codec.js';
 const canvas = document.getElementById('game');
 const input = document.getElementById('prompt');
@@ -23,6 +24,10 @@ const useWasmPipeline = params.get('engine') === 'wasm' || !!benchMode;
 const replayHashPresent = typeof location !== 'undefined' && location.hash.startsWith('#r=');
 const replayParsed = replayHashPresent ? parseReplayHash(location.hash) : null;
 const replayBoot = replayParsed?.ok && replayParsed.replay ? replayParsed.replay : null;
+// NSTY-602: `#w=...` forge links carry a phrase; parse before region resolution.
+const worldHashPresent = typeof location !== 'undefined' && location.hash.startsWith('#w=');
+const worldParsed = worldHashPresent ? parseWorldHash(location.hash) : null;
+const worldBoot = worldParsed?.ok ? worldParsed : null;
 const replayBanner = replayBoot
     ? (replayParsed?.compatible ? '' : MISMATCH_BANNER)
     : (replayHashPresent ? INVALID_BANNER : '');
@@ -100,6 +105,26 @@ else {
     let activeRegion = null;
     // ?planet=<slug> / ?country=<iso2> / ?continent=<name>: resolve the lazy pack bundle + WorldConfig before worker init.
     async function resolveRegion() {
+        if (worldBoot) {
+            activeRegion = {
+                packId: worldBoot.world.worldId,
+                bundle: null,
+                country: null,
+                continent: null,
+                planet: null,
+                worldConfig: worldBoot.world.config,
+                forged: {
+                    phrase: worldBoot.phrase,
+                    worldId: worldBoot.world.worldId,
+                    hash: worldBoot.hash,
+                    skyToken: worldBoot.world.skyToken,
+                    surfaceToken: worldBoot.world.surfaceToken,
+                    keywords: worldBoot.world.keywords,
+                },
+            };
+            lexiconCtx = {};
+            return activeRegion;
+        }
         if (!planetParam && !countryParam && !continentParam)
             return null;
         if (planetParam) {
@@ -161,7 +186,7 @@ else {
         }
     }
     const bootRegion = await resolveRegion();
-    const bootConfig = bootRegion?.bundle?.worldConfig ?? undefined;
+    const bootConfig = worldBoot ? worldBoot.world.config : (bootRegion?.bundle?.worldConfig ?? undefined);
     window.__nstyLexicon = {
         parse: (text, ctx) => lexicon.parse(text, ctx ?? lexiconCtx),
         loadPack,
@@ -172,10 +197,18 @@ else {
             country: activeRegion.country,
             continent: activeRegion.continent,
             planet: activeRegion.planet,
-            worldConfig: activeRegion.bundle?.worldConfig ?? null,
+            forged: activeRegion.forged ?? null,
+            worldConfig: activeRegion.worldConfig ?? activeRegion.bundle?.worldConfig ?? null,
             situations: activeRegion.bundle?.situations ?? [],
         } : null),
         packAtlas: (packId) => packLoader.packAtlas(packId ?? activeRegion?.packId ?? ''),
+    };
+    window.__nstyWorld = {
+        active: () => (activeRegion?.forged ? { ...activeRegion.forged } : (planetParam ? { planet: planetParam } : null)),
+        forge: (phrase) => forgePhrase(phrase),
+        hashPresent: worldHashPresent,
+        hashValid: !!worldBoot,
+        error: worldHashPresent && !worldBoot ? 'invalid #w= world link' : '',
     };
     const audio = new FoleySynth();
     let framesRendered = 0;
@@ -545,6 +578,7 @@ else {
             drawCalls,
             panicked: false,
             tick: dbg.stats?.tick ?? 0,
+            terrainHash: dbg.stats?.terrainHash ?? '',
             activeBodies: dbg.stats?.bodies ?? 0,
             parts: latestParts.length,
             flags,

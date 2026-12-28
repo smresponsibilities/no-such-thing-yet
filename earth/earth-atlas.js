@@ -504,3 +504,94 @@ window.__earthAtlas = {
   playCountryUrl,
   list: () => Object.values(state.countries).map((c) => ({ iso2: c.iso2, name: c.name, status: c.status, continent: c.continent })),
 };
+
+// ---- NSTY-602: Forge a World (lazy module import; same deterministic TS/Rust hashing) ----
+const forgeInput = document.getElementById('forge-phrase');
+const forgeReadout = document.getElementById('forge-readout');
+const forgeStatus = document.getElementById('forge-status');
+const forgePlay = document.getElementById('forge-play');
+const forgeCopy = document.getElementById('forge-copy');
+const forgeState = { phrase: '', world: null, hash: '', url: '', module: null, pending: 0 };
+
+async function loadForgeModule() {
+  if (!forgeState.module) forgeState.module = await import('../dist/world/forger.js');
+  return forgeState.module;
+}
+
+function playWorldBaseUrl() {
+  const base = new URL('../index.html', import.meta.url);
+  return base.origin + base.pathname + '?engine=wasm';
+}
+
+function renderForgeReadout(world) {
+  if (!forgeReadout || !world) return;
+  const c = world.config;
+  const g = (c.gravity / 100).toFixed(2);
+  forgeReadout.textContent = [
+    `Gravity     ${g} m/s² (${(c.gravity / 981).toFixed(2)} g)`,
+    `Temp        ${c.temperatureC} °C`,
+    `O2          ${(c.oxygen * 100).toFixed(0)}%   Air Density ${c.airDensity.toFixed(2)}`,
+    `Wind        ${(c.wind / 100).toFixed(1)} m/s · gust ${c.weather.windGust.toFixed(1)} · updraft ${c.weather.thermalUpdraft.toFixed(1)}`,
+    `Rain        ${c.weather.rainRate.toFixed(1)} · lightning ${c.weather.ambientLightning.toFixed(1)}`,
+    `Terrain     seed ${c.terrainProfile.seed} · roughness ${c.terrainProfile.roughness.toFixed(2)} · water ${c.terrainProfile.waterLevel.toFixed(1)} · ${c.terrainProfile.surfaceMaterial}`,
+    `Palette     sky:${world.skyToken} · surface:${world.surfaceToken}`,
+    `World ID    ${world.worldId}${world.keywords.length ? ' · ' + world.keywords.join(', ') : ''}`,
+  ].join('\n');
+}
+
+async function updateForge() {
+  if (!forgeInput) return;
+  const phrase = forgeInput.value;
+  const seq = ++forgeState.pending;
+  if (!phrase.trim()) {
+    forgeState.world = null;
+    forgeState.hash = '';
+    forgeState.url = '';
+    if (forgeReadout) forgeReadout.textContent = 'Gravity … · Temp … · O2 … · Air Density …';
+    if (forgeStatus) forgeStatus.textContent = '';
+    return;
+  }
+  try {
+    const m = await loadForgeModule();
+    if (seq !== forgeState.pending) return;
+    const world = m.forgePhrase(phrase);
+    const hash = m.encodeWorldHash(phrase);
+    forgeState.world = world;
+    forgeState.phrase = phrase;
+    forgeState.hash = hash;
+    forgeState.url = playWorldBaseUrl() + hash;
+    (window as any).__nstyLastWorldUrl = forgeState.url;
+    renderForgeReadout(world);
+    if (forgeStatus) forgeStatus.textContent = `Link ready: ${hash} · same phrase always gives the same world`;
+  } catch (e) {
+    if (forgeStatus) forgeStatus.textContent = 'Forge failed: ' + (e instanceof Error ? e.message : String(e));
+  }
+}
+
+forgeInput?.addEventListener('input', () => { void updateForge(); });
+forgePlay?.addEventListener('click', async () => {
+  await updateForge();
+  if (forgeState.url) location.href = forgeState.url;
+});
+forgeCopy?.addEventListener('click', async () => {
+  await updateForge();
+  if (!forgeState.url) return;
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(forgeState.url);
+    else {
+      const ta = document.createElement('textarea');
+      ta.value = forgeState.url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    if (forgeStatus) forgeStatus.textContent = `Copied world link · ${forgeState.hash}`;
+  } catch {
+    if (forgeStatus) forgeStatus.textContent = `World link: ${forgeState.url}`;
+  }
+});
+window.__nstyWorlds = Object.assign(window.__nstyWorlds, {
+  forge: (phrase) => { if (forgeInput) forgeInput.value = phrase; return updateForge(); },
+  forgeState: () => ({ phrase: forgeState.phrase, hash: forgeState.hash, url: forgeState.url, world: forgeState.world }),
+});
+window.__nstyWorldForge = {
+  set: (phrase) => { if (forgeInput) forgeInput.value = phrase; return updateForge(); },
+  state: () => ({ phrase: forgeState.phrase, hash: forgeState.hash, url: forgeState.url, world: forgeState.world }),
+};

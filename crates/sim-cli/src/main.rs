@@ -787,6 +787,57 @@ fn verify_situations(cases_dir: &Path, packs_dir: &Path) -> Result<(), String> {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let cmd = args.get(1).map(|s| s.as_str()).unwrap_or("");
+    if cmd == "forge-phrase" {
+        let phrase = args[2..].join(" ");
+        let forged = sim_core::forger::forge_phrase(&phrase);
+        println!("{}", serde_json::to_string(&forged).unwrap());
+        return;
+    }
+    if cmd == "forge-vectors" {
+        let mut vectors_path = PathBuf::from("cases/forger_vectors.json");
+        let mut vi = 2;
+        while vi < args.len() {
+            if args[vi] == "--vectors" {
+                vi += 1;
+                if let Some(v) = args.get(vi) {
+                    vectors_path = PathBuf::from(v);
+                }
+            }
+            vi += 1;
+        }
+        let raw = std::fs::read_to_string(&vectors_path)
+            .unwrap_or_else(|e| panic!("{}: {e}", vectors_path.display()));
+        let doc: serde_json::Value = serde_json::from_str(&raw).expect("forger vectors JSON");
+        let vectors = doc["vectors"].as_array().expect("vectors array");
+        for v in vectors {
+            let phrase = v["phrase"].as_str().expect("phrase");
+            let forged = sim_core::forger::forge_phrase(phrase);
+            let got = serde_json::to_value(&forged).unwrap();
+            for key in ["worldId", "keywords", "skyToken", "surfaceToken"] {
+                if got[key] != v[key] {
+                    eprintln!(
+                        "forger vector mismatch for {phrase:?} at {key}: rust={} ts={}",
+                        got[key], v[key]
+                    );
+                    std::process::exit(1);
+                }
+            }
+            let ts_cfg: sim_core::WorldConfig = serde_json::from_value(v["config"].clone())
+                .unwrap_or_else(|e| panic!("config for {phrase:?}: {e}"));
+            if ts_cfg != forged.config {
+                eprintln!(
+                    "forger vector mismatch for {phrase:?} at config: rust={:?} ts={:?}",
+                    forged.config, ts_cfg
+                );
+                std::process::exit(1);
+            }
+        }
+        println!(
+            "forge:vectors ok: {} phrases match TS golden vectors (Rust mirror identical)",
+            vectors.len()
+        );
+        return;
+    }
     let mut cases_dir = PathBuf::from("cases");
     let mut packs_dir = PathBuf::from("dist/packs");
     let mut out_file: Option<PathBuf> = None;
@@ -825,7 +876,7 @@ fn main() {
         "verify-mutations" | "verify:mutations" => verify_mutations(&cases_dir, json_out),
         "verify-situations" | "verify:situations" => verify_situations(&cases_dir, &packs_dir),
         _ => {
-            eprintln!("usage: sim-cli verify-tapes|verify-mutations|verify-situations [--cases DIR] [--packs DIR] [--out FILE] [--write] [--json]");
+            eprintln!("usage: sim-cli verify-tapes|verify-mutations|verify-situations|forge-phrase|forge-vectors [--cases DIR] [--packs DIR] [--out FILE] [--write] [--json]");
             std::process::exit(2);
         }
     };

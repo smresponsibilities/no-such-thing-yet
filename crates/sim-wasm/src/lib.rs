@@ -63,7 +63,7 @@ impl SimHandle {
 
     pub fn stats_json(&self) -> String {
         format!(
-            "{{\"tick\":{},\"bodies\":{},\"queue\":{},\"rngDraws\":{},\"quarantined\":{},\"evictions\":{},\"gridCells\":{},\"gridRevision\":{}}}",
+            "{{\"tick\":{},\"bodies\":{},\"queue\":{},\"rngDraws\":{},\"quarantined\":{},\"evictions\":{},\"gridCells\":{},\"gridRevision\":{},\"terrainHash\":\"{}\"}}",
             self.world.tick,
             self.world.entities.len(),
             self.world.queue.len(),
@@ -71,7 +71,8 @@ impl SimHandle {
             self.world.quarantine_count,
             self.world.eviction_count,
             self.world.grid.non_empty(),
-            self.world.grid.revision()
+            self.world.grid.revision(),
+            self.world.terrain_hash()
         )
     }
 

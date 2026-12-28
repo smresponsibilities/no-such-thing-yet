@@ -21,7 +21,7 @@ export interface EngineAdapter {
   grid?(): Uint8Array | null;
   prepareBenchGrid?(): void;
   fillWaterBasin?(): void;
-  stats(): { tick: number; bodies: number; parts: number; queuedSpawns: number; quarantined: number; evictions: number; rngDraws: number; gridCells?: number; gridRevision?: number };
+  stats(): { tick: number; bodies: number; parts: number; queuedSpawns: number; quarantined: number; evictions: number; rngDraws: number; gridCells?: number; gridRevision?: number; terrainHash?: string };
   setConfig(cfg: WorldConfigMsg): void;
   /** NSTY-403: merge a lazily loaded pack bundle into the live catalog. */
   registerPack?(json: string): number;

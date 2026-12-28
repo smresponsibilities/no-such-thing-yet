@@ -8,6 +8,7 @@ import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
 import type { LexiconContext } from './lexicon.js';
 import { PackLoader } from './region-packs.js';
+import { parseWorldHash, forgePhrase } from './world/forger.js';
 import {
   encodeReplay,
   parseReplayHash,
@@ -34,6 +35,10 @@ const useWasmPipeline = params.get('engine') === 'wasm' || !!benchMode;
 const replayHashPresent = typeof location !== 'undefined' && location.hash.startsWith('#r=');
 const replayParsed = replayHashPresent ? parseReplayHash(location.hash) : null;
 const replayBoot: Replay | null = replayParsed?.ok && replayParsed.replay ? replayParsed.replay : null;
+// NSTY-602: `#w=...` forge links carry a phrase; parse before region resolution.
+const worldHashPresent = typeof location !== 'undefined' && location.hash.startsWith('#w=');
+const worldParsed = worldHashPresent ? parseWorldHash(location.hash) : null;
+const worldBoot = worldParsed?.ok ? worldParsed : null;
 const replayBanner = replayBoot
   ? (replayParsed?.compatible ? '' : MISMATCH_BANNER)
   : (replayHashPresent ? INVALID_BANNER : '');
@@ -91,10 +96,30 @@ if (!useWasmPipeline) {
   const packLoader = new PackLoader(lexicon, guestScratch, (url) => fetch(url) as any, import.meta.url);
   const loadPack = (packId: string) => packLoader.load(packId);
 
-  type ActiveRegion = { packId: string; bundle: any; country: string | null; continent: string | null; planet: string | null };
+  type ActiveRegion = { packId: string; bundle: any; country: string | null; continent: string | null; planet: string | null; forged?: { phrase: string; worldId: string; hash: string; skyToken: string; surfaceToken: string; keywords: string[] } | null; worldConfig?: any };
   let activeRegion: ActiveRegion | null = null;
   // ?planet=<slug> / ?country=<iso2> / ?continent=<name>: resolve the lazy pack bundle + WorldConfig before worker init.
   async function resolveRegion(): Promise<ActiveRegion | null> {
+    if (worldBoot) {
+      activeRegion = {
+        packId: worldBoot.world.worldId,
+        bundle: null,
+        country: null,
+        continent: null,
+        planet: null,
+        worldConfig: worldBoot.world.config,
+        forged: {
+          phrase: worldBoot.phrase,
+          worldId: worldBoot.world.worldId,
+          hash: worldBoot.hash,
+          skyToken: worldBoot.world.skyToken,
+          surfaceToken: worldBoot.world.surfaceToken,
+          keywords: worldBoot.world.keywords,
+        },
+      };
+      lexiconCtx = {};
+      return activeRegion;
+    }
     if (!planetParam && !countryParam && !continentParam) return null;
     if (planetParam) {
       try {
@@ -146,7 +171,7 @@ if (!useWasmPipeline) {
     }
   }
   const bootRegion = await resolveRegion();
-  const bootConfig = bootRegion?.bundle?.worldConfig ?? undefined;
+  const bootConfig = worldBoot ? worldBoot.world.config : (bootRegion?.bundle?.worldConfig ?? undefined);
 
   (window as any).__nstyLexicon = {
     parse: (text: string, ctx?: LexiconContext) => lexicon.parse(text, ctx ?? lexiconCtx),
@@ -158,10 +183,18 @@ if (!useWasmPipeline) {
       country: activeRegion.country,
       continent: activeRegion.continent,
       planet: activeRegion.planet,
-      worldConfig: activeRegion.bundle?.worldConfig ?? null,
+      forged: activeRegion.forged ?? null,
+      worldConfig: activeRegion.worldConfig ?? activeRegion.bundle?.worldConfig ?? null,
       situations: activeRegion.bundle?.situations ?? [],
     } : null),
     packAtlas: (packId?: string) => packLoader.packAtlas(packId ?? activeRegion?.packId ?? ''),
+  };
+  (window as any).__nstyWorld = {
+    active: () => (activeRegion?.forged ? { ...activeRegion.forged } : (planetParam ? { planet: planetParam } : null)),
+    forge: (phrase: string) => forgePhrase(phrase),
+    hashPresent: worldHashPresent,
+    hashValid: !!worldBoot,
+    error: worldHashPresent && !worldBoot ? 'invalid #w= world link' : '',
   };
   const audio = new FoleySynth();
   let framesRendered = 0;
@@ -474,6 +507,7 @@ if (!useWasmPipeline) {
       drawCalls,
       panicked: false,
       tick: dbg.stats?.tick ?? 0,
+      terrainHash: dbg.stats?.terrainHash ?? '',
       activeBodies: dbg.stats?.bodies ?? 0,
       parts: latestParts.length,
       flags,

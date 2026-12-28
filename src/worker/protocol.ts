@@ -246,6 +246,7 @@ export interface WorkerStats {
   heapBytes?: number;
   gridCells?: number;
   gridRevision?: number;
+  terrainHash?: string;
 }
 
 export interface BenchStats {

@@ -15,6 +15,7 @@
 )]
 
 pub mod chem;
+pub mod forger;
 pub mod grid;
 pub mod replay;
 pub mod rigs;
