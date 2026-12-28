@@ -28,6 +28,10 @@ export interface EngineAdapter {
   /** NSTY-404: evaluate a situation's physics win predicates. */
   evaluateSituation?(json: string): { status: string; won: boolean; predicates: { type: string; ok: boolean; detail: string }[] };
   injectNan(bodyId: number): void;
+  /** NSTY-603: camera pan + chunk streaming readout. */
+  panCamera?(dx: number): number;
+  setCameraX?(x: number): number;
+  cameraInfo?(): { cameraX: number; streaming: boolean; hibernated: number; activeBodies: number; peakActiveBodies: number; chunks: number };
   /** NSTY-502: deterministic snapshot JSON (tick + step hash) for replay verification. */
   snapshotJson?(): string;
   clear(seed?: number): void;
@@ -120,6 +124,19 @@ export class MockAdapter implements EngineAdapter {
   }
   /** The JS mock does not simulate the cellular grid; return an empty grid buffer. */
   grid(): Uint8Array | null { return null; }
+  private cameraX = 4;
+  private streaming = false;
+  panCamera(dx: number): number { return this.setCameraX(this.cameraX + dx); }
+  setCameraX(x: number): number {
+    if (Number.isFinite(x)) {
+      this.streaming = true;
+      this.cameraX = x;
+    }
+    return this.cameraX;
+  }
+  cameraInfo() {
+    return { cameraX: this.cameraX, streaming: this.streaming, hibernated: 0, activeBodies: this.bodies.length, peakActiveBodies: 0, chunks: this.streaming ? 5 : 0 };
+  }
   prepareBenchGrid(): void { /* no-op */ }
   clear(seed?: number): void {
     this.bodies = [];
@@ -127,6 +144,8 @@ export class MockAdapter implements EngineAdapter {
     this.events = [];
     this.nextId = 1;
     this.tick = 0;
+    this.cameraX = 4;
+    this.streaming = false;
     if (seed !== undefined) {
       this.seed = seed >>> 0;
       this.rngState = (seed ^ 0x9e3779b9) >>> 0;

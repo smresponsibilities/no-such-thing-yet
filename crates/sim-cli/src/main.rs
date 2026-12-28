@@ -59,7 +59,23 @@ enum TapeAssertion {
     WaterAtLeast { value: u64 },
     WaterFrozen,
     BodyYBetween { body: u32, min: f32, max: f32 },
+    PeakActiveBodiesAtMost { value: usize },
+    PeakHibernatedAtLeast { value: usize },
+    HibernatedAtLeast { value: usize },
+    EntityCountAtLeast { value: usize },
+    ChunksLoadedAtLeast { value: usize },
+    CameraX { x: f32 },
 }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TapeCameraPan {
+    tick: u64,
+    #[serde(default)]
+    dx: f32,
+    #[serde(default)]
+    x: Option<f32>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Tape {
@@ -68,6 +84,8 @@ struct Tape {
     #[serde(default)]
     config: Option<WorldConfig>,
     steps: u64,
+    #[serde(default)]
+    camera_pans: Vec<TapeCameraPan>,
     #[serde(default)]
     spawns: Vec<TapeSpawn>,
     #[serde(default)]
@@ -128,6 +146,7 @@ enum Fault {
     BurningDisabled,
     ExtraRngDraw,
     GridPhaseDisabled,
+    ChunkRestorePerturbed,
 }
 impl Fault {
     fn name(self) -> &'static str {
@@ -136,6 +155,7 @@ impl Fault {
             Fault::BurningDisabled => "burning_rule_disabled",
             Fault::ExtraRngDraw => "extra_sim_rng_draw",
             Fault::GridPhaseDisabled => "grid_phase_change_disabled",
+            Fault::ChunkRestorePerturbed => "chunk_restore_y_perturbed",
         }
     }
 }
@@ -150,6 +170,10 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> (TapeReport, World) {
         // Deliberate fault: cellular grid phase changes (freeze/melt/boil) never run.
         w.grid.phase_enabled = false;
     }
+    if let Some(Fault::ChunkRestorePerturbed) = fault {
+        // Deliberate fault: restored entities get a Y offset, breaking exact restore.
+        w.restore_y_bias = 0.25;
+    }
     for fill in &tape.grid_fills {
         let cell = grid_cell_from_name(&fill.cell);
         for y in fill.y..(fill.y + fill.height).min(sim_core::grid::GRID_H) {
@@ -163,6 +187,14 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> (TapeReport, World) {
     }
     let mut all_events: Vec<SimEvent> = Vec::new();
     for step in 0..tape.steps {
+        for p in &tape.camera_pans {
+            if p.tick == step {
+                match p.x {
+                    Some(x) => w.set_camera_x(x as f32),
+                    None => w.pan_camera(p.dx),
+                }
+            }
+        }
         for s in &tape.spawns {
             if s.tick == step {
                 match (s.x, s.y) {
@@ -313,6 +345,48 @@ fn check_assertions(tape: &Tape, w: &World, report: &TapeReport) -> Vec<String> 
                         e.pos[1]
                     )),
                     None => fails.push(format!("body {body} missing")),
+                }
+            }
+            TapeAssertion::PeakActiveBodiesAtMost { value } => {
+                if w.peak_active_bodies > *value || w.active_body_count() > *value {
+                    fails.push(format!(
+                        "peak active bodies {} (end {}) exceeds {value}",
+                        w.peak_active_bodies,
+                        w.active_body_count()
+                    ));
+                }
+            }
+            TapeAssertion::PeakHibernatedAtLeast { value } => {
+                if w.peak_hibernated < *value {
+                    fails.push(format!(
+                        "peak hibernated {} is below {value}",
+                        w.peak_hibernated
+                    ));
+                }
+            }
+            TapeAssertion::HibernatedAtLeast { value } => {
+                let n = w.hibernated_count();
+                if n < *value {
+                    fails.push(format!("hibernated {n} is below {value}"));
+                }
+            }
+            TapeAssertion::EntityCountAtLeast { value } => {
+                if w.entities.len() < *value {
+                    fails.push(format!(
+                        "active entity count {} is below {value}",
+                        w.entities.len()
+                    ));
+                }
+            }
+            TapeAssertion::ChunksLoadedAtLeast { value } => {
+                let n = w.loaded_chunk_count();
+                if n < *value {
+                    fails.push(format!("loaded chunks {n} is below {value}"));
+                }
+            }
+            TapeAssertion::CameraX { x } => {
+                if (w.camera_x - *x).abs() > 0.01 {
+                    fails.push(format!("camera_x {:.3} is not {x}", w.camera_x));
                 }
             }
         }
@@ -492,6 +566,7 @@ fn verify_mutations(cases_dir: &Path, json_out: bool) -> Result<(), String> {
         Fault::BurningDisabled,
         Fault::ExtraRngDraw,
         Fault::GridPhaseDisabled,
+        Fault::ChunkRestorePerturbed,
     ];
     let mut report: Vec<serde_json::Value> = Vec::new();
     let mut missed = 0usize;

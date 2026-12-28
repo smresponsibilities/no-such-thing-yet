@@ -67,6 +67,19 @@ export class MockAdapter {
     }
     /** The JS mock does not simulate the cellular grid; return an empty grid buffer. */
     grid() { return null; }
+    cameraX = 4;
+    streaming = false;
+    panCamera(dx) { return this.setCameraX(this.cameraX + dx); }
+    setCameraX(x) {
+        if (Number.isFinite(x)) {
+            this.streaming = true;
+            this.cameraX = x;
+        }
+        return this.cameraX;
+    }
+    cameraInfo() {
+        return { cameraX: this.cameraX, streaming: this.streaming, hibernated: 0, activeBodies: this.bodies.length, peakActiveBodies: 0, chunks: this.streaming ? 5 : 0 };
+    }
     prepareBenchGrid() { }
     clear(seed) {
         this.bodies = [];
@@ -74,6 +87,8 @@ export class MockAdapter {
         this.events = [];
         this.nextId = 1;
         this.tick = 0;
+        this.cameraX = 4;
+        this.streaming = false;
         if (seed !== undefined) {
             this.seed = seed >>> 0;
             this.rngState = (seed ^ 0x9e3779b9) >>> 0;

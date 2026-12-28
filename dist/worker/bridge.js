@@ -207,6 +207,14 @@ export class FrameBridge {
     injectNan(bodyId) {
         this.transport.postMessage({ type: 'inject-nan', bodyId });
     }
+    /** NSTY-603: pan the horizontal camera by `dx` metres (activates chunk streaming). */
+    panCamera(dx) {
+        this.transport.postMessage({ type: 'pan-camera', dx });
+    }
+    /** NSTY-603: set the camera centre in metres. */
+    setCameraX(x) {
+        this.transport.postMessage({ type: 'pan-camera', x });
+    }
     /** NSTY-502: ask the worker for the deterministic snapshot (queued after prior steps/spawns). */
     snapshot() {
         return new Promise((resolve) => {

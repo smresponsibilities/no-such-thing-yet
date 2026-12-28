@@ -63,7 +63,7 @@ impl SimHandle {
 
     pub fn stats_json(&self) -> String {
         format!(
-            "{{\"tick\":{},\"bodies\":{},\"queue\":{},\"rngDraws\":{},\"quarantined\":{},\"evictions\":{},\"gridCells\":{},\"gridRevision\":{},\"terrainHash\":\"{}\"}}",
+            "{{\"tick\":{},\"bodies\":{},\"queue\":{},\"rngDraws\":{},\"quarantined\":{},\"evictions\":{},\"gridCells\":{},\"gridRevision\":{},\"terrainHash\":\"{}\",\"hibernated\":{},\"activeBodies\":{},\"peakActiveBodies\":{},\"chunks\":{},\"cameraX\":{:.4},\"streaming\":{}}}",
             self.world.tick,
             self.world.entities.len(),
             self.world.queue.len(),
@@ -72,7 +72,13 @@ impl SimHandle {
             self.world.eviction_count,
             self.world.grid.non_empty(),
             self.world.grid.revision(),
-            self.world.terrain_hash()
+            self.world.terrain_hash(),
+            self.world.hibernated_count(),
+            self.world.active_body_count(),
+            self.world.peak_active_bodies,
+            self.world.loaded_chunk_count(),
+            self.world.camera_x,
+            self.world.chunk_streaming
         )
     }
 
@@ -120,6 +126,33 @@ impl SimHandle {
     /// NSTY-402: deterministic terrain hash for the active WorldConfig.terrainProfile.
     pub fn terrain_hash(&self) -> String {
         self.world.terrain_hash().to_string()
+    }
+
+    /// NSTY-603: pan the horizontal camera by `dx` metres; returns the new camera centre.
+    pub fn pan_camera(&mut self, dx: f32) -> f32 {
+        self.world.pan_camera(dx);
+        self.world.camera_x
+    }
+
+    /// NSTY-603: set the camera centre (metres); returns the clamped value.
+    pub fn set_camera_x(&mut self, x: f32) -> f32 {
+        self.world.set_camera_x(x);
+        self.world.camera_x
+    }
+
+    /// NSTY-603: chunk-streaming readout for the HUD.
+    pub fn camera_info_json(&self) -> String {
+        format!(
+            "{{\"cameraX\":{:.4},\"streaming\":{},\"hibernated\":{},\"activeBodies\":{},\"peakActiveBodies\":{},\"chunks\":{},\"chunkWidth\":{:.1},\"chunkHash\":{}}}",
+            self.world.camera_x,
+            self.world.chunk_streaming,
+            self.world.hibernated_count(),
+            self.world.active_body_count(),
+            self.world.peak_active_bodies,
+            self.world.loaded_chunk_count(),
+            sim_core::CHUNK_WIDTH,
+            sim_core::World::chunk_hash(self.world.config.terrain_profile.seed, (self.world.camera_x / sim_core::CHUNK_WIDTH).floor() as i32)
+        )
     }
 
     /// NSTY-404: evaluate a situation's physics predicates on the current world.

@@ -300,6 +300,7 @@ if (!useWasmPipeline) {
     onFrame: (parts, meta) => {
       latestParts = parts;
       latestStats = meta.stats;
+      updateCameraHud(meta.stats);
       gridRevision = meta.gridRevision ?? gridRevision;
       // Copy the grid pixels only when the cellular grid is active; the buffer returns to the worker after onFrame.
       latestGrid = meta.grid ? meta.grid.slice() : null;
@@ -313,6 +314,78 @@ if (!useWasmPipeline) {
   bridge.onError((m) => { status.dataset.error = m; });
   bridge.start();
   if (bootRegion) bridge.registerPack(JSON.stringify(bootRegion.bundle));
+
+  // NSTY-603: chunk/camera HUD + horizontal pan controls (A/D, arrows, middle-drag, two-finger pan).
+  const cameraHud = document.getElementById('camera-hud');
+  function updateCameraHud(stats?: WorkerStats | null): void {
+    if (!cameraHud || !stats) return;
+    const camX = stats.cameraX ?? 4;
+    const chunk = Math.floor(camX / 24);
+    cameraHud.textContent = `Chunk ${chunk} · x ${camX.toFixed(1)} m · active ${stats.activeBodies ?? stats.bodies} · hibernated ${stats.hibernated ?? 0} · chunks ${stats.chunks ?? 0}`;
+  }
+  window.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    let dir = 0;
+    if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') dir = -1;
+    else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') dir = 1;
+    if (!dir) return;
+    e.preventDefault();
+    bridge.panCamera(dir * (e.shiftKey ? 24 : 2));
+  });
+  const panDrag = { id: -1, clientX: 0, active: false };
+  const touchPan = new Map<number, number>();
+  let touchAvg: number | null = null;
+  const panScale = () => 8 / (canvas.getBoundingClientRect().width || 800);
+  const touchAverage = () => {
+    let sum = 0;
+    for (const x of touchPan.values()) sum += x;
+    return sum / touchPan.size;
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 1) {
+      e.preventDefault();
+      panDrag.id = e.pointerId;
+      panDrag.clientX = e.clientX;
+      panDrag.active = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* optional */ }
+    }
+    if (e.pointerType === 'touch') {
+      touchPan.set(e.pointerId, e.clientX);
+      touchAvg = touchPan.size >= 2 ? touchAverage() : null;
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (panDrag.active && e.pointerId === panDrag.id) {
+      const dxPx = e.clientX - panDrag.clientX;
+      panDrag.clientX = e.clientX;
+      if (dxPx !== 0) bridge.panCamera(-dxPx * panScale());
+    }
+    if (e.pointerType === 'touch' && touchPan.has(e.pointerId)) {
+      touchPan.set(e.pointerId, e.clientX);
+      if (touchPan.size >= 2) {
+        const avg = touchAverage();
+        if (touchAvg !== null && avg !== touchAvg) bridge.panCamera(-(avg - touchAvg) * panScale());
+        touchAvg = avg;
+      }
+    }
+  });
+  const endPan = (e: PointerEvent) => {
+    if (panDrag.active && e.pointerId === panDrag.id) panDrag.active = false;
+    if (e.pointerType === 'touch') {
+      touchPan.delete(e.pointerId);
+      touchAvg = touchPan.size >= 2 ? touchAverage() : null;
+    }
+  };
+  canvas.addEventListener('pointerup', endPan);
+  canvas.addEventListener('pointercancel', endPan);
+  (window as any).__nstyPanCamera = (dx: number) => bridge.panCamera(dx);
+  (window as any).__nstySetCameraX = (x: number) => bridge.setCameraX(x);
+  (window as any).__nstyCamera = {
+    x: () => bridge.debugStats.stats?.cameraX ?? 4,
+    info: () => (window as any).__nstyDebugStats().camera,
+    pan: (dx: number) => bridge.panCamera(dx),
+  };
 
   // First user gesture unlocks WebAudio on iOS Safari.
   const unlock = () => {
@@ -509,6 +582,16 @@ if (!useWasmPipeline) {
       tick: dbg.stats?.tick ?? 0,
       terrainHash: dbg.stats?.terrainHash ?? '',
       activeBodies: dbg.stats?.bodies ?? 0,
+      camera: {
+        x: dbg.stats?.cameraX ?? 4,
+        streaming: !!dbg.stats?.streaming,
+        hibernated: dbg.stats?.hibernated ?? 0,
+        activeBodies: dbg.stats?.activeBodies ?? dbg.stats?.bodies ?? 0,
+        peakActiveBodies: dbg.stats?.peakActiveBodies ?? 0,
+        chunks: dbg.stats?.chunks ?? 0,
+        chunkWidth: 24,
+        chunk: Math.floor((dbg.stats?.cameraX ?? 4) / 24),
+      },
       parts: latestParts.length,
       flags,
       atlas: {

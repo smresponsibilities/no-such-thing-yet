@@ -5,8 +5,10 @@
     "name": "Airship",
     "license": "CC0-1.0",
     "rig": "winged",
-    "traits": [],
-    "material": "fabric",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
     "provenance": "original-nsty-kit",
     "parts": [
       {
@@ -56,8 +58,10 @@
     "name": "Cloud Glider",
     "license": "CC0-1.0",
     "rig": "winged",
-    "traits": [],
-    "material": "fabric",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
     "provenance": "original-nsty-kit",
     "parts": [
       {
@@ -279,8 +283,10 @@
     "name": "Storm Kite",
     "license": "CC0-1.0",
     "rig": "winged",
-    "traits": [],
-    "material": "fabric",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
     "provenance": "original-nsty-kit",
     "parts": [
       {

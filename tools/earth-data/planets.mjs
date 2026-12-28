@@ -101,12 +101,12 @@ export const PLANET_PACKS = [
     ns: 'gasgiant',
     worldConfig: planetCfg(1120, -120, 30, 2.8, 0.35, terrain(6401, 0.7, 0, 'stone'), weather(0, 6.0, 0.5, 13.0)),
     objects: [
-      O('gasgiant', 'airship', 'Airship', [P('prop-balloon', 'accent_warm', [0, -4], 1.3), P('hull-sled', 'metal_dark', [0, 10], 0.7), P('flame-ring', 'metal_light', [0, 8], 0.5)], { rig: 'winged', traits: [], material: 'fabric' }),
-      O('gasgiant', 'cloud-glider', 'Cloud Glider', [P('wing-plane-a', 'snow_white', [0, -4], 1.3), P('hull-sled', 'accent_cool', [0, 8], 0.6), P('prop-flag', 'flame_outer', [0, -12], 0.4)], { rig: 'winged', traits: [], material: 'fabric' }),
+      O('gasgiant', 'airship', 'Airship', [P('prop-balloon', 'accent_warm', [0, -4], 1.3), P('hull-sled', 'metal_dark', [0, 10], 0.7), P('flame-ring', 'metal_light', [0, 8], 0.5)], { rig: 'winged', traits: ['buoyant'], material: 'wood' }),
+      O('gasgiant', 'cloud-glider', 'Cloud Glider', [P('wing-plane-a', 'snow_white', [0, -4], 1.3), P('hull-sled', 'accent_cool', [0, 8], 0.6), P('prop-flag', 'flame_outer', [0, -12], 0.4)], { rig: 'winged', traits: ['buoyant'], material: 'wood' }),
       O('gasgiant', 'wind-turbine', 'Wind Turbine', [P('structure-tower', 'metal_light', [0, 2], 1.2), P('blade-fan', 'snow_white', [0, -12], 0.8), P('wheel-gear', 'metal_dark', [0, 4], 0.5)], { traits: ['metallic'], material: 'steel' }),
       O('gasgiant', 'tether-anchor', 'Tether Anchor', [P('structure-well', 'metal_dark', [0, 2], 1.1), P('container-tank', 'metal_light', [0, -10], 0.6), P('prop-bolt', 'accent_warm', [10, 8], 0.4)], { traits: ['metallic'], material: 'iron' }),
       O('gasgiant', 'balloon-cluster', 'Balloon Cluster', [P('prop-balloon', 'accent_warm', [0, -4], 1.0), P('prop-balloon', 'snow_white', [-8, 4], 0.8), P('prop-balloon', 'flame_outer', [8, 4], 0.8), P('container-basket', 'organic_tan', [0, 12], 0.5)], { traits: ['buoyant'], material: 'fabric' }),
-      O('gasgiant', 'storm-kite', 'Storm Kite', [P('prop-kite', 'accent_cool', [0, 0], 1.0), P('prop-flag', 'flame_outer', [8, 8], 0.4), P('prop-bolt', 'metal_light', [-6, 8], 0.4)], { rig: 'winged', traits: [], material: 'fabric' }),
+      O('gasgiant', 'storm-kite', 'Storm Kite', [P('prop-kite', 'accent_cool', [0, 0], 1.0), P('prop-flag', 'flame_outer', [8, 8], 0.4), P('prop-bolt', 'metal_light', [-6, 8], 0.4)], { rig: 'winged', traits: ['buoyant'], material: 'wood' }),
     ],
     aliases: {
       airship: 'gasgiant.airship', 'cloud ship': 'gasgiant.airship',

@@ -32,6 +32,13 @@ pub const DT: f32 = 1.0 / 60.0;
 pub const PX_PER_M: f32 = 100.0;
 pub const WORLD_W: f32 = 8.0;
 pub const WORLD_H: f32 = 4.5;
+/// NSTY-603: fixed horizontal chunk width (metres). Chunks are generated on demand
+/// from (terrainProfile.seed, chunkIndex); there are no finite world bounds.
+pub const CHUNK_WIDTH: f32 = 24.0;
+/// Hibernate a dynamic entity once it is farther than 2.5 screens from the camera.
+pub const HIBERNATE_DISTANCE: f32 = 2.5 * WORLD_W;
+/// Restore a hibernated chunk once its centre is within 2.0 screens of the camera.
+pub const RESTORE_DISTANCE: f32 = 2.0 * WORLD_W;
 pub const WATER_Y: f32 = 3.9;
 pub const MAX_BODIES: usize = 300;
 pub const MAX_SPAWNS_PER_TICK: usize = 6;
@@ -734,6 +741,16 @@ pub enum RigKind {
 }
 
 impl RigKind {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Wheeled2 => "wheeled_2",
+            Self::Wheeled4 => "wheeled_4",
+            Self::Biped => "biped",
+            Self::Quadruped => "quadruped",
+            Self::Winged => "winged",
+            Self::RopeChain => "rope_chain",
+        }
+    }
     fn from_name(name: &str) -> Option<Self> {
         match name {
             "wheeled_2" => Some(Self::Wheeled2),
@@ -813,6 +830,73 @@ pub struct Entity {
     pub vel: [f32; 2],
     pub angvel: f32,
     pub spawn_tick: u64,
+    /// NSTY-603: saved ambient temperature (C) preserved across chunk hibernation.
+    pub temperature_c: f32,
+    /// NSTY-603: saved hit points preserved across chunk hibernation.
+    pub hp: f32,
+}
+
+/// NSTY-603: flat, serde-free link record for a hibernated articulated rig.
+/// We keep our own tiny structs instead of enabling Rapier's serde-serialize feature
+/// (that feature inflates the WASM binary noticeably).
+#[derive(Clone, Debug)]
+pub struct HibernatedLink {
+    pub kind: LinkKind,
+    pub offset: [f32; 2],
+    pub rest_dist: f32,
+    pub mass: f32,
+    pub torque: f32,
+    pub joint_present: bool,
+    pub pos: [f32; 2],
+    pub rot: f32,
+    pub vel: [f32; 2],
+    pub angvel: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct HibernatedRig {
+    pub kind: RigKind,
+    pub broken: u32,
+    pub scale: f32,
+    pub upright: bool,
+    pub walk: f32,
+    pub lift: f32,
+    pub break_stretch: f32,
+    pub break_force: f32,
+    pub phase: f32,
+    pub links: Vec<HibernatedLink>,
+}
+
+/// NSTY-603: compact custom record for a chunk-hibernated dynamic entity.
+#[derive(Clone, Debug)]
+pub struct HibernatedEntity {
+    pub id: u32,
+    pub word_id: String,
+    pub label: String,
+    pub unknown: bool,
+    pub traits: Traits,
+    pub radius: f32,
+    pub density: f32,
+    pub material: String,
+    pub color: String,
+    pub parts: Vec<PartDef>,
+    pub burning: u32,
+    pub melt: u32,
+    pub hop: u32,
+    pub wet: bool,
+    pub electrified: u32,
+    pub ai_dir: f32,
+    pub ai_mode: u8,
+    pub pos: [f32; 2],
+    pub rot: f32,
+    pub vel: [f32; 2],
+    pub angvel: f32,
+    pub spawn_tick: u64,
+    pub temperature_c: f32,
+    pub hp: f32,
+    pub restitution: f32,
+    pub friction: f32,
+    pub rig: Option<HibernatedRig>,
 }
 
 #[derive(Clone, Debug)]
@@ -901,6 +985,23 @@ pub struct World {
     physics_pipeline: PhysicsPipeline,
     collector: Collector,
     next_id: u32,
+    /// NSTY-603: horizontal camera centre (metres). Default = arena centre.
+    pub camera_x: f32,
+    /// NSTY-603: opt-in streaming flag. Stays false until the first camera pan so
+    /// every v0.1-v0.5 golden tape keeps byte-identical snapshots.
+    pub chunk_streaming: bool,
+    /// NSTY-603: hibernated entities keyed by chunk index, restored in sorted id order.
+    pub hibernated: BTreeMap<i32, Vec<HibernatedEntity>>,
+    /// NSTY-603: currently loaded deterministic chunk ground colliders.
+    pub loaded_chunks: BTreeMap<i32, ColliderHandle>,
+    /// NSTY-603: high-water mark of active Rapier dynamic bodies while streaming.
+    pub peak_active_bodies: usize,
+    /// NSTY-603: high-water mark of hibernated entities (proves the 50-chunk walk hibernated).
+    pub peak_hibernated: usize,
+    /// NSTY-603: deterministic test/fault hook added to restored Y on restore (0 normally).
+    pub restore_y_bias: f32,
+    base_colliders: Vec<ColliderHandle>,
+    ground_base_friction: f32,
 }
 
 /// Deterministic collision-event collector (events are sorted by entity id before use).
@@ -977,6 +1078,15 @@ impl World {
             physics_pipeline: PhysicsPipeline::new(),
             collector: Collector::default(),
             next_id: 1,
+            camera_x: WORLD_W / 2.0,
+            chunk_streaming: false,
+            hibernated: BTreeMap::new(),
+            loaded_chunks: BTreeMap::new(),
+            peak_active_bodies: 0,
+            peak_hibernated: 0,
+            restore_y_bias: 0.0,
+            base_colliders: Vec::new(),
+            ground_base_friction: 0.8,
         };
         // Static arena: ground at y = WORLD_H and side walls.
         // NSTY-402: regional surface material sets ground friction (ice is ultra-low friction).
@@ -985,27 +1095,29 @@ impl World {
         } else {
             0.8
         };
-        w.colliders.insert(
+        w.ground_base_friction = ground_friction;
+        let ground = w.colliders.insert(
             ColliderBuilder::cuboid(WORLD_W / 2.0, 0.5)
                 .translation(vector![WORLD_W / 2.0, WORLD_H + 0.5])
                 .friction(ground_friction)
                 .restitution(0.1)
                 .build(),
         );
-        w.colliders.insert(
+        let left_wall = w.colliders.insert(
             ColliderBuilder::cuboid(0.5, WORLD_H / 2.0 + 1.0)
                 .translation(vector![-0.5, WORLD_H / 2.0])
                 .friction(0.4)
                 .restitution(0.2)
                 .build(),
         );
-        w.colliders.insert(
+        let right_wall = w.colliders.insert(
             ColliderBuilder::cuboid(0.5, WORLD_H / 2.0 + 1.0)
                 .translation(vector![WORLD_W + 0.5, WORLD_H / 2.0])
                 .friction(0.4)
                 .restitution(0.2)
                 .build(),
         );
+        w.base_colliders = vec![ground, left_wall, right_wall];
         // Regional water level: fill the cellular grid below water_level (metres from top).
         let water_level = config.terrain_profile.water_level;
         if config.climate_active() && water_level > 0.0 {
@@ -1362,6 +1474,8 @@ impl World {
             vel: [0.0, 0.0],
             angvel: 0.0,
             spawn_tick: self.tick,
+            temperature_c: self.config.temperature_c,
+            hp: 100.0 * traits.size.max(0.25),
         });
         // Entities stay sorted by id (spawn order).
         self.events.push(SimEvent::Spawn {
@@ -1603,6 +1717,9 @@ impl World {
     fn apply_rig_drives(&mut self) {
         let dt = DT;
         let air = self.config.air_density;
+        // Wing lift may support at most 98% of weight, so a dense atmosphere or updraft
+        // gives sustained lift without positive-feedback runaway in any WorldConfig.
+        let lift_cap = self.config.gravity_mps2().max(0.0) * 0.98;
         let World {
             entities,
             bodies,
@@ -1628,7 +1745,7 @@ impl World {
                 if rig.lift > 0.0 {
                     let v = mb.linvel();
                     let speed = (v.x * v.x + v.y * v.y).sqrt();
-                    let lift = rigs::lift_force(air, speed, rig.lift);
+                    let lift = rigs::lift_force(air, speed, rig.lift).min(lift_cap);
                     let m = mb.mass().max(MIN_MASS);
                     mb.apply_impulse(vector![0.0, -lift * dt * m], true);
                 }
@@ -2435,6 +2552,371 @@ impl World {
         }
     }
 
+    // ---- NSTY-603: infinite seeded terrain streaming + deterministic chunk hibernation ----
+
+    pub fn active_body_count(&self) -> usize {
+        self.bodies.len()
+    }
+
+    pub fn hibernated_count(&self) -> usize {
+        self.hibernated.values().map(|v| v.len()).sum()
+    }
+
+    pub fn loaded_chunk_count(&self) -> usize {
+        self.loaded_chunks.len()
+    }
+
+    fn chunk_index_for(x: f32) -> i32 {
+        (x / CHUNK_WIDTH).floor() as i32
+    }
+
+    fn chunk_center(chunk: i32) -> f32 {
+        (chunk as f32 + 0.5) * CHUNK_WIDTH
+    }
+
+    /// Deterministic per-chunk terrain hash from (terrainProfile.seed, chunkIndex).
+    pub fn chunk_hash(seed: u32, chunk: i32) -> u32 {
+        let mut h = seed ^ (chunk as u32).wrapping_mul(0x9e37_79b1);
+        h ^= h >> 16;
+        h = h.wrapping_mul(0x85eb_ca6b);
+        h ^= h >> 13;
+        h = h.wrapping_mul(0xc2b2_ae35);
+        h ^ (h >> 16)
+    }
+
+    /// Deterministic per-chunk ground friction (base surface material + tiny seed jitter).
+    pub fn chunk_friction(&self, chunk: i32) -> f32 {
+        let h = Self::chunk_hash(self.config.terrain_profile.seed, chunk);
+        let jitter = ((h % 21) as f32 - 10.0) * 0.002;
+        (self.ground_base_friction + jitter).clamp(0.03, 1.15)
+    }
+
+    /// Pan the camera horizontally by `dx` metres. First pan activates streaming.
+    pub fn pan_camera(&mut self, dx: f32) {
+        if dx.is_finite() {
+            self.set_camera_x(self.camera_x + dx);
+        }
+    }
+
+    /// Set the camera centre (metres). First call activates chunk streaming, removes the
+    /// finite base arena colliders and replaces them with on-demand chunk ground colliders.
+    pub fn set_camera_x(&mut self, x: f32) {
+        if !x.is_finite() {
+            return;
+        }
+        self.camera_x = x;
+        if !self.chunk_streaming {
+            self.chunk_streaming = true;
+            let base = std::mem::take(&mut self.base_colliders);
+            for handle in base {
+                self.colliders
+                    .remove(handle, &mut self.islands, &mut self.bodies, false);
+            }
+        }
+        self.update_chunk_colliders();
+        self.hibernate_and_restore();
+        self.peak_active_bodies = self.peak_active_bodies.max(self.bodies.len());
+    }
+
+    fn update_chunk_colliders(&mut self) {
+        let cam_chunk = Self::chunk_index_for(self.camera_x);
+        let lo = cam_chunk - 2;
+        let hi = cam_chunk + 2;
+        let stale: Vec<i32> = self
+            .loaded_chunks
+            .keys()
+            .copied()
+            .filter(|c| *c < lo || *c > hi)
+            .collect();
+        for chunk in stale {
+            if let Some(handle) = self.loaded_chunks.remove(&chunk) {
+                self.colliders
+                    .remove(handle, &mut self.islands, &mut self.bodies, false);
+            }
+        }
+        for chunk in lo..=hi {
+            if self.loaded_chunks.contains_key(&chunk) {
+                continue;
+            }
+            let friction = self.chunk_friction(chunk);
+            let handle = self.colliders.insert(
+                ColliderBuilder::cuboid(CHUNK_WIDTH / 2.0, 0.5)
+                    .translation(vector![Self::chunk_center(chunk), WORLD_H + 0.5])
+                    .friction(friction)
+                    .restitution(0.1)
+                    .build(),
+            );
+            self.loaded_chunks.insert(chunk, handle);
+        }
+    }
+
+    fn snapshot_for_hibernation(&self, e: &Entity) -> HibernatedEntity {
+        let rig = e.rig.as_ref().map(|r| {
+            let links = r
+                .links
+                .iter()
+                .map(|l| {
+                    let (pos, rot, vel, angvel) = match self.bodies.get(l.body) {
+                        Some(b) => {
+                            let t = b.translation();
+                            let v = b.linvel();
+                            ([t.x, t.y], b.rotation().angle(), [v.x, v.y], b.angvel())
+                        }
+                        None => ([0.0, 0.0], 0.0, [0.0, 0.0], 0.0),
+                    };
+                    HibernatedLink {
+                        kind: l.kind,
+                        offset: l.offset,
+                        rest_dist: l.rest_dist,
+                        mass: l.mass,
+                        torque: l.torque,
+                        joint_present: l.joint.is_some(),
+                        pos,
+                        rot,
+                        vel,
+                        angvel,
+                    }
+                })
+                .collect();
+            HibernatedRig {
+                kind: r.kind,
+                broken: r.broken,
+                scale: r.scale,
+                upright: r.upright,
+                walk: r.walk,
+                lift: r.lift,
+                break_stretch: r.break_stretch,
+                break_force: r.break_force,
+                phase: r.phase,
+                links,
+            }
+        });
+        HibernatedEntity {
+            id: e.id,
+            word_id: e.word_id.clone(),
+            label: e.label.clone(),
+            unknown: e.unknown,
+            traits: e.traits,
+            radius: e.radius,
+            density: e.density,
+            material: e.material.clone(),
+            color: e.color.clone(),
+            parts: e.parts.clone(),
+            burning: e.burning,
+            melt: e.melt,
+            hop: e.hop,
+            wet: e.wet,
+            electrified: e.electrified,
+            ai_dir: e.ai_dir,
+            ai_mode: e.ai_mode,
+            pos: e.pos,
+            rot: e.rot,
+            vel: e.vel,
+            angvel: e.angvel,
+            spawn_tick: e.spawn_tick,
+            temperature_c: e.temperature_c,
+            hp: e.hp,
+            restitution: 0.2,
+            friction: 0.6,
+            rig,
+        }
+    }
+
+    fn hibernate_and_restore(&mut self) {
+        let cam = self.camera_x;
+        // Restore chunks whose centre is within 2.0 screens, each in sorted id order.
+        let restore_chunks: Vec<i32> = self
+            .hibernated
+            .keys()
+            .copied()
+            .filter(|c| (Self::chunk_center(*c) - cam).abs() <= RESTORE_DISTANCE)
+            .collect();
+        for chunk in restore_chunks {
+            if let Some(mut list) = self.hibernated.remove(&chunk) {
+                list.sort_by_key(|h| h.id);
+                for h in list {
+                    self.restore_entity(h);
+                }
+            }
+        }
+        // Hibernate entities now farther than 2.5 screens from the camera.
+        let mut idx = self.entities.len();
+        while idx > 0 {
+            idx -= 1;
+            if (self.entities[idx].pos[0] - cam).abs() > HIBERNATE_DISTANCE {
+                let e = self.entities.remove(idx);
+                let chunk = Self::chunk_index_for(e.pos[0]);
+                let saved = self.snapshot_for_hibernation(&e);
+                self.remove_rig_links(&e.rig);
+                self.remove_body(e.body, e.collider);
+                self.hibernated.entry(chunk).or_default().push(saved);
+            }
+        }
+        if self.entities.windows(2).any(|w| w[0].id > w[1].id) {
+            self.entities.sort_by_key(|e| e.id);
+        }
+        self.peak_active_bodies = self.peak_active_bodies.max(self.bodies.len());
+        self.peak_hibernated = self.peak_hibernated.max(self.hibernated_count());
+    }
+
+    fn restore_entity(&mut self, h: HibernatedEntity) {
+        let pos = [h.pos[0], h.pos[1] + self.restore_y_bias];
+        let body = self.bodies.insert(
+            RigidBodyBuilder::dynamic()
+                .translation(vector![pos[0], pos[1]])
+                .rotation(h.rot)
+                .linvel(vector![h.vel[0], h.vel[1]])
+                .angvel(h.angvel)
+                .linear_damping(0.15)
+                .angular_damping(0.2)
+                .can_sleep(true)
+                .ccd_enabled(false)
+                .build(),
+        );
+        let collider = self.colliders.insert_with_parent(
+            ColliderBuilder::ball(h.radius)
+                .density(h.density.max(0.05))
+                .restitution(h.restitution)
+                .friction(h.friction)
+                .mass(h.traits.mass.max(MIN_MASS))
+                .active_events(ActiveEvents::COLLISION_EVENTS)
+                .build(),
+            body,
+            &mut self.bodies,
+        );
+        let rig = h.rig.as_ref().and_then(|r| self.restore_rig(body, r));
+        self.entities.push(Entity {
+            id: h.id,
+            word_id: h.word_id,
+            label: h.label,
+            unknown: h.unknown,
+            traits: h.traits,
+            radius: h.radius,
+            density: h.density,
+            material: h.material,
+            color: h.color,
+            parts: h.parts,
+            burning: h.burning,
+            melt: h.melt,
+            hop: h.hop,
+            wet: h.wet,
+            electrified: h.electrified,
+            ai_dir: h.ai_dir,
+            ai_mode: h.ai_mode,
+            rig,
+            dead: false,
+            offscreen: false,
+            body,
+            collider,
+            pos,
+            rot: h.rot,
+            vel: h.vel,
+            angvel: h.angvel,
+            spawn_tick: h.spawn_tick,
+            temperature_c: h.temperature_c,
+            hp: h.hp,
+        });
+    }
+
+    fn restore_rig(&mut self, main_body: RigidBodyHandle, hr: &HibernatedRig) -> Option<RigState> {
+        let kind_name = hr.kind.name();
+        let template = rigs::rig_file().templates.get(kind_name)?.clone();
+        let scale = hr.scale.clamp(0.25, 4.0);
+        let mut links: Vec<RigLink> = Vec::new();
+        for (ld, sl) in template.links.iter().zip(hr.links.iter()) {
+            let lr = (ld.radius * scale).max(0.03);
+            let density = if ld.density > 0.0 { ld.density } else { 0.6 };
+            let body = self.bodies.insert(
+                RigidBodyBuilder::dynamic()
+                    .translation(vector![sl.pos[0], sl.pos[1] + self.restore_y_bias])
+                    .rotation(sl.rot)
+                    .linvel(vector![sl.vel[0], sl.vel[1]])
+                    .angvel(sl.angvel)
+                    .linear_damping(0.25)
+                    .angular_damping(0.4)
+                    .can_sleep(true)
+                    .build(),
+            );
+            self.colliders.insert_with_parent(
+                ColliderBuilder::ball(lr)
+                    .density(density)
+                    .friction(0.85)
+                    .restitution(0.05)
+                    .mass(sl.mass.max(MIN_MASS * 0.05))
+                    .build(),
+                body,
+                &mut self.bodies,
+            );
+            let joint_def = template.joints.iter().find(|j| j.link == ld.id);
+            let mut joint = None;
+            let mut rest_dist = sl.rest_dist;
+            let torque = sl.torque;
+            if sl.joint_present {
+                if let Some(jd) = joint_def {
+                    let parent_offset = if jd.kind == "rope" {
+                        links.last().map(|l: &RigLink| l.offset).unwrap_or([0.0, 0.0])
+                    } else {
+                        [0.0, 0.0]
+                    };
+                    let parent = if jd.kind == "rope" {
+                        links.last().map(|l: &RigLink| l.body).unwrap_or(main_body)
+                    } else {
+                        main_body
+                    };
+                    let adx = (ld.offset[0] - parent_offset[0]) * scale;
+                    let ady = (ld.offset[1] - parent_offset[1]) * scale;
+                    match jd.kind.as_str() {
+                        "revolute" => {
+                            let anchor = point![ld.offset[0] * scale, ld.offset[1] * scale];
+                            let builder = RevoluteJointBuilder::new()
+                                .local_anchor1(anchor)
+                                .local_anchor2(point![0.0, 0.0]);
+                            let builder = if jd.motor != 0.0 {
+                                builder.motor_velocity(jd.motor.signum() * 4.0, torque)
+                            } else {
+                                builder
+                            };
+                            let handle =
+                                self.impulse_joints.insert(parent, body, builder.build(), true);
+                            joint = Some(handle);
+                        }
+                        "rope" => {
+                            rest_dist = sl.rest_dist.max(0.01);
+                            let builder = RopeJointBuilder::new(rest_dist * 1.02)
+                                .local_anchor1(point![adx, ady])
+                                .local_anchor2(point![0.0, 0.0]);
+                            let handle =
+                                self.impulse_joints.insert(parent, body, builder.build(), true);
+                            joint = Some(handle);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            links.push(RigLink {
+                kind: sl.kind,
+                body,
+                joint,
+                offset: ld.offset,
+                rest_dist,
+                mass: sl.mass,
+                torque,
+            });
+        }
+        Some(RigState {
+            kind: hr.kind,
+            links,
+            broken: hr.broken,
+            scale: hr.scale,
+            upright: hr.upright,
+            walk: hr.walk,
+            lift: hr.lift,
+            break_stretch: hr.break_stretch,
+            break_force: hr.break_force,
+            phase: hr.phase,
+        })
+    }
+
     pub fn step(&mut self) {
         self.tick += 1;
         // FIFO spawn limiter: max 6 per tick, rest stays queued.
@@ -2446,6 +2928,12 @@ impl World {
             } else {
                 break;
             }
+        }
+        // NSTY-603: camera-driven chunk streaming + deterministic hibernation/restore.
+        // Dormant until the first camera pan, so legacy golden tapes are untouched.
+        if self.chunk_streaming {
+            self.update_chunk_colliders();
+            self.hibernate_and_restore();
         }
         // Quarantine bad states before they enter the solver.
         self.quarantine_check();
@@ -2542,6 +3030,10 @@ impl World {
         }
         self.quarantine_check();
         self.sync_from_physics();
+        if self.chunk_streaming {
+            self.peak_active_bodies = self.peak_active_bodies.max(self.bodies.len());
+            self.peak_hibernated = self.peak_hibernated.max(self.hibernated_count());
+        }
     }
 
     pub fn drain_events(&mut self) -> Vec<SimEvent> {
@@ -2721,6 +3213,43 @@ impl World {
             mix(q(e.vel[1]) as u64);
             mix(e.burning as u64);
             mix(hash_str(&e.word_id));
+            if self.chunk_streaming {
+                mix(q(e.temperature_c) as u64);
+                mix(q(e.hp) as u64);
+                mix(e.traits.mass.to_bits() as u64);
+                mix(e.traits.size.to_bits() as u64);
+            }
+        }
+        if self.chunk_streaming {
+            mix(self.camera_x.to_bits() as u64);
+            mix(self.loaded_chunks.len() as u64);
+            for (chunk, handle) in &self.loaded_chunks {
+                mix(*chunk as i64 as u64);
+                let (hi, lo) = handle.into_raw_parts();
+                mix(((hi as u64) << 32) | lo as u64);
+            }
+            mix(self.hibernated.len() as u64);
+            for (chunk, list) in &self.hibernated {
+                mix(*chunk as i64 as u64);
+                mix(list.len() as u64);
+                for h in list {
+                    let q = |v: f32| -> i64 { (v * 1e4).round() as i64 };
+                    mix(h.id as u64);
+                    mix(q(h.pos[0]) as u64);
+                    mix(q(h.pos[1]) as u64);
+                    mix(q(h.rot) as u64);
+                    mix(q(h.vel[0]) as u64);
+                    mix(q(h.vel[1]) as u64);
+                    mix(q(h.angvel) as u64);
+                    mix(q(h.temperature_c) as u64);
+                    mix(q(h.hp) as u64);
+                    mix(h.traits.mass.to_bits() as u64);
+                    mix(h.traits.size.to_bits() as u64);
+                    mix(h.burning as u64);
+                    mix(h.rig.as_ref().map(|r| r.broken as u64).unwrap_or(0));
+                    mix(hash_str(&h.word_id));
+                }
+            }
         }
         Snapshot {
             replay_version: REPLAY_VERSION,
@@ -4125,5 +4654,203 @@ mod tests {
             "buoyant raft floats near the surface (y={:.3})",
             e.pos[1]
         );
+    }
+
+    // ---- NSTY-603: chunk streaming + hibernation ----
+
+    fn streaming_cfg() -> WorldConfig {
+        WorldConfig {
+            gravity: 900.0,
+            temperature_c: 20.0,
+            wind: 0.0,
+            air_density: 1.0,
+            oxygen: 1.0,
+            terrain_profile: TerrainProfile {
+                seed: 7701,
+                roughness: 0.4,
+                water_level: 0.0,
+                surface_material: SurfaceMaterial::Soil,
+            },
+            weather: Weather::default(),
+        }
+    }
+
+    #[test]
+    fn chunk_streaming_is_dormant_until_first_camera_pan() {
+        let mut w = World::new(603, streaming_cfg());
+        assert!(!w.chunk_streaming);
+        assert_eq!(w.loaded_chunk_count(), 0);
+        w.request_spawn_at("tiny stone", [4.0, 1.0]);
+        run_ticks(&mut w, 30);
+        assert!(!w.chunk_streaming, "no pan -> no streaming (legacy tapes unchanged)");
+        assert_eq!(w.camera_x, WORLD_W / 2.0);
+        w.pan_camera(1.0);
+        assert!(w.chunk_streaming, "first pan activates streaming");
+        assert!(w.loaded_chunk_count() >= 5, "chunk ground colliders are generated on demand");
+        assert_eq!(w.camera_x, WORLD_W / 2.0 + 1.0);
+    }
+
+    #[test]
+    fn chunk_friction_is_deterministic_and_seeded() {
+        let a = World::new(1, streaming_cfg());
+        let b = World::new(2, streaming_cfg());
+        for chunk in -20..80 {
+            assert_eq!(a.chunk_friction(chunk), b.chunk_friction(chunk), "same config/seed -> same friction for chunk {chunk}");
+            let f = a.chunk_friction(chunk);
+            assert!((0.03..=1.15).contains(&f), "friction bounded: {f}");
+        }
+        let mut c = World::new(1, streaming_cfg());
+        c.config.terrain_profile.seed = 9999;
+        assert_ne!(a.chunk_friction(7), c.chunk_friction(7), "terrain seed changes chunk surface friction");
+        assert_ne!(World::chunk_hash(7701, 0), World::chunk_hash(7701, 1));
+    }
+
+    #[test]
+    fn chunk_hibernation_restores_all_fields_exactly() {
+        let mut w = World::new(603, streaming_cfg());
+        let words = [
+            "tiny stone", "tiny crate", "tiny anvil", "tiny iron ball", "tiny rubber ball",
+            "tiny barrel", "tiny bucket", "tiny lantern", "tiny magnet", "tiny wheel",
+            "tiny wagon", "tiny cart", "tiny boat", "tiny sled", "tiny robot", "tiny tower",
+            "tiny fence", "tiny sign", "tiny flag", "tiny umbrella",
+        ];
+        for (i, word) in words.iter().enumerate() {
+            w.request_spawn_at(word, [0.0, 0.3 + i as f32 * 0.18]);
+            if i % 6 == 5 {
+                w.step();
+            }
+        }
+        run_ticks(&mut w, 40);
+        assert_eq!(w.entities.len(), 20, "20 diverse objects spawned");
+        // Exact saved state (positions, rotation, velocities, temperature, HP, traits, scale).
+        let saved: Vec<(u32, [f32; 2], f32, [f32; 2], f32, f32, f32, f32)> = w
+            .entities
+            .iter()
+            .map(|e| (e.id, e.pos, e.rot, e.vel, e.angvel, e.temperature_c, e.hp, e.traits.size))
+            .collect();
+        assert!(w.active_body_count() <= MAX_BODIES as usize);
+        w.pan_camera(120.0);
+        run_ticks(&mut w, 5);
+        assert_eq!(w.entities.len(), 0, "all far entities hibernated");
+        assert_eq!(w.hibernated_count(), 20);
+        assert_eq!(w.active_body_count(), 0, "hibernated entities hold zero Rapier bodies");
+        // Walk far right (50 chunks) and back.
+        for _ in 0..50 {
+            w.pan_camera(CHUNK_WIDTH);
+            w.step();
+            assert!(w.active_body_count() <= MAX_BODIES as usize, "active bodies stay bounded");
+            assert!(w.loaded_chunk_count() <= 5, "only the camera neighbourhood of chunks stays loaded");
+        }
+        assert_eq!(w.camera_x, WORLD_W / 2.0 + 120.0 + 50.0 * CHUNK_WIDTH);
+        w.set_camera_x(WORLD_W / 2.0);
+        assert_eq!(w.hibernated_count(), 0, "all original chunks restored on return");
+        assert_eq!(w.entities.len(), 20, "all 20 original objects restored");
+        let ids: Vec<u32> = w.entities.iter().map(|e| e.id).collect();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        assert_eq!(ids, sorted, "entities restored in sorted id order");
+        for (id, pos, rot, vel, angvel, temp, hp, size) in saved {
+            let e = w.entities.iter().find(|e| e.id == id).expect("restored entity");
+            assert_eq!(e.pos, pos, "exact restored position for body {id}");
+            assert_eq!(e.rot, rot, "exact restored rotation");
+            assert_eq!(e.vel, vel, "exact restored velocity");
+            assert_eq!(e.angvel, angvel, "exact restored angular velocity");
+            assert_eq!(e.temperature_c, temp, "exact restored temperature");
+            assert_eq!(e.hp, hp, "exact restored HP");
+            assert_eq!(e.traits.size, size, "exact restored traits/scale");
+        }
+        assert!(w.peak_hibernated >= 20, "hibernation high-water tracked");
+        assert!(w.peak_active_bodies <= MAX_BODIES as usize);
+        run_ticks(&mut w, 10);
+        assert!(w.entities.iter().all(|e| e.pos[0].is_finite() && e.pos[1].is_finite()));
+    }
+
+    #[test]
+    fn hibernated_rig_restores_links_and_joints() {
+        let mut w = World::new(31, streaming_cfg());
+        w.request_spawn_at("wheeled cart", [2.0, 0.8]);
+        run_ticks(&mut w, 30);
+        let before = w.entities.iter().find(|e| e.id == 1).cloned().expect("cart");
+        let rig = before.rig.as_ref().expect("wheeled cart has a rig");
+        let link_count = rig.links.len();
+        assert!(link_count > 0);
+        let link_saved: Vec<([f32; 2], [f32; 2])> = rig
+            .links
+            .iter()
+            .map(|l| {
+                let b = &w.bodies[l.body];
+                let t = b.translation();
+                let v = b.linvel();
+                ([t.x, t.y], [v.x, v.y])
+            })
+            .collect();
+        let joint_count = rig.links.iter().filter(|l| l.joint.is_some()).count();
+        w.set_camera_x(200.0);
+        assert_eq!(w.hibernated_count(), 1);
+        assert_eq!(w.active_body_count(), 0, "rig bodies removed while hibernated");
+        w.set_camera_x(WORLD_W / 2.0);
+        let after = w.entities.iter().find(|e| e.id == 1).expect("cart restored");
+        let arig = after.rig.as_ref().expect("rig state restored");
+        assert_eq!(arig.kind, rig.kind);
+        assert_eq!(arig.scale, rig.scale);
+        assert_eq!(arig.walk, rig.walk);
+        assert_eq!(arig.lift, rig.lift);
+        assert_eq!(arig.links.len(), link_count);
+        assert_eq!(arig.links.iter().filter(|l| l.joint.is_some()).count(), joint_count);
+        for (link, &(pos, vel)) in arig.links.iter().zip(link_saved.iter()) {
+            let b = &w.bodies[link.body];
+            let t = b.translation();
+            let v = b.linvel();
+            assert!((t.x - pos[0]).abs() < 1e-6 && (t.y - pos[1]).abs() < 1e-6, "link position restored");
+            assert!((v.x - vel[0]).abs() < 1e-6 && (v.y - vel[1]).abs() < 1e-6, "link velocity restored");
+        }
+    }
+
+    #[test]
+    fn long_walk_active_bodies_stay_bounded_under_spawn_load() {
+        let mut w = World::new(604, streaming_cfg());
+        for i in 0..20 {
+            w.request_spawn_at("tiny stone", [0.0, 0.3 + i as f32 * 0.18]);
+            if i % 6 == 5 { w.step(); }
+        }
+        run_ticks(&mut w, 20);
+        for chunk in 1..=50 {
+            w.pan_camera(CHUNK_WIDTH);
+            // Spawn two objects at the new camera location along the way.
+            w.request_spawn_at("tiny crate", [w.camera_x, 2.0]);
+            w.request_spawn_at("tiny anvil", [w.camera_x + 0.4, 2.0]);
+            for _ in 0..3 { w.step(); }
+            assert!(w.active_body_count() <= MAX_BODIES as usize, "chunk {chunk}: {} active bodies", w.active_body_count());
+            assert!(w.loaded_chunk_count() <= 5);
+        }
+        assert!(w.hibernated_count() >= 20, "originals hibernated on the way out");
+        for _ in 0..50 {
+            w.pan_camera(-CHUNK_WIDTH);
+            w.step();
+        }
+        assert!((w.camera_x - WORLD_W / 2.0).abs() < 1e-4, "camera back at x=0 chunk");
+        assert!(w.hibernated_count() >= 20, "along-way objects stay hibernated behind us");
+        let originals: Vec<&Entity> = w.entities.iter().filter(|e| e.id <= 20).collect();
+        assert_eq!(originals.len(), 20, "all 20 originals restored");
+        assert!(w.peak_active_bodies <= MAX_BODIES as usize);
+        // Determinism: the same walk in a second world ends with the same step hash.
+        let h1 = w.snapshot().step_hash;
+        let mut w2 = World::new(604, streaming_cfg());
+        for i in 0..20 {
+            w2.request_spawn_at("tiny stone", [0.0, 0.3 + i as f32 * 0.18]);
+            if i % 6 == 5 { w2.step(); }
+        }
+        run_ticks(&mut w2, 20);
+        for _ in 1..=50 {
+            w2.pan_camera(CHUNK_WIDTH);
+            w2.request_spawn_at("tiny crate", [w2.camera_x, 2.0]);
+            w2.request_spawn_at("tiny anvil", [w2.camera_x + 0.4, 2.0]);
+            for _ in 0..3 { w2.step(); }
+        }
+        for _ in 0..50 {
+            w2.pan_camera(-CHUNK_WIDTH);
+            w2.step();
+        }
+        assert_eq!(h1, w2.snapshot().step_hash, "long-walk step hash is deterministic");
     }
 }
