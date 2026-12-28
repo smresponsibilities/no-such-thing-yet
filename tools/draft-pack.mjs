@@ -8,6 +8,7 @@
 //   node tools/draft-pack.mjs --print-prompt
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { PALETTE, PALETTE_NAMES } from './generate-parts.mjs';
 import { lintObject, CODES } from './lint-packs.mjs';
 import { staticCheckObject, QA_CODES } from './contact-sheet-qa.mjs';
@@ -227,7 +228,7 @@ export function draftPack({ candidates, outPath, rejectPath }) {
   return { accepted, rejected };
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const args = process.argv.slice(2);
   if (args.includes('--print-prompt')) {

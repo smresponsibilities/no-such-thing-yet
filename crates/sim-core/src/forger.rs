@@ -341,6 +341,7 @@ pub fn forge_phrase(phrase: &str) -> ForgedWorld {
             ambient_lightning: lightning_hundredths as f32 / 100.0,
             thermal_updraft: updraft_tenths as f32 / 10.0,
         },
+        physics_rules: crate::replay::PhysicsRules::default(),
     };
     let world_id = format!("world:forged:{h:08x}");
     ForgedWorld {

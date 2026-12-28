@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.wheel-gear" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
   <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="32" cy="32" r="26" fill="#d9b382"/>
-    <circle cx="32" cy="32" r="12" fill="#2b2d42"/>
-    <rect x="29" y="8" width="6" height="48" fill="#285a28"/>
-    <rect x="8" y="29" width="48" height="6" fill="#285a28"/>
+    <circle cx="32" cy="32" r="26" fill="#5c6670"/>
+    <rect x="28" y="4" width="8" height="56" fill="#c9d1d9"/>
+    <rect x="4" y="28" width="56" height="8" fill="#c9d1d9"/>
+    <circle cx="32" cy="32" r="10" fill="#2b2d42"/>
   </g>
 </svg>

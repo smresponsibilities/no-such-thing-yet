@@ -1,0 +1,20 @@
+{
+  "name": "shoreline_overlap",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "physicsRules": 2,
+    "seed": 271828,
+    "tick": 3,
+    "rngDraws": 0,
+    "stepHash": "4549e5b5686b1bfd",
+    "entityCount": 1,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 1
+  },
+  "eventsTotal": 1
+}

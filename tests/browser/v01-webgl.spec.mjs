@@ -63,12 +63,13 @@ async function canvasIsNonBlank(page) {
 const root = process.cwd();
 const { server, port } = await serve(root);
 const CHROME_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'];
+const LAUNCH_OPTS = process.platform === 'win32' ? { channel: 'chromium', args: CHROME_ARGS } : { args: CHROME_ARGS };
 const results = [];
 
 try {
   // --- 1. Chromium SwiftShader: ?engine=wasm, spawn 500 prompts -> 300 live bodies / ~1,800 parts ---
   {
-    const browser = await chromium.launch({ args: CHROME_ARGS });
+    const browser = await chromium.launch(LAUNCH_OPTS);
     try {
       const page = await browser.newPage({ viewport: { width: 1024, height: 768 } });
       const errors = [];
@@ -382,6 +383,9 @@ try {
       console.log(`ok e2e y-align: grid waterRow=${align.waterRow} (screenY ${align.waterScreenY.toFixed(3)}) woodY=${align.wood.y.toFixed(3)} (screenY ${align.woodScreenY.toFixed(3)}) woodPixel=${align.woodPixel.join(',')} waterBand=${align.waterBand.join(',')} topBand=${align.topBand.join(',')}`);
       results.push(`chromium(y-align): waterRow=${align.waterRow} woodScreenY=${align.woodScreenY.toFixed(3)} vs waterScreenY=${align.waterScreenY.toFixed(3)}`);
       await pageAlign.close();
+    } finally {
+      await browser.close();
+    }
 
       // --- 3. WebKit mobile viewport smoke (390x844, hasTouch) ---
       const webkitBrowser = await webkit.launch();
@@ -390,7 +394,7 @@ try {
         const page5 = await ctx.newPage();
         const errors5 = [];
         watch(page5, errors5);
-        await page5.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'load' });
+        await page5.goto(`http://127.0.0.1:${port}/index.html?engine=wasm`, { waitUntil: 'domcontentloaded', timeout: 60000 });
         await waitForWasmReady(page5);
         assert.equal(await page5.evaluate(() => getComputedStyle(document.getElementById('game')).touchAction), 'none', 'canvas has touch-action: none');
         await page5.locator('#prompt').tap();
@@ -408,9 +412,6 @@ try {
       } finally {
         await webkitBrowser.close();
       }
-    } finally {
-      await browser.close();
-    }
   }
   if (process.env.CI) fs.mkdirSync('test-results', { recursive: true });
   console.log(`v01 browser e2e ok: ${results.length} scenarios passed`);

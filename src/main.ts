@@ -1,9 +1,10 @@
-import { World, OBJECTS } from './core.js';
+import { World, OBJECTS, DEFAULT_WORLD } from './core.js';
 import { FrameBridge, BrowserWorkerTransport } from './worker/bridge.js';
 import { PartInstance, WorkerStats } from './worker/protocol.js';
 import { WebGL2Renderer } from './renderer/webgl2-instanced.js';
 import { Canvas2DRenderer } from './renderer/canvas2d-fallback.js';
 import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/atlas-cache.js';
+import { CelFxSystem } from './fx/cel-particles.js';
 import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
 import type { LexiconContext } from './lexicon.js';
@@ -13,6 +14,10 @@ import {
   encodeReplay,
   parseReplayHash,
   REPLAY_VERSION,
+  EXPLICIT_RULES_FORMAT,
+  PHYSICS_RULES_V1,
+  validSpawnReplayPayload,
+  REPLAY_LIMITS,
   CURRENT_RAPIER_VERSION,
   MISMATCH_BANNER,
   INVALID_BANNER,
@@ -170,7 +175,7 @@ if (!useWasmPipeline) {
       return null;
     }
   }
-  const bootRegion = await resolveRegion();
+  function startWasmPipeline(bootRegion: ActiveRegion | null): void {
   const bootConfig = worldBoot ? worldBoot.world.config : (bootRegion?.bundle?.worldConfig ?? undefined);
 
   (window as any).__nstyLexicon = {
@@ -265,19 +270,19 @@ if (!useWasmPipeline) {
     c2dRenderer = makeCanvas2D(fresh);
   }
 
-  function render(parts: PartInstance[], grid: Uint8Array | null = latestGrid, rev = gridRevision): void {
+  function render(parts: PartInstance[], grid: Uint8Array | null = latestGrid, rev = gridRevision, shake: [number, number] = [0, 0]): void {
     const t = performance.now() / 1000;
     const r0 = benchMode ? performance.now() : 0;
     if (rendererKind === 'webgl2' && glRenderer) {
       atlasCache.beginFrame();
       atlasCache.use('core');
-      glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t, grid, rev);
+      glRenderer.renderBatches([{ instances: parts, partCount: parts.length }], t, grid, rev, shake);
       drawCalls = glRenderer.drawCalls;
       const err = glRenderer.gl.getError();
       if (err !== 0) glError = err;
       framesRendered++;
     } else if (c2dRenderer) {
-      c2dRenderer.render(parts, grid);
+      c2dRenderer.render(parts, grid, shake);
       drawCalls = c2dRenderer.drawCalls;
       framesRendered++;
     }
@@ -288,11 +293,12 @@ if (!useWasmPipeline) {
     }
   }
 
+  const celFx = new CelFxSystem();
   const seed = replayBoot ? replayBoot.seed >>> 0 : 42;
   const worker = new Worker(new URL('./worker/sim-worker.js', import.meta.url), { type: 'module' });
   const bridge = new FrameBridge(new BrowserWorkerTransport(worker), {
     seed,
-    config: bootConfig,
+    config: replayBoot ? { ...DEFAULT_WORLD, ...bootConfig, physicsRules: replayParsed?.physicsRules ?? PHYSICS_RULES_V1 } : bootConfig,
     onReady: (adapter) => {
       const name = bootRegion?.bundle?.manifest?.name;
       status.textContent = `v0.1 engine ready (${adapter}${rendererKind === 'webgl2' ? ' + webgl2' : ' + canvas2d'})${name ? ` · ${name} pack` : ''}`;
@@ -308,7 +314,12 @@ if (!useWasmPipeline) {
         stepSamples.push(meta.stats.stepMsP50);
         while (stepSamples.length > 240) stepSamples.shift();
       }
-      render(parts, meta.grid ?? null, gridRevision);
+      if (!benchMode) {
+        celFx.stepFromSim(meta.stats.tick ?? 0, meta.events ?? [], parts);
+      }
+      const fxParts = benchMode ? parts : [...parts, ...celFx.toInstances()];
+      const fxShake = benchMode ? ([0, 0] as [number, number]) : celFx.shake;
+      render(fxParts, meta.grid ?? null, gridRevision, fxShake);
     },
   });
   bridge.onError((m) => { status.dataset.error = m; });
@@ -403,13 +414,23 @@ if (!useWasmPipeline) {
   const replayLog: { tick: number; actionType: 'spawn' | 'clear'; payload: string }[] = [];
   let replayTick = 0;
   const replayState = { active: replayBoot !== null, status: replayBoot ? 'pending' : 'idle', stepHash: null as string | null, tick: 0, inputs: 0, error: '' };
+  // A share link must describe the *whole* run. Never silently publish a truncated timeline.
+  let replayTooLarge = false;
   const recordInput = (actionType: 'spawn' | 'clear', payload: string) => {
     if (replayState.active) return; // during playback the scripted inputs are already fixed
+    if (replayTooLarge) return;
+    if (replayLog.length >= REPLAY_LIMITS.MAX_INPUTS || (actionType === 'spawn' && !validSpawnReplayPayload(payload)) ||
+        new TextEncoder().encode(payload).length > REPLAY_LIMITS.MAX_STRING_BYTES) {
+      replayTooLarge = true;
+      return;
+    }
     replayLog.push({ tick: replayTick, actionType, payload });
   };
   function spawn(): void {
+    if (replayState.active) return;
     const v = input.value.trim();
     if (!v) return;
+    if (replayState.status === 'done' && params.get('pause') !== '1') paused = false;
     const parsed = lexicon.parse(v, lexiconCtx);
     const prompt = parsed.canonicalPrompt || v;
     recordInput('spawn', prompt);
@@ -420,9 +441,13 @@ if (!useWasmPipeline) {
   document.getElementById('spawn')!.addEventListener('click', spawn);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') spawn(); });
   document.getElementById('clear')!.addEventListener('click', () => {
+    if (replayState.active) return;
+    if (params.get('pause') !== '1') paused = false;
+    replayTooLarge = false;
     // A clear restarts from the same seed, so the shareable timeline restarts too.
     replayLog.length = 0;
     replayTick = 0;
+    celFx.reset();
     bridge.clear(seed);
     status.textContent = 'Cleared';
   });
@@ -458,7 +483,8 @@ if (!useWasmPipeline) {
       prev = entry.tick;
     }
     return {
-      replayVersion: REPLAY_VERSION,
+      replayVersion: replayBoot?.replayVersion === EXPLICIT_RULES_FORMAT ? EXPLICIT_RULES_FORMAT : REPLAY_VERSION,
+      ...(replayBoot?.replayVersion === EXPLICIT_RULES_FORMAT ? { physicsRules: replayBoot.physicsRules } : {}),
       rapierVersion: CURRENT_RAPIER_VERSION,
       worldId: activeRegion?.packId ?? 'core',
       seed,
@@ -467,7 +493,13 @@ if (!useWasmPipeline) {
     };
   };
   document.getElementById('copy-replay')?.addEventListener('click', async () => {
-    const hash = encodeReplay(buildReplay());
+    if (replayState.active) return;
+    const hash = replayTooLarge ? '' : encodeReplay(buildReplay());
+    if (!hash || !parseReplayHash(hash).ok) {
+      if (replayInfo) replayInfo.textContent = 'This session exceeds the replay link limit. Clear to start a new recording.';
+      delete (window as any).__nstyLastReplayUrl;
+      return;
+    }
     const url = location.origin + location.pathname + location.search + hash;
     try {
       await navigator.clipboard.writeText(url);
@@ -484,41 +516,42 @@ if (!useWasmPipeline) {
   });
   async function runReplay(replay: Replay): Promise<void> {
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    for (let i = 0; i < 4000 && !bridge.isReady; i++) await sleep(10);
-    if (!bridge.isReady) { replayState.status = 'error'; replayState.error = 'engine not ready'; return; }
     try {
-      let cursor = 0; // steps posted since the last clear
-      let epochLastTick = 0; // absolute tick of the last input in the current epoch
+      for (let i = 0; i < 4000 && !bridge.isReady && !status.dataset.error; i++) await sleep(10);
+      if (status.dataset.error) throw new Error(status.dataset.error);
+      if (!bridge.isReady) throw new Error('engine not ready');
+      if (bridge.currentAdapter !== 'wasm') throw new Error('replays require the real WASM engine');
+      const expectedRules = replay.physicsRules ?? PHYSICS_RULES_V1;
+      const boot = await bridge.snapshot();
+      if (boot?.physicsRules !== expectedRules) throw new Error('the engine did not attest the replay physics rules');
+      // Wire deltas and totalTicks share one absolute clock. A clear resets the
+      // physical world, not that clock. Preserve actions for re-share and continuation.
+      let elapsed = 0;
       for (const inp of replay.inputs) {
-        if (inp.actionType === 'clear') {
-          const target = epochLastTick + inp.deltaTick;
-          if (target > cursor) { bridge.step(target - cursor); cursor = target; replayTick = cursor; }
-          bridge.clear(seed);
-          cursor = 0;
-          epochLastTick = 0;
-          replayTick = 0;
-          replayState.inputs++;
-          continue;
-        }
-        const target = epochLastTick + inp.deltaTick;
-        if (target > cursor) { bridge.step(target - cursor); cursor = target; replayTick = cursor; }
-        bridge.spawn(inp.payload);
-        epochLastTick = target;
+        if (inp.deltaTick) bridge.step(inp.deltaTick);
+        elapsed += inp.deltaTick;
+        if (inp.actionType === 'clear') bridge.clear(seed);
+        else bridge.spawn(inp.payload);
+        replayLog.push({ tick: elapsed, actionType: inp.actionType, payload: inp.payload });
         replayState.inputs++;
       }
-      if (replay.totalTicks > cursor) {
-        bridge.step(replay.totalTicks - cursor);
-        cursor = replay.totalTicks;
-        replayTick = cursor;
-      }
+      if (replay.totalTicks > elapsed) bridge.step(replay.totalTicks - elapsed);
+      replayTick = replay.totalTicks;
       const snap = await bridge.snapshot();
+      if (snap?.physicsRules !== expectedRules) {
+        throw new Error('the engine changed the replay physics rules');
+      }
       replayState.stepHash = typeof snap?.stepHash === 'string' ? snap.stepHash : null;
-      replayState.tick = typeof snap?.tick === 'number' ? snap.tick : cursor;
+      replayState.tick = typeof snap?.tick === 'number' ? snap.tick : replayTick;
       replayState.status = 'done';
       if (replayInfo) replayInfo.textContent = `Replayed ${replay.inputs.length} input(s) · ${replay.totalTicks} ticks`;
     } catch (e) {
       replayState.status = 'error';
       replayState.error = e instanceof Error ? e.message : String(e);
+      replayTooLarge = true; // a partial playback isn't a shareable recording
+      if (replayInfo) replayInfo.textContent = 'Replay could not complete with this simulation build. Clear to start a fresh recording.';
+    } finally {
+      replayState.active = false;
     }
   }
   (window as any).__nstyReplay = {
@@ -757,4 +790,7 @@ if (!useWasmPipeline) {
     })();
   }
   void ticker;
+  }
+  if (!worldBoot && !planetParam && !countryParam && !continentParam) startWasmPipeline(null);
+  else void resolveRegion().then(startWasmPipeline);
 }

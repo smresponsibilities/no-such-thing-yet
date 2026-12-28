@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.structure-tent" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
   <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="12" y="24" width="8" height="32" fill="#c98b5a"/>
-    <rect x="28" y="14" width="8" height="42" fill="#8d99ae"/>
-    <rect x="44" y="24" width="8" height="32" fill="#c98b5a"/>
-    <polygon points="18,46 34,46 28,58 14,56" fill="#8d99ae"/>
+    <rect x="16" y="24" width="32" height="32" fill="#5a9e5a"/>
+    <polygon points="10,26 32,8 54,26" fill="#285a28"/>
+    <rect x="27" y="38" width="10" height="18" fill="#7a4f2b"/>
   </g>
 </svg>

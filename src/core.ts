@@ -43,9 +43,9 @@ export class World{
   this.objs=this.objs.filter(o=>Number.isFinite(o.x+o.y+o.vx+o.vy));
   for(const o of this.objs){o.vx=Math.max(-1200,Math.min(1200,o.vx));o.vy=Math.max(-1200,Math.min(1200,o.vy))}
   for(const o of this.objs){
-   o.vy+=this.config.gravity*dt*(this.config.airDensity)*(o.traits.buoyant&&o.y>this.waterY?-0.6:1);
-   if(o.traits.buoyant&&o.word==='balloon')o.vy-=500*dt;
-   o.vx+=this.config.wind*dt;
+   o.vy+=this.config.gravity*dt*(o.traits.buoyant&&o.y>this.waterY?-0.6:1);
+   if(o.traits.buoyant&&o.word==='balloon')o.vy-=500*dt*this.config.airDensity;
+   o.vx+=this.config.wind*dt*this.config.airDensity;
   }
   // fan: directional air impulse in a cone to the right
   for(const o of this.objs){ if(o.wordId!=='core.fan')continue;

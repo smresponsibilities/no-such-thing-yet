@@ -12,6 +12,7 @@ function serve(root) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.gif': 'image/gif', '.css': 'text/css' };
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
+    if (rel === 'favicon.ico') { res.writeHead(204); res.end(); return; }
     const file = path.join(root, rel);
     if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('not found'); return; }
     res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
@@ -72,12 +73,15 @@ const root = process.cwd();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nsty-itch-browser-'));
   const nested = path.join(tmp, 'sub', 'path');
   fs.mkdirSync(nested, { recursive: true });
-  const unzip = spawnSync('unzip', ['-q', '-o', path.resolve('dist-itch.zip'), '-d', nested], { encoding: 'utf8' });
-  assert.equal(unzip.status, 0, 'unzip failed: ' + unzip.stderr);
+  let unzip = spawnSync('unzip', ['-q', '-o', path.resolve('dist-itch.zip'), '-d', nested], { encoding: 'utf8' });
+  if (unzip.error && unzip.error.code === 'ENOENT') {
+    unzip = spawnSync('tar', ['-xf', path.resolve('dist-itch.zip'), '-C', nested], { encoding: 'utf8' });
+  }
+  assert.equal(unzip.status, 0, 'unzip failed: ' + (unzip.stderr || unzip.error?.message));
   const { server, port } = await serve(tmp);
   try {
     for (const [name, type] of [['chromium', chromium], ['webkit', webkit]]) {
-      const browser = await type.launch();
+      const browser = await type.launch(name === 'chromium' && process.platform === 'win32' ? { channel: 'chromium' } : {});
       try {
         const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
         const errors = [], bad = [];

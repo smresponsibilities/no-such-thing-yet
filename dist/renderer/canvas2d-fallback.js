@@ -20,7 +20,7 @@ export class Canvas2DRenderer {
             throw new Error('2d context unavailable');
         this.ctx = ctx;
     }
-    render(parts, grid) {
+    render(parts, grid, shake = [0, 0]) {
         const ctx = this.ctx;
         const W = this.canvas.width, H = this.canvas.height;
         const scale = W / 8;
@@ -51,7 +51,7 @@ export class Canvas2DRenderer {
         this.partsDrawn = 0;
         let calls = gridDrawn ? 1 : 0;
         for (const p of parts) {
-            const x = p.x * scale, y = p.y * scale;
+            const x = (p.x + shake[0]) * scale, y = (p.y + shake[1]) * scale;
             const w = p.sx * scale, h = p.sy * scale;
             calls++;
             this.partsDrawn++;
@@ -59,6 +59,17 @@ export class Canvas2DRenderer {
             ctx.translate(x, y);
             ctx.rotate(p.rot);
             const css = rgbaToCss(p.tint);
+            if (hasFlag(p.flags, STATE_FLAGS.PARTICLE)) {
+                ctx.fillStyle = css;
+                ctx.strokeStyle = '#1b1b1b';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, Math.max(1.5, w * 0.5), 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+                continue;
+            }
             if (hasFlag(p.flags, STATE_FLAGS.GHOSTLY))
                 ctx.globalAlpha = 0.55;
             if (hasFlag(p.flags, STATE_FLAGS.WET))

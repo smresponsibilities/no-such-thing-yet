@@ -37,6 +37,7 @@ export const STATE_FLAGS = {
     GHOSTLY: 1 << 5,
     GIANT: 1 << 6,
     TINT_MODE: 1 << 7,
+    PARTICLE: 1 << 8,
 };
 export function packPart(part) {
     const buf = new ArrayBuffer(PART_BYTES);

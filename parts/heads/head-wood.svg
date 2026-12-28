@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.head-wood" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
   <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="32" cy="32" r="22" fill="#8d99ae"/>
-    <circle cx="22" cy="28" r="4" fill="#2b2d42"/>
-    <circle cx="42" cy="28" r="4" fill="#2b2d42"/>
-    <polygon points="26,40 38,40 32,48" fill="#7f5539"/>
+    <circle cx="32" cy="32" r="22" fill="#b07a4b"/>
+    <circle cx="23" cy="28" r="4" fill="#2b2d42"/>
+    <circle cx="41" cy="28" r="4" fill="#2b2d42"/>
+    <rect x="24" y="40" width="16" height="5" fill="#7a4f2b"/>
   </g>
 </svg>

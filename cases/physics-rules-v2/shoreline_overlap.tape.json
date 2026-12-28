@@ -1,0 +1,42 @@
+{
+  "name": "shoreline_overlap",
+  "seed": 271828,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "physicsRules": 2
+  },
+  "steps": 3,
+  "gridFills": [
+    {
+      "x": 12,
+      "y": 64,
+      "width": 232,
+      "height": 79,
+      "cell": "water"
+    }
+  ],
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "wood",
+      "x": 400,
+      "y": 185
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "body_wet",
+      "body": 1,
+      "wet": true
+    },
+    {
+      "kind": "body_vy_less_than",
+      "body": 1,
+      "value": 0.37
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 //! NSTY-502: deterministic replay codec that mirrors `src/replay/codec.ts`.
 //!
 //! Wire format (varint = unsigned LEB128, string = varint byte length + UTF-8 bytes):
-//!   varint(replay_version) string(rapier_version) string(world_id) varint(seed) varint(total_ticks)
+//!   varint(replay_version) [u8(physics_rules) for format 2] string(rapier_version) string(world_id) varint(seed) varint(total_ticks)
 //!   varint(input_count) then per input: varint(delta_tick), varint(action: 1=spawn, 2=clear), string(payload)
 //!
 //! The TypeScript side wraps these bytes in URL-safe base64url for `#r=...` share links.
@@ -11,6 +11,36 @@ pub const MAX_REPLAY_BYTES: usize = 2048;
 pub const MAX_REPLAY_INPUTS: usize = 512;
 pub const MAX_REPLAY_STRING_BYTES: usize = 256;
 pub const MAX_REPLAY_TICKS: u32 = 10_000_000;
+pub const EXPLICIT_RULES_FORMAT: u32 = 2;
+
+/// A simulation choice, independent of the binary envelope or the Rapier dependency.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "u8", into = "u8")]
+pub enum PhysicsRules {
+    #[default]
+    LegacyV1,
+    GridContactsV2,
+}
+
+impl TryFrom<u8> for PhysicsRules {
+    type Error = &'static str;
+    fn try_from(value: u8) -> Result<Self, Self::Error> {
+        match value {
+            1 => Ok(Self::LegacyV1),
+            2 => Ok(Self::GridContactsV2),
+            _ => Err("unsupported physics rules"),
+        }
+    }
+}
+
+impl From<PhysicsRules> for u8 {
+    fn from(rules: PhysicsRules) -> Self {
+        match rules {
+            PhysicsRules::LegacyV1 => 1,
+            PhysicsRules::GridContactsV2 => 2,
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +54,8 @@ pub struct ReplayInput {
 #[serde(rename_all = "camelCase")]
 pub struct Replay {
     pub replay_version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub physics_rules: Option<PhysicsRules>,
     pub rapier_version: String,
     pub world_id: String,
     pub seed: u64,
@@ -127,8 +159,11 @@ fn valid_world_id(world_id: &str) -> bool {
 
 /// Encode a replay to canonical bytes (must match `encodeReplayBytes` in `src/replay/codec.ts`).
 pub fn encode_replay(replay: &Replay) -> Result<Vec<u8>, String> {
-    if replay.replay_version > 255 {
-        return Err("malformed replay: bad version".into());
+    if !matches!(
+        replay.replay_version,
+        0 | crate::REPLAY_VERSION | EXPLICIT_RULES_FORMAT
+    ) {
+        return Err("unsupported replay format".into());
     }
     if replay.rapier_version.is_empty()
         || replay.world_id.is_empty()
@@ -141,6 +176,14 @@ pub fn encode_replay(replay: &Replay) -> Result<Vec<u8>, String> {
     }
     let mut out = Vec::new();
     push_varint(&mut out, replay.replay_version as u64);
+    if replay.replay_version == EXPLICIT_RULES_FORMAT {
+        out.push(replay.physics_rules.ok_or("missing physics rules")?.into());
+    } else if replay
+        .physics_rules
+        .is_some_and(|v| v != PhysicsRules::LegacyV1)
+    {
+        return Err("legacy replay format cannot express new physics rules".into());
+    }
     push_string(&mut out, &replay.rapier_version);
     push_string(&mut out, &replay.world_id);
     push_varint(&mut out, replay.seed);
@@ -185,11 +228,19 @@ pub fn decode_replay(bytes: &[u8]) -> Result<Replay, String> {
             bytes.len()
         ));
     }
-    let mut r = Reader { bytes, pos: 0 };
-    let replay_version = r.read_varint()?;
-    if replay_version > 255 {
-        return Err("malformed replay: bad version".into());
+    // Known envelope versions have one canonical unsigned LEB128 byte.
+    let version = bytes[0] as u32;
+    let mut r = Reader { bytes, pos: 1 };
+    if !matches!(version, 0 | crate::REPLAY_VERSION | EXPLICIT_RULES_FORMAT) {
+        return Err("unsupported replay format".into());
     }
+    let physics_rules = if version == EXPLICIT_RULES_FORMAT {
+        let raw = *bytes.get(r.pos).ok_or("missing physics rules")?;
+        r.pos += 1;
+        Some(PhysicsRules::try_from(raw)?)
+    } else {
+        None
+    };
     let rapier_version = r.read_string()?;
     if rapier_version.is_empty() {
         return Err("malformed replay: bad rapier version".into());
@@ -242,7 +293,8 @@ pub fn decode_replay(bytes: &[u8]) -> Result<Replay, String> {
         return Err("malformed replay: trailing bytes".into());
     }
     Ok(Replay {
-        replay_version: replay_version as u32,
+        replay_version: version,
+        physics_rules,
         rapier_version,
         world_id,
         seed,
@@ -258,6 +310,7 @@ mod tests {
     fn golden() -> Replay {
         Replay {
             replay_version: 1,
+            physics_rules: None,
             rapier_version: "0.22".into(),
             world_id: "core".into(),
             seed: 42,
@@ -286,6 +339,59 @@ mod tests {
             "0104302e323204636f72652a7802000104776f6f643c010466697265"
         );
         assert_eq!(decode_replay(&bytes).unwrap(), golden());
+    }
+
+    #[test]
+    fn explicit_rules_envelope_preserves_the_legacy_physics_id() {
+        let mut next = golden();
+        let old = encode_replay(&next).unwrap();
+        assert_eq!(
+            decode_replay(&old)
+                .unwrap()
+                .physics_rules
+                .unwrap_or_default(),
+            PhysicsRules::LegacyV1
+        );
+        next.replay_version = EXPLICIT_RULES_FORMAT;
+        assert!(encode_replay(&next).is_err());
+        next.physics_rules = Some(PhysicsRules::LegacyV1);
+        let bytes = encode_replay(&next).unwrap();
+        assert_eq!(bytes, [&[2, 1], &old[1..]].concat());
+        assert_eq!(decode_replay(&bytes).unwrap(), next);
+        next.physics_rules = Some(PhysicsRules::GridContactsV2);
+        let newer = encode_replay(&next).unwrap();
+        assert_eq!(newer, [&[2, 2], &old[1..]].concat());
+        assert_eq!(decode_replay(&newer).unwrap(), next);
+        next.replay_version = crate::REPLAY_VERSION;
+        assert!(
+            encode_replay(&next).is_err(),
+            "never discard rules 2 in a legacy envelope"
+        );
+        for bad in [0, 3, 129, 255] {
+            let mut malformed = bytes.clone();
+            malformed[1] = bad;
+            assert!(decode_replay(&malformed).is_err());
+        }
+        assert!(decode_replay(&[2]).is_err());
+    }
+
+    #[test]
+    fn spawn_payload_counts_scalars_on_both_envelopes() {
+        let mut r = golden();
+        r.inputs[0].payload = format!("wood {}🐈🐕", "a".repeat(192));
+        assert_eq!(r.inputs[0].payload.chars().count(), 199);
+        assert_eq!(r.inputs[0].payload.encode_utf16().count(), 201);
+        for (format, rules) in [
+            (1, None),
+            (2, Some(PhysicsRules::LegacyV1)),
+            (2, Some(PhysicsRules::GridContactsV2)),
+        ] {
+            r.replay_version = format;
+            r.physics_rules = rules;
+            assert_eq!(decode_replay(&encode_replay(&r).unwrap()).unwrap(), r);
+        }
+        r.inputs[0].payload.push_str("ab");
+        assert!(encode_replay(&r).is_err());
     }
 
     #[test]

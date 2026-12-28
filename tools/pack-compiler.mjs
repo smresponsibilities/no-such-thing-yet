@@ -4,6 +4,7 @@
 // Usage: node tools/pack-compiler.mjs [--out dist/packs]
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { PALETTE, PALETTE_NAMES } from './generate-parts.mjs';
 import { discoverEarthPacks, discoverPlanetPacks, packEntries, buildEarthRegistry, buildEarthCoverage, collectSituations, collectPlanetSituations, PLANET_NAMES, readJsonSafe } from './earth-packs.mjs';

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.container-kettle" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
   <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <polygon points="16,16 48,16 44,56 20,56" fill="#d6f5f2"/>
-    <rect x="14" y="10" width="36" height="8" fill="#2a6f97"/>
-    <polygon points="18,46 34,46 28,58 14,56" fill="#2a6f97"/>
+    <ellipse cx="32" cy="38" rx="20" ry="16" fill="#c9d1d9"/>
+    <rect x="22" y="18" width="20" height="6" fill="#5c6670"/>
+    <polygon points="48,34 58,26 56,36 46,42" fill="#5c6670"/>
   </g>
 </svg>

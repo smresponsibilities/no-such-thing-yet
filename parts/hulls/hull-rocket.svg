@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" data-part="core.hull-rocket" data-license="CC0-1.0" data-source="original-nsty-kit" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
   <g stroke="#1b1b1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <polygon points="32,6 42,34 38,52 26,52 22,34" fill="#2b2d42"/>
-    <polygon points="22,40 14,54 24,52" fill="#3da5d9"/>
-    <polygon points="18,46 34,46 28,58 14,56" fill="#3da5d9"/>
+    <polygon points="32,6 44,28 40,52 24,52 20,28" fill="#f7f7f7"/>
+    <polygon points="20,38 10,54 24,50" fill="#e8613c"/>
+    <polygon points="44,38 54,54 40,50" fill="#e8613c"/>
+    <circle cx="32" cy="26" r="6" fill="#d6f5f2"/>
   </g>
 </svg>
