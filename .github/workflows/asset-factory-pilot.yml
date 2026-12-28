@@ -69,7 +69,7 @@ jobs:
       - name: Install Chromium for the review montage
         run: npx playwright install --with-deps chromium
 
-      - name: Build review montage (dark checkerboard: 512 render | 96 runtime | 0-hole body | parts+pivots+hull)
+      - name: "Build review montage (dark checkerboard: 512 render / 96 runtime / 0-hole body / parts+pivots+hull)"
         run: node tools/assets/build_pilot_montage.mjs --pack packs/pilot-3d --out artifacts/pilot-3d-montage.png --report artifacts/pilot-3d-report.json
 
       - name: Lint packs (Schema v1 + pilot PNG-part refs + CC0 gate)
