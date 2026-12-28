@@ -21,6 +21,8 @@
     "check:bundle-budget": "node tools/check-bundle-budget.mjs",
     "test:browser:v01": "node tests/browser/v01-webgl.spec.mjs",
     "qa:contact-sheet": "node tools/contact-sheet-qa.mjs --all",
+    "build:pilot-3d": "node tools/assets/build_pilot_pack.mjs --pack packs/pilot-3d --out dist/packs/pilot-3d --report artifacts/pilot-3d-report.json",
+    "montage:pilot-3d": "node tools/assets/build_pilot_montage.mjs --pack packs/pilot-3d --out artifacts/pilot-3d-montage.png --report artifacts/pilot-3d-report.json",
     "test:browser:v03": "node tests/browser/v03-forge.spec.mjs",
     "test:browser:v04": "node tests/browser/v04-earth.spec.mjs",
     "test:browser:v05": "node tests/browser/v05-growth.spec.mjs"

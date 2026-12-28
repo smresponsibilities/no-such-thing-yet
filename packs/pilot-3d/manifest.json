@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "id": "pilot:pilot-3d",
+  "name": "Pilot 3D \u2014 CC0 Orthographic Cel Pack",
+  "license": "CC0-1.0",
+  "kind": "pilot",
+  "contributors": [
+    "quaternius",
+    "kay-lousberg-kaykit"
+  ],
+  "languages": [
+    "en"
+  ],
+  "worldConfig": {
+    "gravity": 900,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 7301,
+      "roughness": 0.35,
+      "waterLevel": 0,
+      "surfaceMaterial": "soil"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 0,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "factory": "tools/assets/build_pilot_pack.mjs",
+    "renderer": "tools/assets/render_ortho_cel.py (headless Blender, Cycles CPU, 16 samples)",
+    "manifest": "artwork/pilot-3d-manifest.json",
+    "catalog": "artwork/3d-catalog.json",
+    "sources": [
+      {
+        "repo": "trebeljahr/quaternius-showcase",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e",
+        "license": "CC0-1.0",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md"
+      },
+      {
+        "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+        "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07",
+        "license": "CC0-1.0",
+        "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt"
+      }
+    ]
+  },
+  "notes": "Lazy pilot pack (never part of the gzipped boot payload). Sprites are rendered only by the asset-factory-pilot workflow and compiled into dist/packs/pilot-3d/."
+}

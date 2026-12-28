@@ -55,6 +55,12 @@ const INK_HEX = '#1b1b1b';
 const ALLOWED_HEX = new Set([...Object.values(PALETTE).map((h) => h.toLowerCase()), INK_HEX]);
 let PART_MANIFEST = null;
 try { PART_MANIFEST = new Map(JSON.parse(fs.readFileSync('parts/manifest.json', 'utf8')).parts.map((p) => [p.id, p])); } catch { PART_MANIFEST = null; }
+// Pilot-3d PNG-part pack: part ids live in packs/pilot-3d/parts.json (compiled from Blender renders).
+let PILOT_PARTS = new Map();
+try {
+  const pilotDoc = JSON.parse(fs.readFileSync('packs/pilot-3d/parts.json', 'utf8'));
+  PILOT_PARTS = new Map((pilotDoc.parts ?? []).map((p) => [p.id, p]));
+} catch { PILOT_PARTS = new Map(); }
 
 // --- IP denylist (tools/denylist.json) ---
 let DENYLIST = [];
@@ -200,11 +206,12 @@ export function lintObject(obj, file, where, errs, ctx = {}) {
       if (p && p.license !== undefined && !LICENSES.has(p.license)) errs.push({ code: CODES.LICENSE, file, where: pw, message: `part license invalid: ${JSON.stringify(p.license)}` });
       const checkRefs = PART_MANIFEST && !file.split(path.sep).join('/').includes('test/fixtures');
       if (checkRefs && p && typeof p.part === 'string') {
-        const def = PART_MANIFEST.get(p.part);
-        if (!def) errs.push({ code: CODES.PART_UNKNOWN, file, where: pw, message: `unknown kit part \"${p.part}\" (not in parts/manifest.json)` });
+        const isPilotPart = p.part.startsWith('pilot3d.');
+        const def = PART_MANIFEST.get(p.part) ?? (isPilotPart ? PILOT_PARTS.get(p.part) : undefined);
+        if (!def) errs.push({ code: CODES.PART_UNKNOWN, file, where: pw, message: `unknown kit part \"${p.part}\" (not in parts/manifest.json${isPilotPart ? ' or packs/pilot-3d/parts.json' : ''})` });
         if (typeof p.color !== 'string' || !COLOR_TOKENS.has(p.color)) errs.push({ code: CODES.COLOR_TOKEN, file, where: pw, message: `part color must be one of the 24 semantic tokens, got ${JSON.stringify(p.color)}` });
         if (p.socket !== undefined && p.socket !== null) {
-          if (!def || !Object.prototype.hasOwnProperty.call(def.sockets, p.socket)) errs.push({ code: CODES.SOCKET_UNKNOWN, file, where: pw, message: `socket \"${p.socket}\" is not defined on ${p.part}` });
+          if (!def || !def.sockets || !Object.prototype.hasOwnProperty.call(def.sockets, p.socket)) errs.push({ code: CODES.SOCKET_UNKNOWN, file, where: pw, message: `socket \"${p.socket}\" is not defined on ${p.part}` });
         }
       }
     });
@@ -304,8 +311,8 @@ export function lintPathsDetailed(paths) {
       errs.push(...lintFile(f));
       continue;
     }
-    // Earth pack metadata (manifest/aliases/situations) has its own validator below.
-    if (isEarthMetaFile(f)) continue;
+    // Earth/pilot pack metadata (manifest/aliases/situations/parts/renders) has its own validator below.
+    if (isEarthMetaFile(f) || isPilotMetaFile(f)) continue;
     let value;
     try { value = JSON.parse(fs.readFileSync(f, 'utf8')); }
     catch (e) { errs.push({ code: CODES.JSON_PARSE, file: f, where: '', message: String(e.message) }); continue; }
@@ -323,12 +330,75 @@ export function lintPathsDetailed(paths) {
     if (!seenErr.has(key)) errs.push(e);
   }
   validateEarthPacks(paths, errs, warnings);
+  validatePilotPacks(paths, errs);
   return { errors: errs, warnings };
 }
 
 function isEarthMetaFile(file) {
   const rel = file.split(path.sep).join('/');
   return /(^|\/)packs\/earth\/.+\/(manifest|aliases|situations)\.json$/.test(rel);
+}
+
+function isPilotMetaFile(file) {
+  const rel = file.split(path.sep).join('/').replace(/^\.\//, '');
+  if (/(^|\/)packs\/pilot-3d\/renders\//.test(rel)) return true;
+  if (/(^|\/)packs\/pilot-3d\/[^/]+\.rig\.json$/.test(rel)) return true;
+  return /(^|\/)packs\/pilot-3d\/(manifest|aliases|situations|parts|atlas)(\.[a-z0-9]+)?\.json$/.test(rel);
+}
+
+/** M3: validate the lazy pilot-3d pack manifest, objects, PNG-part refs and metadata. */
+export function validatePilotPacks(paths, errs) {
+  const applies = paths.some((p) => {
+    const n = p.split(path.sep).join('/').replace(/^\.\//, '').replace(/\/$/, '');
+    return n === 'packs' || n.startsWith('packs/pilot-3d');
+  });
+  if (!applies) return;
+  const dir = 'packs/pilot-3d';
+  if (!fs.existsSync(path.join(dir, 'manifest.json'))) return;
+  const add = (code, file, where, message) => errs.push({ code, file, where, message });
+  const manifest = readJsonOrNull(path.join(dir, 'manifest.json'));
+  const where = 'pilot:pilot-3d';
+  if (!manifest || typeof manifest !== 'object') {
+    add(CODES.MANIFEST_INVALID, `${dir}/manifest.json`, where, 'manifest.json must be an object');
+    return;
+  }
+  if (manifest.id !== where) add(CODES.MANIFEST_INVALID, `${dir}/manifest.json`, where, `manifest.id must be \"${where}\"`);
+  if (typeof manifest.name !== 'string' || !manifest.name.trim()) add(CODES.MANIFEST_INVALID, `${dir}/manifest.json`, where, 'manifest.name is required');
+  if (manifest.license !== 'CC0-1.0') add(CODES.MANIFEST_INVALID, `${dir}/manifest.json`, where, 'manifest.license must be \"CC0-1.0\"');
+  if (!Array.isArray(manifest.contributors) || manifest.contributors.length === 0) add(CODES.MANIFEST_INVALID, `${dir}/manifest.json`, where, 'manifest.contributors must be a non-empty array');
+  const cfg = manifest.worldConfig;
+  if (!cfg || typeof cfg !== 'object' || ['gravity', 'temperatureC', 'wind', 'airDensity', 'oxygen'].some((k) => typeof cfg[k] !== 'number' || !Number.isFinite(cfg[k]))) {
+    add(CODES.MANIFEST_INVALID, `${dir}/manifest.json`, where, 'manifest.worldConfig is missing or invalid');
+  }
+  const partsDoc = readJsonOrNull(path.join(dir, 'parts.json'));
+  const partIds = new Set(Array.isArray(partsDoc?.parts) ? partsDoc.parts.map((p) => p && p.id) : []);
+  for (const pid of partIds) {
+    if (typeof pid !== 'string' || !pid.startsWith('pilot3d.')) add(CODES.PART_INVALID, `${dir}/parts.json`, String(pid), 'pilot part ids must start with \"pilot3d.\"');
+  }
+  const objects = readJsonOrNull(path.join(dir, 'objects.json'));
+  if (!Array.isArray(objects) || objects.length === 0) add(CODES.PART_INVALID, `${dir}/objects.json`, where, 'objects.json must be a non-empty array');
+  else {
+    const seen = new Set();
+    for (const obj of objects) {
+      if (!obj || typeof obj.id !== 'string' || !obj.id.startsWith('pilot3d.')) add(CODES.ID_NAMESPACE, `${dir}/objects.json`, String(obj?.id), 'pilot object ids must start with \"pilot3d.\"');
+      if (obj && seen.has(obj.id)) add(CODES.DUPLICATE_ID, `${dir}/objects.json`, String(obj.id), `duplicate object id ${obj.id}`);
+      if (obj) seen.add(obj.id);
+      if (obj?.rig !== undefined && typeof obj.rig !== 'string') add(CODES.MANIFEST_INVALID, `${dir}/objects.json`, String(obj.id), 'rig must be a string');
+      for (const part of Array.isArray(obj?.parts) ? obj.parts : []) {
+        if (part && typeof part.part === 'string' && part.part.startsWith('pilot3d.') && !partIds.has(part.part)) {
+          add(CODES.PART_UNKNOWN, `${dir}/objects.json`, String(obj.id), `unknown pilot part \"${part.part}\" (not in packs/pilot-3d/parts.json)`);
+        }
+      }
+    }
+  }
+  const aliases = readJsonOrNull(path.join(dir, 'aliases.json'));
+  if (!aliases || typeof aliases.aliases !== 'object' || Array.isArray(aliases.aliases)) add(CODES.MANIFEST_INVALID, `${dir}/aliases.json`, where, 'aliases.json must be { \"aliases\": { \"word\": \"object.id\" } }');
+  const sits = readJsonOrNull(path.join(dir, 'situations.json'));
+  if (!sits || sits.schemaVersion !== 1 || !Array.isArray(sits.situations)) add(CODES.SITUATION_INVALID, `${dir}/situations.json`, where, 'situations.json must be { schemaVersion: 1, situations: [...] }');
+}
+
+function readJsonOrNull(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
 }
 
 const PREDICATE_TYPES = new Set([

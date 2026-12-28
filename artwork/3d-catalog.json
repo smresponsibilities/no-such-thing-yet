@@ -1,0 +1,353 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/assets/scrapling_3d_spider.py",
+  "licensePolicy": "CC0-1.0 only: every source pack is audited against its repository LICENSES.md / LICENSE.txt before indexing.",
+  "pilotManifest": "artwork/pilot-3d-manifest.json",
+  "sources": [
+    {
+      "id": "quaternius-showcase",
+      "repo": "trebeljahr/quaternius-showcase",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e",
+      "license": "CC0-1.0",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "indexedGlbCount": 1545,
+      "indexedPacks": [
+        "animals_pack",
+        "buildings_pack_2",
+        "buildings_pack_3",
+        "crops_pack",
+        "cute_fish_pack",
+        "cyberpunk_pack",
+        "dinosaurs_pack",
+        "easy_enemies_pack",
+        "fish_pack",
+        "house_interior_pack",
+        "mech_pack",
+        "medieval_village_pack",
+        "medieval_weapons_pack",
+        "modular_dungeon_1",
+        "modular_dungeon_pack",
+        "modular_medieval_buildings_pack",
+        "modular_men",
+        "modular_sci_fi",
+        "modular_sci_fi_guns_pack",
+        "modular_women",
+        "nature_pack",
+        "platformer_game_pack",
+        "platformer_pack",
+        "real_time_strategy_pack",
+        "rpg_items_pack",
+        "ships_pack",
+        "simple_nature_pack",
+        "single_knight_pack",
+        "spaceships_pack",
+        "street_pack",
+        "survival_pack",
+        "tank_pack",
+        "ultimate_space_pack"
+      ],
+      "note": "All packs in LICENSES.md are CC0-1.0 upstream (Quaternius). MIT repo LICENSE covers showcase code only."
+    },
+    {
+      "id": "kaykit-dungeon-remastered",
+      "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+      "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07",
+      "license": "CC0-1.0",
+      "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt",
+      "indexedGlbCount": 203,
+      "indexedPacks": [
+        "kaykit_dungeon_remastered"
+      ],
+      "note": "LICENSE.txt states Creative Commons Zero (CC0); .glb exports live under Assets/gltf/."
+    }
+  ],
+  "models": [
+    {
+      "id": "pilot3d.cow",
+      "slug": "cow",
+      "name": "Cow",
+      "category": "quadruped/animal",
+      "rig": "quadruped",
+      "role": "animal",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 643984,
+      "sha256": "23f82a318dd3c05f94b8c4d377752a33d4dabefd244f6f4548102aee36be183e",
+      "colorToken": "fur_primary",
+      "material": "organic",
+      "traits": [],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "animals_pack",
+        "path": "public/glb/animals_pack/Cow.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Cow.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    },
+    {
+      "id": "pilot3d.horse",
+      "slug": "horse",
+      "name": "Horse",
+      "category": "quadruped/animal",
+      "rig": "quadruped",
+      "role": "animal",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 682356,
+      "sha256": "fbddb2c97179eca896ec69c985cd9cc74540484510776c400df64e088e9f2414",
+      "colorToken": "fur_dark",
+      "material": "organic",
+      "traits": [],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "animals_pack",
+        "path": "public/glb/animals_pack/Horse.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Horse.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    },
+    {
+      "id": "pilot3d.fox",
+      "slug": "fox",
+      "name": "Fox",
+      "category": "quadruped/animal",
+      "rig": "quadruped",
+      "role": "animal",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 590112,
+      "sha256": "1785e9ce836107276853a8a8183d7c6fa14e5befbd105d79be1fb7e38de9f446",
+      "colorToken": "accent_warm",
+      "material": "organic",
+      "traits": [],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "animals_pack",
+        "path": "public/glb/animals_pack/Fox.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Fox.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    },
+    {
+      "id": "pilot3d.cart",
+      "slug": "cart",
+      "name": "Cart",
+      "category": "wheeled/vehicle",
+      "rig": "wheeled",
+      "role": "vehicle",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 108660,
+      "sha256": "c98eee1d2a91a1a894bbbe5b54f0b262bfcfc268d4eab17fbbde5b0a40885f53",
+      "colorToken": "wood_primary",
+      "material": "wood",
+      "traits": [
+        "flammable"
+      ],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "medieval_village_pack",
+        "path": "public/glb/medieval_village_pack/Cart.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/medieval_village_pack/Cart.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    },
+    {
+      "id": "pilot3d.tank",
+      "slug": "tank",
+      "name": "Tank",
+      "category": "wheeled/vehicle",
+      "rig": "wheeled",
+      "role": "vehicle",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 836728,
+      "sha256": "1e46eaeef496c569f7b8e85aae8c49e113568d12c0f303e641b7a3d2e0b4b700",
+      "colorToken": "metal_dark",
+      "material": "iron",
+      "traits": [],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "tank_pack",
+        "path": "public/glb/tank_pack/Tank.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/tank_pack/Tank.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    },
+    {
+      "id": "pilot3d.barrel",
+      "slug": "barrel",
+      "name": "Barrel",
+      "category": "rigid_solid",
+      "rig": "rigid",
+      "role": "prop",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 44292,
+      "sha256": "9fae6a79056241baf253fe9272dc7a7ddb174e1caf153eb5013c58a596722148",
+      "colorToken": "wood_primary",
+      "material": "wood",
+      "traits": [
+        "flammable"
+      ],
+      "source": {
+        "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+        "pack": "kaykit_dungeon_remastered",
+        "path": "addons/kaykit_dungeon_remastered/Assets/gltf/barrel_large.gltf.glb",
+        "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/barrel_large.gltf.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt",
+        "license": "CC0-1.0",
+        "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07"
+      }
+    },
+    {
+      "id": "pilot3d.chest",
+      "slug": "chest",
+      "name": "Chest",
+      "category": "rigid_breakable",
+      "rig": "rigid",
+      "role": "prop",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 81412,
+      "sha256": "f72fd2201cd42ad399928a0b7bcc34d5b0e6d0624aeaf824fef81852109955f8",
+      "colorToken": "wood_dark",
+      "material": "wood",
+      "traits": [
+        "flammable"
+      ],
+      "source": {
+        "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+        "pack": "kaykit_dungeon_remastered",
+        "path": "addons/kaykit_dungeon_remastered/Assets/gltf/chest.glb",
+        "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/chest.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt",
+        "license": "CC0-1.0",
+        "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07"
+      }
+    },
+    {
+      "id": "pilot3d.crystal",
+      "slug": "crystal",
+      "name": "Crystal",
+      "category": "rigid_breakable",
+      "rig": "rigid",
+      "role": "prop",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 5208,
+      "sha256": "9858671248a3b70bd953074b4596ad49d4fa62ec58bad5d7644d096693ce01c8",
+      "colorToken": "ice_tint",
+      "material": "glass",
+      "traits": [],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "rpg_items_pack",
+        "path": "public/glb/rpg_items_pack/Crystal1.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/rpg_items_pack/Crystal1.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    },
+    {
+      "id": "pilot3d.tree",
+      "slug": "tree",
+      "name": "Tree",
+      "category": "nature/planet",
+      "rig": "rigid",
+      "role": "nature",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 26956,
+      "sha256": "7816d6241b1b4bf1d5803e61188484b98e81dca417584e8c9f245963a3c98f9b",
+      "colorToken": "foliage_green",
+      "material": "wood",
+      "traits": [
+        "flammable"
+      ],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "simple_nature_pack",
+        "path": "public/glb/simple_nature_pack/Tree1.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/simple_nature_pack/Tree1.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    },
+    {
+      "id": "pilot3d.planet",
+      "slug": "planet",
+      "name": "Planet",
+      "category": "nature/planet",
+      "rig": "rigid",
+      "role": "nature",
+      "license": "CC0-1.0",
+      "glbMagic": "glTF",
+      "bytes": 14296,
+      "sha256": "c37b533a70b84fd7d9d9f19c4184a556a7c5026a8fae45f0735681d2fceadc66",
+      "colorToken": "accent_cool",
+      "material": "stone",
+      "traits": [],
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "ultimate_space_pack",
+        "path": "public/glb/ultimate_space_pack/Planet_1-transformed.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/ultimate_space_pack/Planet_1-transformed.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      }
+    }
+  ],
+  "providerHooks": {
+    "kenney": {
+      "enabled": false,
+      "repo": "KenneyNL/Assets",
+      "licenseMarkers": [
+        "CC0"
+      ],
+      "note": "Enable only after a CC0 license file is verified; configure tree API + raw GLB base."
+    },
+    "poly_pizza": {
+      "enabled": false,
+      "api": "https://api.poly.pizza/v1",
+      "licenseMarkers": [
+        "CC0"
+      ],
+      "note": "Use candidate feed from Agent-Reach; verify each model page marks CC0."
+    },
+    "smithsonian": {
+      "enabled": false,
+      "api": "https://3d-api.si.edu",
+      "licenseMarkers": [
+        "CC0"
+      ],
+      "note": "Only CC0-metadata records; hook checks marker before indexing."
+    },
+    "nasa_3d": {
+      "enabled": false,
+      "api": "https://api.nasa.gov",
+      "licenseMarkers": [
+        "CC0-1.0"
+      ],
+      "note": "NASA 3D Resources are generally public domain; index only records that explicitly declare CC0-1.0."
+    }
+  },
+  "discoveryFeeds": [
+    "github",
+    "reddit",
+    "x"
+  ]
+}
