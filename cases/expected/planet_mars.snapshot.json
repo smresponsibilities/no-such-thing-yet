@@ -1,0 +1,20 @@
+{
+  "name": "planet_mars",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 602,
+    "tick": 60,
+    "rngDraws": 0,
+    "stepHash": "8902402bdf1e7454",
+    "entityCount": 1,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "extinguish": 1,
+    "spawn": 1
+  },
+  "eventsTotal": 2
+}

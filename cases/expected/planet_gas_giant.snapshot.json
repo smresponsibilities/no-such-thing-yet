@@ -1,0 +1,19 @@
+{
+  "name": "planet_gas_giant",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 604,
+    "tick": 180,
+    "rngDraws": 0,
+    "stepHash": "7a51f4fe507aaec4",
+    "entityCount": 1,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 1
+  },
+  "eventsTotal": 1
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "gasgiant.launch-glider",
+      "name": "Launch a Glider on the Cloud Deck",
+      "description": "Dense air and strong updrafts hold winged craft aloft. Fly any craft into the cloud-deck zone.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            0.05,
+            0.05,
+            7.95,
+            4.5
+          ]
+        }
+      ]
+    }
+  ]
+}

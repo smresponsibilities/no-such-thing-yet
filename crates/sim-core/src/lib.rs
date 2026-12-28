@@ -2088,6 +2088,11 @@ impl World {
                     }
                 }
             }
+            // Vacuum / trace oxygen (oxygen < 0.01): combustion cannot be sustained.
+            // Grid fire dies within <= 3 ticks and burning bodies are extinguished at once.
+            if oxygen < 0.01 && burning > 0 {
+                extinguish.push(i);
+            }
             // Burning: fire ignites neighboring flammable objects when oxygen is sufficient.
             if burning > 0 && oxygen > 0.2 {
                 for j in self.spatial.candidates(pos[0], pos[1], radius + 1.3) {
@@ -2469,7 +2474,9 @@ impl World {
             dt: DT,
             ..Default::default()
         };
-        let gravity = vector![0.0, self.config.gravity_mps2() * self.config.air_density];
+        // Gravity is pure acceleration from WorldConfig.gravity; airDensity only affects drag,
+        // wind, and wing lift (a vacuum world still falls at its own gravity).
+        let gravity = vector![0.0, self.config.gravity_mps2()];
         self.physics_pipeline.step(
             &gravity,
             &ip,
@@ -3973,5 +3980,149 @@ mod tests {
         assert!(!evaluate(&w, &fire_sit).won);
         w.spawn_entity("flaming wood", Some([4.0, 3.0]));
         assert!(evaluate(&w, &fire_sit).won);
+    }
+
+    // ---- NSTY-601: zero-branch WorldConfig planet physics (no planet names in sim-core) ----
+    #[test]
+    fn zero_branch_planet_names_absent_from_sim_core() {
+        let names = [
+            format!("{}{}", "mo", "on"),
+            format!("{}{}", "ma", "rs"),
+            format!("{}{}", "water", "world"),
+            format!("{}{}{}", "gas", "_", "giant"),
+        ];
+        let sources = [
+            ("lib.rs", include_str!("lib.rs")),
+            ("grid.rs", include_str!("grid.rs")),
+            ("chem.rs", include_str!("chem.rs")),
+            ("rigs.rs", include_str!("rigs.rs")),
+            ("replay.rs", include_str!("replay.rs")),
+            ("situation.rs", include_str!("situation.rs")),
+        ];
+        for (file, src) in sources {
+            let lower = src.to_lowercase();
+            for n in &names {
+                assert!(
+                    !lower.contains(n.as_str()),
+                    "sim-core/{file} must not hardcode planet name \"{n}\""
+                );
+            }
+        }
+    }
+
+    fn vacuum_cfg() -> WorldConfig {
+        WorldConfig {
+            gravity: 162.0,
+            temperature_c: -20.0,
+            wind: 0.0,
+            air_density: 0.0,
+            oxygen: 0.0,
+            terrain_profile: TerrainProfile {
+                seed: 6101,
+                roughness: 0.45,
+                water_level: 0.0,
+                surface_material: SurfaceMaterial::Stone,
+            },
+            weather: Weather::default(),
+        }
+    }
+
+    #[test]
+    fn low_gravity_vacuum_drops_slowly_and_extinguishes_fire() {
+        let mut w = World::new(601, vacuum_cfg());
+        w.request_spawn_at("flaming wood", [1.5, 0.4]);
+        let mut extinguished_tick = None;
+        for t in 1..=60u64 {
+            w.step();
+            let evs = w.drain_events();
+            if extinguished_tick.is_none()
+                && evs.iter().any(|e| matches!(e, SimEvent::Extinguish { .. }))
+            {
+                extinguished_tick = Some(t);
+            }
+        }
+        assert!(
+            extinguished_tick.is_some() && extinguished_tick.unwrap() <= 3,
+            "vacuum must extinguish burning bodies within 3 ticks ({extinguished_tick:?})"
+        );
+        let e = w.entities.iter().find(|e| e.id == 1).expect("wood still active");
+        assert_eq!(e.burning, 0, "burning stops in vacuum");
+        // 1 s at 0.16 g falls only ~0.8 m from y=0.4 (Earth 9 m/s^2 would have hit the ground).
+        assert!(
+            e.pos[1] > 0.9 && e.pos[1] < 1.9,
+            "low-gravity drop position after 60 ticks: {:.3}",
+            e.pos[1]
+        );
+        // No air drag or wind coupling in vacuum: x stays exactly where it spawned.
+        assert!((e.pos[0] - 1.5).abs() < 0.05, "x drift in vacuum: {}", e.pos[0]);
+    }
+
+    #[test]
+    fn dense_air_and_updrafts_sustain_winged_lift() {
+        let cfg = WorldConfig {
+            gravity: 1120.0,
+            temperature_c: -120.0,
+            wind: 0.0,
+            air_density: 2.8,
+            oxygen: 0.35,
+            terrain_profile: TerrainProfile {
+                seed: 6401,
+                roughness: 0.7,
+                water_level: 0.0,
+                surface_material: SurfaceMaterial::Stone,
+            },
+            weather: Weather {
+                rain_rate: 0.0,
+                wind_gust: 0.0,
+                ambient_lightning: 0.0,
+                thermal_updraft: 13.0,
+            },
+        };
+        let mut w = World::new(604, cfg);
+        w.request_spawn_at("winged crate", [4.0, 1.6]);
+        run_ticks(&mut w, 180);
+        let e = w.entities.iter().find(|e| e.id == 1).expect("glider active");
+        assert!(
+            e.pos[1] < 4.0 && e.pos[1] > 0.5,
+            "dense air + updrafts keep the winged body aloft (y={:.3})",
+            e.pos[1]
+        );
+        assert!(e.vel[1].abs() < 4.0, "vertical speed stays bounded: {:.3}", e.vel[1]);
+    }
+
+    #[test]
+    fn global_ocean_sustains_floating_raft() {
+        let cfg = WorldConfig {
+            gravity: 981.0,
+            temperature_c: 18.0,
+            wind: 0.0,
+            air_density: 1.25,
+            oxygen: 0.21,
+            terrain_profile: TerrainProfile {
+                seed: 6301,
+                roughness: 0.25,
+                water_level: 2.4,
+                surface_material: SurfaceMaterial::Soil,
+            },
+            weather: Weather {
+                rain_rate: 0.0,
+                wind_gust: 1.2,
+                ambient_lightning: 0.0,
+                thermal_updraft: 0.0,
+            },
+        };
+        let mut w = World::new(603, cfg);
+        assert!(
+            w.grid.count_cell(grid::WATER) > 1000,
+            "global ocean fills the grid below waterLevel"
+        );
+        w.request_spawn_at("boat", [4.0, 3.6]);
+        run_ticks(&mut w, 180);
+        let e = w.entities.iter().find(|e| e.id == 1).expect("raft active");
+        assert!(
+            e.pos[1] > 1.8 && e.pos[1] < 4.4,
+            "buoyant raft floats near the surface (y={:.3})",
+            e.pos[1]
+        );
     }
 }

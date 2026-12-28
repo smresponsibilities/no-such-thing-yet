@@ -1,0 +1,10 @@
+{
+  "aliases": {
+    "cloud ship": "gasgiant.airship",
+    "glider": "gasgiant.cloud-glider",
+    "turbine": "gasgiant.wind-turbine",
+    "tether": "gasgiant.tether-anchor",
+    "anchor": "gasgiant.tether-anchor",
+    "balloons": "gasgiant.balloon-cluster"
+  }
+}

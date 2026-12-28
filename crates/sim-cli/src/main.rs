@@ -58,6 +58,7 @@ enum TapeAssertion {
     Extinguishments { op: String, value: u64 },
     WaterAtLeast { value: u64 },
     WaterFrozen,
+    BodyYBetween { body: u32, min: f32, max: f32 },
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -302,6 +303,16 @@ fn check_assertions(tape: &Tape, w: &World, report: &TapeReport) -> Vec<String> 
                 let ice = w.grid.count_cell(sim_core::grid::ICE);
                 if water != 0 || ice == 0 {
                     fails.push(format!("water={water} ice={ice} (expected all frozen)"));
+                }
+            }
+            TapeAssertion::BodyYBetween { body, min, max } => {
+                match w.entities.iter().find(|e| e.id == *body) {
+                    Some(e) if e.pos[1] >= *min && e.pos[1] <= *max => {}
+                    Some(e) => fails.push(format!(
+                        "body {body} y={:.3} is outside [{min}, {max}]",
+                        e.pos[1]
+                    )),
+                    None => fails.push(format!("body {body} missing")),
                 }
             }
         }

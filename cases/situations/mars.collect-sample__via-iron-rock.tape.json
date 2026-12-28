@@ -1,0 +1,17 @@
+{
+  "name": "mars.collect-sample__via-iron-rock",
+  "situation": "mars.collect-sample",
+  "solutionNouns": [
+    "iron rock"
+  ],
+  "seed": 621,
+  "steps": 35,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "iron rock",
+      "x": 650,
+      "y": 420
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "waterworld.float-raft",
+      "name": "Keep the Raft Afloat on the Global Ocean",
+      "description": "Deep ocean covers the world. Keep any buoyant craft floating in the bay zone.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            0.05,
+            0.05,
+            7.95,
+            4.5
+          ]
+        }
+      ]
+    }
+  ]
+}

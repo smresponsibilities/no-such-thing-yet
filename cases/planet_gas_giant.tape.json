@@ -1,0 +1,40 @@
+{
+  "name": "planet_gas_giant",
+  "seed": 604,
+  "config": {
+    "gravity": 1120,
+    "temperatureC": -120,
+    "wind": 0,
+    "airDensity": 2.8,
+    "oxygen": 0.35,
+    "terrainProfile": {
+      "seed": 6401,
+      "roughness": 0.7,
+      "waterLevel": 0,
+      "surfaceMaterial": "stone"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 0,
+      "ambientLightning": 0,
+      "thermalUpdraft": 13.0
+    }
+  },
+  "steps": 180,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "winged crate",
+      "x": 400,
+      "y": 160
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "body_y_between",
+      "body": 1,
+      "min": 0.5,
+      "max": 4.0
+    }
+  ]
+}

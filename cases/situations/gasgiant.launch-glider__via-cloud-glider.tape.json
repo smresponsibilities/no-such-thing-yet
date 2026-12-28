@@ -1,0 +1,17 @@
+{
+  "name": "gasgiant.launch-glider__via-cloud-glider",
+  "situation": "gasgiant.launch-glider",
+  "solutionNouns": [
+    "cloud glider"
+  ],
+  "seed": 641,
+  "steps": 3,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "cloud glider",
+      "x": 650,
+      "y": 420
+    }
+  ]
+}

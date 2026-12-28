@@ -68,6 +68,7 @@
 <header>
   <h1>Earth Atlas</h1>
   <nav><a href="../index.html">Play</a><a href="../forge/">Forge</a><a href="../press/">Presskit</a></nav>
+  <button id="open-worlds" type="button" style="padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#24405a;color:var(--ink);cursor:pointer;font-size:13px">Planets &amp; Worlds</button>
   <div class="legend">
     <span><i style="background:var(--playable)"></i>Playable (Country Pack)</span>
     <span><i style="background:var(--seeded)"></i>Continent-Seeded</span>
@@ -86,6 +87,10 @@
     </div>
   </div>
   <aside>
+    <div id="atlas-tabs" role="tablist" aria-label="Atlas selector" style="display:flex;gap:6px">
+      <button id="tab-earth" type="button" role="tab" aria-selected="true" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid #9fd3ff;background:#24405a;color:var(--ink);cursor:pointer;font-size:12px">Earth</button>
+      <button id="tab-worlds" type="button" role="tab" aria-selected="false" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:#1d2c3b;color:var(--ink);cursor:pointer;font-size:12px">Planets / Worlds</button>
+    </div>
     <div>
       <h2>Continents (7)</h2>
       <div id="continent-bar"></div>
@@ -111,6 +116,33 @@
   </aside>
 </main>
 <footer>No Such Thing Yet — free open-source type-to-spawn physics sandbox. Map geometry: Natural Earth derived + ISO-2 metadata. Country packs are CC0-1.0.</footer>
+<dialog id="worlds-modal" aria-label="Planets and Worlds" style="width:min(92vw,640px);max-height:88vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px">
+  <div style="display:flex;align-items:center;gap:10px">
+    <h2 style="margin:0;flex:1">Planets &amp; Worlds</h2>
+    <button id="close-worlds" type="button" aria-label="Close" style="border:1px solid var(--line);background:#1d2c3b;color:var(--ink);border-radius:8px;padding:4px 9px;cursor:pointer">✕</button>
+  </div>
+  <div id="worlds-tabs" role="tablist" style="display:flex;gap:6px;margin:10px 0">
+    <button id="worlds-tab-planets" type="button" role="tab" aria-selected="true" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid #9fd3ff;background:#24405a;color:var(--ink);cursor:pointer;font-size:13px">Planets</button>
+    <button id="worlds-tab-forge" type="button" role="tab" aria-selected="false" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid var(--line);background:#1d2c3b;color:var(--ink);cursor:pointer;font-size:13px">Forge a World</button>
+  </div>
+  <section id="worlds-panel-planets" aria-label="Planet packs">
+    <p style="color:var(--muted);font-size:13px;margin-top:0">Every planet runs on the same WorldConfig physics: gravity, temperature, oxygen, air density, wind and terrain. Zero planet-specific code.</p>
+    <div id="planets-list" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px"></div>
+    <p id="planets-status" role="status" style="color:var(--muted);font-size:12px"></p>
+  </section>
+  <section id="worlds-panel-forge" aria-label="Forge a World" hidden>
+    <p style="color:var(--muted);font-size:13px;margin-top:0">Type any phrase. The same phrase always builds the same physics and terrain.</p>
+    <label style="display:block;font-size:13px">World phrase
+      <input id="forge-phrase" type="text" placeholder="frozen metallic swamp" autocomplete="off" autocapitalize="none" spellcheck="false" style="display:block;width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0e1a25;color:var(--ink)">
+    </label>
+    <div id="forge-readout" role="status" style="margin:10px 0;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;background:#0e1a25;border:1px solid var(--line);border-radius:8px;padding:8px">Gravity … · Temp … · O2 … · Air Density …</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button id="forge-play" type="button" style="padding:8px 12px;border-radius:8px;border:0;background:#2e9e5b;color:#04150b;font-weight:600;cursor:pointer">Forge &amp; Play</button>
+      <button id="forge-copy" type="button" style="padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#24405a;color:var(--ink);cursor:pointer">Copy World Link</button>
+    </div>
+    <p id="forge-status" role="status" style="color:var(--muted);font-size:12px"></p>
+  </section>
+</dialog>
 <script type="module" src="./earth-atlas.js"></script>
 </body>
 </html>

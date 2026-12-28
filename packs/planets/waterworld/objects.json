@@ -1,0 +1,308 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "waterworld.outrigger-raft",
+    "name": "Outrigger Raft",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.hull-raft",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "wood_primary",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-flag",
+        "pos": [
+          0,
+          -10
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.leg-wood-a",
+        "pos": [
+          14,
+          4
+        ],
+        "rot": 30,
+        "scale": 0.6,
+        "z": 0,
+        "color": "wood_dark",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "waterworld.diving-bell",
+    "name": "Diving Bell",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant",
+      "metallic"
+    ],
+    "material": "steel",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.container-tank",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.1,
+        "z": 0,
+        "color": "accent_cool",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.container-bottle",
+        "pos": [
+          0,
+          -10
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "glass_clear",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-bolt",
+        "pos": [
+          10,
+          6
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "waterworld.buoy",
+    "name": "Buoy",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "rubber",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.prop-balloon",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "flame_outer",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-bolt",
+        "pos": [
+          0,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "waterworld.sea-glider",
+    "name": "Sea Glider",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "fabric",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.wing-plane-a",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.hull-sled",
+        "pos": [
+          0,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "accent_cool",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wing-bird-a",
+        "pos": [
+          10,
+          0
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "waterworld.floating-dock",
+    "name": "Floating Dock",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.hull-barge",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "wood_primary",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.structure-scaffold",
+        "pos": [
+          0,
+          -8
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "wood_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.container-crate",
+        "pos": [
+          8,
+          4
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "organic_tan",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "waterworld.kelp-cluster",
+    "name": "Kelp Cluster",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "organic",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.foliage-vine",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "foliage_green",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.foliage-fern",
+        "pos": [
+          10,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "foliage_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.foliage-reed",
+        "pos": [
+          -10,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "foliage_green",
+        "material": null,
+        "joint": null
+      }
+    ]
+  }
+]

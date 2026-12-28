@@ -16,6 +16,14 @@ export const CONTINENT_NAMES = {
   antarctica: 'Antarctica',
 };
 export const EARTH_DIR = 'packs/earth';
+export const PLANETS_DIR = 'packs/planets';
+export const PLANETS = ['moon', 'mars', 'waterworld', 'gas_giant'];
+export const PLANET_NAMES = {
+  moon: 'Moon',
+  mars: 'Mars',
+  waterworld: 'Waterworld',
+  gas_giant: 'Gas Giant',
+};
 const ISO2_RE = /^[a-z]{2}$/;
 
 function readJsonSafe(file, fallback) {
@@ -77,6 +85,68 @@ export function discoverEarthPacks(root = '.') {
     }
   }
   return packs;
+}
+
+/** NSTY-601: discover every planet pack under packs/planets/<planet>, sorted deterministically. */
+export function discoverPlanetPacks(root = '.') {
+  const planetsRoot = path.join(root, PLANETS_DIR);
+  const packs = [];
+  if (!fs.existsSync(planetsRoot)) return packs;
+  for (const planet of PLANETS) {
+    const dir = path.join(planetsRoot, planet);
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) continue;
+    const manifestFile = path.join(dir, 'manifest.json');
+    const objectsFile = path.join(dir, 'objects.json');
+    if (!fs.existsSync(manifestFile) || !fs.existsSync(objectsFile)) continue;
+    const manifest = readJsonSafe(manifestFile, null);
+    const objects = readJsonSafe(objectsFile, []);
+    const aliasesDoc = readJsonSafe(path.join(dir, 'aliases.json'), { aliases: {} });
+    const situationsDoc = readJsonSafe(path.join(dir, 'situations.json'), { schemaVersion: 1, situations: [] });
+    const rel = path.relative(root, dir).split(path.sep).join('/');
+    const packId = `planet:${planet}`;
+    packs.push({
+      kind: 'planet',
+      planet,
+      planetName: PLANET_NAMES[planet] ?? planet,
+      continent: null,
+      iso2: null,
+      packId,
+      id: manifest?.id ?? packId,
+      dir: rel,
+      manifest,
+      objects: Array.isArray(objects) ? objects : [],
+      aliases: aliasesDoc && typeof aliasesDoc === 'object' ? aliasesDoc : { aliases: {} },
+      situations: Array.isArray(situationsDoc?.situations) ? situationsDoc.situations : [],
+      situationsDoc,
+      files: {
+        manifest: `${rel}/manifest.json`,
+        objects: `${rel}/objects.json`,
+        aliases: `${rel}/aliases.json`,
+        situations: `${rel}/situations.json`,
+      },
+    });
+  }
+  return packs;
+}
+
+/** Planet situation entries for dist/packs/situations.json (lazy packBundle). */
+export function collectPlanetSituations(packs) {
+  const out = [];
+  for (const pack of packs) {
+    for (const sit of pack.situations) {
+      out.push({
+        ...sit,
+        packId: pack.packId,
+        packKind: 'planet',
+        planet: pack.planet,
+        continent: null,
+        iso2: null,
+        packBundle: `planets/${pack.planet}/pack.json`,
+        worldConfig: pack.manifest?.worldConfig ?? {},
+      });
+    }
+  }
+  return out;
 }
 
 /** Primary word for an object: manifest name if present, else the id suffix with hyphens as spaces. */

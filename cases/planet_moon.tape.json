@@ -1,0 +1,50 @@
+{
+  "name": "planet_moon",
+  "seed": 601,
+  "config": {
+    "gravity": 162,
+    "temperatureC": -20,
+    "wind": 0,
+    "airDensity": 0,
+    "oxygen": 0,
+    "terrainProfile": {
+      "seed": 6101,
+      "roughness": 0.45,
+      "waterLevel": 0,
+      "surfaceMaterial": "stone"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 0,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "steps": 60,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "flaming wood",
+      "x": 150,
+      "y": 40
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "burning_bodies",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "kind": "extinguishments",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "body_y_between",
+      "body": 1,
+      "min": 0.9,
+      "max": 1.9
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "mars.collect-sample__via-drill-rig",
+  "situation": "mars.collect-sample",
+  "solutionNouns": [
+    "drill rig"
+  ],
+  "seed": 621,
+  "steps": 35,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "drill rig",
+      "x": 650,
+      "y": 420
+    }
+  ]
+}

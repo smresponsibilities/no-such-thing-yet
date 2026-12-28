@@ -1,0 +1,10 @@
+{
+  "aliases": {
+    "outtrigger raft": "waterworld.outrigger-raft",
+    "outtrigger_raft": "waterworld.outrigger-raft",
+    "raft": "waterworld.outrigger-raft",
+    "bell": "waterworld.diving-bell",
+    "dock": "waterworld.floating-dock",
+    "kelp": "waterworld.kelp-cluster"
+  }
+}

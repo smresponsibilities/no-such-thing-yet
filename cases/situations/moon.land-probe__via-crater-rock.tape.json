@@ -1,0 +1,17 @@
+{
+  "name": "moon.land-probe__via-crater-rock",
+  "situation": "moon.land-probe",
+  "solutionNouns": [
+    "crater rock"
+  ],
+  "seed": 611,
+  "steps": 25,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "crater rock",
+      "x": 660,
+      "y": 420
+    }
+  ]
+}

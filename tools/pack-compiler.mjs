@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { PALETTE, PALETTE_NAMES } from './generate-parts.mjs';
-import { discoverEarthPacks, packEntries, buildEarthRegistry, buildEarthCoverage, collectSituations, readJsonSafe } from './earth-packs.mjs';
+import { discoverEarthPacks, discoverPlanetPacks, packEntries, buildEarthRegistry, buildEarthCoverage, collectSituations, collectPlanetSituations, PLANET_NAMES, readJsonSafe } from './earth-packs.mjs';
 
 const INK = '#1b1b1b';
 const TILE = 64;
@@ -555,6 +555,96 @@ export function compileEarthPacks({ root = '.', outDir = 'dist/packs' } = {}) {
   return { packs: results, registry, coverage, situations: situations.length };
 }
 
+/**
+ * NSTY-601: discover every packs/planets/<planet> folder, compile a lazy per-planet atlas +
+ * bundle under dist/packs/planets/, and emit planets-registry.json. Never part of initial boot.
+ */
+export function compilePlanetPacks({ root = '.', outDir = 'dist/packs' } = {}) {
+  const packs = discoverPlanetPacks(root);
+  const coreManifest = JSON.parse(fs.readFileSync(path.join(root, 'parts/manifest.json'), 'utf8')).parts;
+  const partById = new Map(coreManifest.map((p) => [p.id, p]));
+  const results = [];
+  const registryPlanets = {};
+  for (const pack of packs) {
+    const base = path.join(outDir, 'planets', pack.planet);
+    fs.mkdirSync(base, { recursive: true });
+    const usedIds = [];
+    for (const obj of pack.objects) {
+      for (const p of obj.parts ?? []) {
+        if (p && typeof p.part === 'string' && !usedIds.includes(p.part)) usedIds.push(p.part);
+      }
+    }
+    const usedManifest = usedIds.map((id) => partById.get(id)).filter(Boolean);
+    let atlasBytes = 0;
+    let atlasW = 0;
+    let atlasH = 0;
+    if (usedManifest.length > 0) {
+      const atlas = packAtlas(usedManifest, root);
+      const png = encodePng(atlas.width, atlas.height, atlas.rgba);
+      fs.writeFileSync(path.join(base, 'atlas.png'), png);
+      const atlasDoc = {
+        schemaVersion: 1, packId: pack.packId, image: 'atlas.png', width: atlas.width, height: atlas.height,
+        tile: PADDED, content: TILE, gutter: GUTTER, parts: atlas.entries, order: atlas.order,
+      };
+      fs.writeFileSync(path.join(base, 'atlas.json'), JSON.stringify(atlasDoc) + '\n');
+      atlasBytes = png.length;
+      atlasW = atlas.width;
+      atlasH = atlas.height;
+    } else {
+      const atlasDoc = { schemaVersion: 1, packId: pack.packId, image: 'atlas.png', width: 0, height: 0, tile: PADDED, content: TILE, gutter: GUTTER, parts: {}, order: [] };
+      fs.writeFileSync(path.join(base, 'atlas.json'), JSON.stringify(atlasDoc) + '\n');
+    }
+    const { entries, aliases } = packEntries(pack);
+    const bundle = {
+      schemaVersion: 1,
+      packId: pack.packId,
+      kind: 'planet',
+      planet: pack.planet,
+      manifest: pack.manifest,
+      worldConfig: pack.manifest?.worldConfig ?? {},
+      entries,
+      aliases,
+      objects: pack.objects,
+      situations: pack.situations,
+    };
+    fs.writeFileSync(path.join(base, 'pack.json'), JSON.stringify(bundle) + '\n');
+    const baseRel = `planets/${pack.planet}`;
+    registryPlanets[pack.planet] = {
+      planet: pack.planet,
+      name: pack.manifest?.name ?? PLANET_NAMES[pack.planet] ?? pack.planet,
+      packId: pack.packId,
+      objects: pack.objects.length,
+      bundle: `${baseRel}/pack.json`,
+      atlas: `${baseRel}/atlas.json`,
+      atlasImage: `${baseRel}/atlas.png`,
+      worldConfig: pack.manifest?.worldConfig ?? {},
+      contributors: pack.manifest?.contributors ?? [],
+      license: pack.manifest?.license ?? 'CC0-1.0',
+      languages: pack.manifest?.languages ?? ['en'],
+      situations: pack.situations.map((s) => s.id),
+    };
+    results.push({ packId: pack.packId, planet: pack.planet, objects: pack.objects.length, parts: usedManifest.length, atlas: `${atlasW}x${atlasH} (${atlasBytes} bytes)` });
+  }
+  const registry = {
+    schemaVersion: 1,
+    generatedBy: 'tools/pack-compiler.mjs',
+    planetsTotal: packs.length,
+    totalObjects: packs.reduce((n, p) => n + p.objects.length, 0),
+    planets: registryPlanets,
+  };
+  fs.writeFileSync(path.join(outDir, 'planets-registry.json'), JSON.stringify(registry, null, 2) + '\n');
+  // Append planet situations to dist/packs/situations.json (kept lazy: only loaded on demand).
+  const sitPath = path.join(outDir, 'situations.json');
+  let existing = [];
+  try {
+    const doc = JSON.parse(fs.readFileSync(sitPath, 'utf8'));
+    existing = Array.isArray(doc.situations) ? doc.situations.filter((s) => s.packKind !== 'planet') : [];
+  } catch { existing = []; }
+  const situations = existing.concat(collectPlanetSituations(packs));
+  fs.writeFileSync(sitPath, JSON.stringify({ schemaVersion: 1, situations }) + '\n');
+  return { packs: results, registry, situations: collectPlanetSituations(packs).length };
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 if (isMain) {
   const outIdx = process.argv.indexOf('--out');
@@ -569,4 +659,10 @@ if (isMain) {
   for (const p of e.packs) console.log(`  ${p.packId}: ${p.objects} objects, atlas ${p.atlas} -> dist/packs/earth/${p.continent}/${p.iso2 ?? ''}`);
   console.log(`  earth-registry -> ${path.join(outDir, 'earth-registry.json')}`);
   console.log(`  earth-coverage -> ${path.join(outDir, 'earth-coverage.json')} (${e.coverage.totalObjects} objects, ${e.coverage.contributorLeaderboard.length} contributor(s))`);
+  const p = compilePlanetPacks({ outDir });
+  console.log(
+    `planet packs ok: ${p.packs.length} pack(s), ${p.registry.totalObjects} objects, ${p.situations} planet situation(s)`,
+  );
+  for (const r of p.packs) console.log(`  ${r.packId}: ${r.objects} objects, atlas ${r.atlas} -> dist/packs/planets/${r.planet}`);
+  console.log(`  planets-registry -> ${path.join(outDir, 'planets-registry.json')}`);
 }

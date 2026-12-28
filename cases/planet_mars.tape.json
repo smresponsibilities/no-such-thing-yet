@@ -1,0 +1,50 @@
+{
+  "name": "planet_mars",
+  "seed": 602,
+  "config": {
+    "gravity": 372,
+    "temperatureC": -45,
+    "wind": 6,
+    "airDensity": 0.02,
+    "oxygen": 0.001,
+    "terrainProfile": {
+      "seed": 6201,
+      "roughness": 0.6,
+      "waterLevel": 0,
+      "surfaceMaterial": "sand"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 2.5,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "steps": 60,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "flaming wood",
+      "x": 250,
+      "y": 40
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "burning_bodies",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "kind": "extinguishments",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "body_y_between",
+      "body": 1,
+      "min": 0.8,
+      "max": 2.2
+    }
+  ]
+}

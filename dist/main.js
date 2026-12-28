@@ -15,6 +15,8 @@ const benchMode = params.get('bench');
 // NSTY-403: optional region activation. Both params stay absent from the default boot path.
 let countryParam = (params.get('country') || '').trim().toLowerCase();
 let continentParam = (params.get('continent') || '').trim().toLowerCase();
+// NSTY-601: lazy planet activation via ?planet=<slug> (same WorldConfig swap path as regions).
+const planetParam = (params.get('planet') || '').trim().toLowerCase();
 // Default engine stays the v0.0.2 JS/Canvas2D core. The new pipeline mounts only behind ?engine=wasm (or ?bench=...).
 const useWasmPipeline = params.get('engine') === 'wasm' || !!benchMode;
 // NSTY-502: `#r=...` replay links carry the world + seed; parse before region resolution.
@@ -96,10 +98,30 @@ else {
     const packLoader = new PackLoader(lexicon, guestScratch, (url) => fetch(url), import.meta.url);
     const loadPack = (packId) => packLoader.load(packId);
     let activeRegion = null;
-    // ?country=<iso2> / ?continent=<name>: resolve the lazy pack bundle + WorldConfig before worker init.
+    // ?planet=<slug> / ?country=<iso2> / ?continent=<name>: resolve the lazy pack bundle + WorldConfig before worker init.
     async function resolveRegion() {
-        if (!countryParam && !continentParam)
+        if (!planetParam && !countryParam && !continentParam)
             return null;
+        if (planetParam) {
+            try {
+                const regRes = await fetch(new URL('./packs/planets-registry.json', import.meta.url).href).catch(() => null);
+                const reg = regRes && regRes.ok ? await regRes.json().catch(() => null) : null;
+                const meta = reg?.planets?.[planetParam];
+                const prefix = typeof meta?.bundle === 'string' ? meta.bundle.replace(/\/pack\.json$/, '') : '';
+                if (!prefix)
+                    return null;
+                const info = await packLoader.load(prefix);
+                const bundle = info.bundle;
+                if (!bundle)
+                    return null;
+                activeRegion = { packId: prefix, bundle, country: null, continent: null, planet: meta?.planet ?? planetParam };
+                lexiconCtx = {};
+                return activeRegion;
+            }
+            catch {
+                return null;
+            }
+        }
         let prefix = '';
         const country = countryParam || null;
         let continent = continentParam || null;
@@ -127,7 +149,7 @@ else {
             const bundle = info.bundle;
             if (!bundle)
                 return null;
-            activeRegion = { packId: prefix, bundle, country, continent: bundle.continent ?? continent };
+            activeRegion = { packId: prefix, bundle, country, continent: bundle.continent ?? continent, planet: null };
             lexiconCtx = {
                 country: activeRegion.country ?? undefined,
                 continent: activeRegion.continent ?? undefined,
@@ -149,6 +171,7 @@ else {
             packId: activeRegion.packId,
             country: activeRegion.country,
             continent: activeRegion.continent,
+            planet: activeRegion.planet,
             worldConfig: activeRegion.bundle?.worldConfig ?? null,
             situations: activeRegion.bundle?.situations ?? [],
         } : null),
@@ -550,6 +573,7 @@ else {
                 packId: activeRegion?.packId ?? null,
                 country: activeRegion?.country ?? null,
                 continent: activeRegion?.continent ?? null,
+                planet: activeRegion?.planet ?? null,
                 atlas: activeRegion ? packLoader.packAtlas(activeRegion.packId) : null,
             },
         };

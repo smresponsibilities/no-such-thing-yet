@@ -1,0 +1,44 @@
+{
+  "name": "planet_waterworld",
+  "seed": 603,
+  "config": {
+    "gravity": 981,
+    "temperatureC": 18,
+    "wind": 0,
+    "airDensity": 1.25,
+    "oxygen": 0.21,
+    "terrainProfile": {
+      "seed": 6301,
+      "roughness": 0.25,
+      "waterLevel": 2.4,
+      "surfaceMaterial": "soil"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 1.2,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "steps": 180,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "boat",
+      "x": 400,
+      "y": 360
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "body_y_between",
+      "body": 1,
+      "min": 1.8,
+      "max": 4.4
+    },
+    {
+      "kind": "water_at_least",
+      "value": 1000
+    }
+  ]
+}

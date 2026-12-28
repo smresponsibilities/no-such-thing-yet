@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { coreEntries, buildRoutingIndex, GUEST_PACK, normalizeWord } from '../dist/lexicon.js';
-import { discoverEarthPacks, packEntries } from './earth-packs.mjs';
+import { discoverEarthPacks, discoverPlanetPacks, packEntries } from './earth-packs.mjs';
 
 const outDir = process.argv[2] || 'dist/packs';
 fs.mkdirSync(outDir, { recursive: true });
@@ -24,7 +24,7 @@ for (const [word, idx] of Object.entries(coreIdx.words)) {
   best.set(word, { packId: coreIdx.packs[idx], rank: packPriority(coreIdx.packs[idx]) });
 }
 let earthWords = 0;
-for (const pack of discoverEarthPacks('.')) {
+for (const pack of [...discoverEarthPacks('.'), ...discoverPlanetPacks('.')]) {
   const { entries } = packEntries(pack);
   for (const e of entries) {
     for (const form of [e.word, ...(e.aliases ?? [])]) {

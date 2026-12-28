@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "planet:waterworld",
+  "name": "Waterworld",
+  "planet": "waterworld",
+  "kind": "planet",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v1.0-pack-generator"
+  ],
+  "languages": [
+    "en"
+  ],
+  "worldConfig": {
+    "gravity": 981,
+    "temperatureC": 18,
+    "wind": 3,
+    "airDensity": 1.25,
+    "oxygen": 0.21,
+    "terrainProfile": {
+      "seed": 6301,
+      "roughness": 0.25,
+      "waterLevel": 2.4,
+      "surfaceMaterial": "soil"
+    },
+    "weather": {
+      "rainRate": 0.4,
+      "windGust": 1.2,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit; physics emerges from WorldConfig only"
+  },
+  "generator": "tools/generate-planet-packs.mjs"
+}

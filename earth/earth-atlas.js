@@ -4,6 +4,8 @@ const REGISTRY_URL = new URL('../dist/packs/earth-registry.json', import.meta.ur
 const ATLAS_URL = new URL('../dist/packs/earth-atlas.json', import.meta.url).href;
 // NSTY-504: build-time coverage board + contributor attribution (static JSON, no GitHub API calls).
 const COVERAGE_URL = new URL('../dist/packs/earth-coverage.json', import.meta.url).href;
+// NSTY-601: lazy planet registry (never part of the main boot payload).
+const PLANETS_URL = new URL('../dist/packs/planets-registry.json', import.meta.url).href;
 const STATUS_LABEL = {
   playable: 'Playable (Country Pack)',
   'continent-seeded': 'Continent-Seeded',
@@ -381,6 +383,115 @@ svg.addEventListener('wheel', (ev) => {
 document.getElementById('zoom-in').addEventListener('click', () => zoomAt(1.35));
 document.getElementById('zoom-out').addEventListener('click', () => zoomAt(1 / 1.35));
 document.getElementById('zoom-reset').addEventListener('click', () => { state.zoom = 1; state.tx = 0; state.ty = 0; applyTransform(); });
+
+
+// ---- NSTY-601: Planets / Worlds tab + modal (lazy registry; same WorldConfig swap path) ----
+const worldsModal = document.getElementById('worlds-modal');
+const planetsList = document.getElementById('planets-list');
+const planetsStatus = document.getElementById('planets-status');
+const worlds = { loaded: false, registry: null, activeTab: 'planets', error: '' };
+
+async function loadPlanets() {
+  if (worlds.loaded) return worlds.registry;
+  try {
+    const res = await fetch(PLANETS_URL);
+    if (!res.ok) throw new Error(`planets registry ${res.status}`);
+    worlds.registry = await res.json();
+    worlds.loaded = true;
+  } catch (e) {
+    worlds.error = String(e);
+    if (planetsStatus) planetsStatus.textContent = 'Planet registry failed to load: ' + worlds.error;
+  }
+  return worlds.registry;
+}
+
+function renderPlanets(reg) {
+  if (!planetsList) return;
+  planetsList.replaceChildren();
+  const planets = reg?.planets ?? {};
+  for (const slug of Object.keys(planets)) {
+    const p = planets[slug];
+    const wc = p.worldConfig ?? {};
+    const card = document.createElement('div');
+    card.className = 'planet-card';
+    card.dataset.planet = slug;
+    card.style.cssText = 'border:1px solid var(--line);border-radius:10px;padding:10px;background:#132030;display:flex;flex-direction:column;gap:6px';
+    const h = document.createElement('h3');
+    h.textContent = p.name ?? slug;
+    h.style.cssText = 'margin:0;font-size:15px';
+    card.appendChild(h);
+    const meta = document.createElement('div');
+    meta.style.cssText = 'font-size:11px;color:var(--muted);line-height:1.5';
+    const gm = typeof wc.gravity === 'number' ? (wc.gravity / 100).toFixed(2) : '?';
+    meta.textContent = `${p.objects ?? 0} objects · gravity ${gm} m/s² · ${wc.temperatureC ?? '?'} C · O2 ${wc.oxygen ?? '?'} · air ${wc.airDensity ?? '?'}`;
+    card.appendChild(meta);
+    const a = document.createElement('a');
+    a.id = `planet-${slug}`;
+    a.className = 'btn';
+    a.href = `../index.html?engine=wasm&planet=${encodeURIComponent(slug)}`;
+    a.textContent = `Play ${p.name ?? slug}`;
+    a.style.cssText = 'display:block;text-align:center;padding:7px 8px;border-radius:8px;background:#2e9e5b;color:#04150b;text-decoration:none;font-weight:600;font-size:13px';
+    a.addEventListener('click', () => { state.lastAction = { type: 'planet', planet: slug, href: a.href }; });
+    card.appendChild(a);
+    planetsList.appendChild(card);
+  }
+  if (planetsStatus) {
+    planetsStatus.textContent = `${reg?.planetsTotal ?? 0} planet pack(s) · ${reg?.totalObjects ?? 0} objects · lazy-loaded WorldConfig bundles`;
+  }
+}
+
+function setWorldsTab(tab) {
+  worlds.activeTab = tab === 'forge' ? 'forge' : 'planets';
+  const isPlanets = worlds.activeTab === 'planets';
+  const tabPlanets = document.getElementById('worlds-tab-planets');
+  const tabForge = document.getElementById('worlds-tab-forge');
+  const panelPlanets = document.getElementById('worlds-panel-planets');
+  const panelForge = document.getElementById('worlds-panel-forge');
+  if (tabPlanets) {
+    tabPlanets.setAttribute('aria-selected', String(isPlanets));
+    tabPlanets.style.borderColor = isPlanets ? '#9fd3ff' : 'var(--line)';
+    tabPlanets.style.background = isPlanets ? '#24405a' : '#1d2c3b';
+  }
+  if (tabForge) {
+    tabForge.setAttribute('aria-selected', String(!isPlanets));
+    tabForge.style.borderColor = !isPlanets ? '#9fd3ff' : 'var(--line)';
+    tabForge.style.background = !isPlanets ? '#24405a' : '#1d2c3b';
+  }
+  if (panelPlanets) panelPlanets.hidden = !isPlanets;
+  if (panelForge) panelForge.hidden = isPlanets;
+}
+
+async function openWorlds(tab = 'planets') {
+  setWorldsTab(tab);
+  if (worldsModal && !worldsModal.open) {
+    if (typeof worldsModal.showModal === 'function') worldsModal.showModal();
+    else worldsModal.setAttribute('open', '');
+  }
+  const reg = await loadPlanets();
+  if (reg) renderPlanets(reg);
+  document.getElementById('tab-worlds')?.setAttribute('aria-selected', 'true');
+  return reg;
+}
+function closeWorlds() {
+  if (!worldsModal) return;
+  if (typeof worldsModal.close === 'function') worldsModal.close();
+  else worldsModal.removeAttribute('open');
+  document.getElementById('tab-worlds')?.setAttribute('aria-selected', 'false');
+}
+
+document.getElementById('open-worlds')?.addEventListener('click', () => { void openWorlds('planets'); });
+document.getElementById('tab-worlds')?.addEventListener('click', () => { void openWorlds('planets'); });
+document.getElementById('tab-earth')?.addEventListener('click', () => { closeWorlds(); });
+document.getElementById('close-worlds')?.addEventListener('click', () => closeWorlds());
+document.getElementById('worlds-tab-planets')?.addEventListener('click', () => setWorldsTab('planets'));
+document.getElementById('worlds-tab-forge')?.addEventListener('click', () => setWorldsTab('forge'));
+window.__nstyWorlds = {
+  open: openWorlds,
+  close: closeWorlds,
+  tab: (t) => setWorldsTab(t),
+  planets: () => worlds.registry,
+  listPlanets: () => Object.values(worlds.registry?.planets ?? {}).map((p) => ({ planet: p.planet, name: p.name, objects: p.objects, worldConfig: p.worldConfig })),
+};
 
 window.__earthAtlas = {
   state,

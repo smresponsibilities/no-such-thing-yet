@@ -1,0 +1,17 @@
+{
+  "name": "gasgiant.launch-glider__via-airship",
+  "situation": "gasgiant.launch-glider",
+  "solutionNouns": [
+    "airship"
+  ],
+  "seed": 641,
+  "steps": 3,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "airship",
+      "x": 650,
+      "y": 420
+    }
+  ]
+}

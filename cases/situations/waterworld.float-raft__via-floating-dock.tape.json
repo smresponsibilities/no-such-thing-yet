@@ -1,0 +1,17 @@
+{
+  "name": "waterworld.float-raft__via-floating-dock",
+  "situation": "waterworld.float-raft",
+  "solutionNouns": [
+    "floating dock"
+  ],
+  "seed": 631,
+  "steps": 60,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "floating dock",
+      "x": 650,
+      "y": 360
+    }
+  ]
+}
