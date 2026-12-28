@@ -2854,7 +2854,10 @@ impl World {
             if sl.joint_present {
                 if let Some(jd) = joint_def {
                     let parent_offset = if jd.kind == "rope" {
-                        links.last().map(|l: &RigLink| l.offset).unwrap_or([0.0, 0.0])
+                        links
+                            .last()
+                            .map(|l: &RigLink| l.offset)
+                            .unwrap_or([0.0, 0.0])
                     } else {
                         [0.0, 0.0]
                     };
@@ -2877,7 +2880,8 @@ impl World {
                                 builder
                             };
                             let handle =
-                                self.impulse_joints.insert(parent, body, builder.build(), true);
+                                self.impulse_joints
+                                    .insert(parent, body, builder.build(), true);
                             joint = Some(handle);
                         }
                         "rope" => {
@@ -2886,7 +2890,8 @@ impl World {
                                 .local_anchor1(point![adx, ady])
                                 .local_anchor2(point![0.0, 0.0]);
                             let handle =
-                                self.impulse_joints.insert(parent, body, builder.build(), true);
+                                self.impulse_joints
+                                    .insert(parent, body, builder.build(), true);
                             joint = Some(handle);
                         }
                         _ => {}
@@ -4575,7 +4580,11 @@ mod tests {
             extinguished_tick.is_some() && extinguished_tick.unwrap() <= 3,
             "vacuum must extinguish burning bodies within 3 ticks ({extinguished_tick:?})"
         );
-        let e = w.entities.iter().find(|e| e.id == 1).expect("wood still active");
+        let e = w
+            .entities
+            .iter()
+            .find(|e| e.id == 1)
+            .expect("wood still active");
         assert_eq!(e.burning, 0, "burning stops in vacuum");
         // 1 s at 0.16 g falls only ~0.8 m from y=0.4 (Earth 9 m/s^2 would have hit the ground).
         assert!(
@@ -4584,7 +4593,11 @@ mod tests {
             e.pos[1]
         );
         // No air drag or wind coupling in vacuum: x stays exactly where it spawned.
-        assert!((e.pos[0] - 1.5).abs() < 0.05, "x drift in vacuum: {}", e.pos[0]);
+        assert!(
+            (e.pos[0] - 1.5).abs() < 0.05,
+            "x drift in vacuum: {}",
+            e.pos[0]
+        );
     }
 
     #[test]
@@ -4611,13 +4624,21 @@ mod tests {
         let mut w = World::new(604, cfg);
         w.request_spawn_at("winged crate", [4.0, 1.6]);
         run_ticks(&mut w, 180);
-        let e = w.entities.iter().find(|e| e.id == 1).expect("glider active");
+        let e = w
+            .entities
+            .iter()
+            .find(|e| e.id == 1)
+            .expect("glider active");
         assert!(
             e.pos[1] < 4.0 && e.pos[1] > 0.5,
             "dense air + updrafts keep the winged body aloft (y={:.3})",
             e.pos[1]
         );
-        assert!(e.vel[1].abs() < 4.0, "vertical speed stays bounded: {:.3}", e.vel[1]);
+        assert!(
+            e.vel[1].abs() < 4.0,
+            "vertical speed stays bounded: {:.3}",
+            e.vel[1]
+        );
     }
 
     #[test]
@@ -4682,11 +4703,17 @@ mod tests {
         assert_eq!(w.loaded_chunk_count(), 0);
         w.request_spawn_at("tiny stone", [4.0, 1.0]);
         run_ticks(&mut w, 30);
-        assert!(!w.chunk_streaming, "no pan -> no streaming (legacy tapes unchanged)");
+        assert!(
+            !w.chunk_streaming,
+            "no pan -> no streaming (legacy tapes unchanged)"
+        );
         assert_eq!(w.camera_x, WORLD_W / 2.0);
         w.pan_camera(1.0);
         assert!(w.chunk_streaming, "first pan activates streaming");
-        assert!(w.loaded_chunk_count() >= 5, "chunk ground colliders are generated on demand");
+        assert!(
+            w.loaded_chunk_count() >= 5,
+            "chunk ground colliders are generated on demand"
+        );
         assert_eq!(w.camera_x, WORLD_W / 2.0 + 1.0);
     }
 
@@ -4695,13 +4722,21 @@ mod tests {
         let a = World::new(1, streaming_cfg());
         let b = World::new(2, streaming_cfg());
         for chunk in -20..80 {
-            assert_eq!(a.chunk_friction(chunk), b.chunk_friction(chunk), "same config/seed -> same friction for chunk {chunk}");
+            assert_eq!(
+                a.chunk_friction(chunk),
+                b.chunk_friction(chunk),
+                "same config/seed -> same friction for chunk {chunk}"
+            );
             let f = a.chunk_friction(chunk);
             assert!((0.03..=1.15).contains(&f), "friction bounded: {f}");
         }
         let mut c = World::new(1, streaming_cfg());
         c.config.terrain_profile.seed = 9999;
-        assert_ne!(a.chunk_friction(7), c.chunk_friction(7), "terrain seed changes chunk surface friction");
+        assert_ne!(
+            a.chunk_friction(7),
+            c.chunk_friction(7),
+            "terrain seed changes chunk surface friction"
+        );
         assert_ne!(World::chunk_hash(7701, 0), World::chunk_hash(7701, 1));
     }
 
@@ -4709,10 +4744,26 @@ mod tests {
     fn chunk_hibernation_restores_all_fields_exactly() {
         let mut w = World::new(603, streaming_cfg());
         let words = [
-            "tiny stone", "tiny crate", "tiny anvil", "tiny iron ball", "tiny rubber ball",
-            "tiny barrel", "tiny bucket", "tiny lantern", "tiny magnet", "tiny wheel",
-            "tiny wagon", "tiny cart", "tiny boat", "tiny sled", "tiny robot", "tiny tower",
-            "tiny fence", "tiny sign", "tiny flag", "tiny umbrella",
+            "tiny stone",
+            "tiny crate",
+            "tiny anvil",
+            "tiny iron ball",
+            "tiny rubber ball",
+            "tiny barrel",
+            "tiny bucket",
+            "tiny lantern",
+            "tiny magnet",
+            "tiny wheel",
+            "tiny wagon",
+            "tiny cart",
+            "tiny boat",
+            "tiny sled",
+            "tiny robot",
+            "tiny tower",
+            "tiny fence",
+            "tiny sign",
+            "tiny flag",
+            "tiny umbrella",
         ];
         for (i, word) in words.iter().enumerate() {
             w.request_spawn_at(word, [0.0, 0.3 + i as f32 * 0.18]);
@@ -4726,31 +4777,60 @@ mod tests {
         let saved: Vec<(u32, [f32; 2], f32, [f32; 2], f32, f32, f32, f32)> = w
             .entities
             .iter()
-            .map(|e| (e.id, e.pos, e.rot, e.vel, e.angvel, e.temperature_c, e.hp, e.traits.size))
+            .map(|e| {
+                (
+                    e.id,
+                    e.pos,
+                    e.rot,
+                    e.vel,
+                    e.angvel,
+                    e.temperature_c,
+                    e.hp,
+                    e.traits.size,
+                )
+            })
             .collect();
-        assert!(w.active_body_count() <= MAX_BODIES as usize);
+        assert!(w.active_body_count() <= MAX_BODIES);
         w.pan_camera(120.0);
         run_ticks(&mut w, 5);
         assert_eq!(w.entities.len(), 0, "all far entities hibernated");
         assert_eq!(w.hibernated_count(), 20);
-        assert_eq!(w.active_body_count(), 0, "hibernated entities hold zero Rapier bodies");
+        assert_eq!(
+            w.active_body_count(),
+            0,
+            "hibernated entities hold zero Rapier bodies"
+        );
         // Walk far right (50 chunks) and back.
         for _ in 0..50 {
             w.pan_camera(CHUNK_WIDTH);
             w.step();
-            assert!(w.active_body_count() <= MAX_BODIES as usize, "active bodies stay bounded");
-            assert!(w.loaded_chunk_count() <= 5, "only the camera neighbourhood of chunks stays loaded");
+            assert!(
+                w.active_body_count() <= MAX_BODIES,
+                "active bodies stay bounded"
+            );
+            assert!(
+                w.loaded_chunk_count() <= 5,
+                "only the camera neighbourhood of chunks stays loaded"
+            );
         }
         assert_eq!(w.camera_x, WORLD_W / 2.0 + 120.0 + 50.0 * CHUNK_WIDTH);
         w.set_camera_x(WORLD_W / 2.0);
-        assert_eq!(w.hibernated_count(), 0, "all original chunks restored on return");
+        assert_eq!(
+            w.hibernated_count(),
+            0,
+            "all original chunks restored on return"
+        );
         assert_eq!(w.entities.len(), 20, "all 20 original objects restored");
         let ids: Vec<u32> = w.entities.iter().map(|e| e.id).collect();
         let mut sorted = ids.clone();
         sorted.sort_unstable();
         assert_eq!(ids, sorted, "entities restored in sorted id order");
         for (id, pos, rot, vel, angvel, temp, hp, size) in saved {
-            let e = w.entities.iter().find(|e| e.id == id).expect("restored entity");
+            let e = w
+                .entities
+                .iter()
+                .find(|e| e.id == id)
+                .expect("restored entity");
             assert_eq!(e.pos, pos, "exact restored position for body {id}");
             assert_eq!(e.rot, rot, "exact restored rotation");
             assert_eq!(e.vel, vel, "exact restored velocity");
@@ -4760,9 +4840,12 @@ mod tests {
             assert_eq!(e.traits.size, size, "exact restored traits/scale");
         }
         assert!(w.peak_hibernated >= 20, "hibernation high-water tracked");
-        assert!(w.peak_active_bodies <= MAX_BODIES as usize);
+        assert!(w.peak_active_bodies <= MAX_BODIES);
         run_ticks(&mut w, 10);
-        assert!(w.entities.iter().all(|e| e.pos[0].is_finite() && e.pos[1].is_finite()));
+        assert!(w
+            .entities
+            .iter()
+            .all(|e| e.pos[0].is_finite() && e.pos[1].is_finite()));
     }
 
     #[test]
@@ -4770,7 +4853,12 @@ mod tests {
         let mut w = World::new(31, streaming_cfg());
         w.request_spawn_at("wheeled cart", [2.0, 0.8]);
         run_ticks(&mut w, 30);
-        let before = w.entities.iter().find(|e| e.id == 1).cloned().expect("cart");
+        let before = w
+            .entities
+            .iter()
+            .find(|e| e.id == 1)
+            .cloned()
+            .expect("cart");
         let rig = before.rig.as_ref().expect("wheeled cart has a rig");
         let link_count = rig.links.len();
         assert!(link_count > 0);
@@ -4787,22 +4875,39 @@ mod tests {
         let joint_count = rig.links.iter().filter(|l| l.joint.is_some()).count();
         w.set_camera_x(200.0);
         assert_eq!(w.hibernated_count(), 1);
-        assert_eq!(w.active_body_count(), 0, "rig bodies removed while hibernated");
+        assert_eq!(
+            w.active_body_count(),
+            0,
+            "rig bodies removed while hibernated"
+        );
         w.set_camera_x(WORLD_W / 2.0);
-        let after = w.entities.iter().find(|e| e.id == 1).expect("cart restored");
+        let after = w
+            .entities
+            .iter()
+            .find(|e| e.id == 1)
+            .expect("cart restored");
         let arig = after.rig.as_ref().expect("rig state restored");
         assert_eq!(arig.kind, rig.kind);
         assert_eq!(arig.scale, rig.scale);
         assert_eq!(arig.walk, rig.walk);
         assert_eq!(arig.lift, rig.lift);
         assert_eq!(arig.links.len(), link_count);
-        assert_eq!(arig.links.iter().filter(|l| l.joint.is_some()).count(), joint_count);
+        assert_eq!(
+            arig.links.iter().filter(|l| l.joint.is_some()).count(),
+            joint_count
+        );
         for (link, &(pos, vel)) in arig.links.iter().zip(link_saved.iter()) {
             let b = &w.bodies[link.body];
             let t = b.translation();
             let v = b.linvel();
-            assert!((t.x - pos[0]).abs() < 1e-6 && (t.y - pos[1]).abs() < 1e-6, "link position restored");
-            assert!((v.x - vel[0]).abs() < 1e-6 && (v.y - vel[1]).abs() < 1e-6, "link velocity restored");
+            assert!(
+                (t.x - pos[0]).abs() < 1e-6 && (t.y - pos[1]).abs() < 1e-6,
+                "link position restored"
+            );
+            assert!(
+                (v.x - vel[0]).abs() < 1e-6 && (v.y - vel[1]).abs() < 1e-6,
+                "link velocity restored"
+            );
         }
     }
 
@@ -4811,7 +4916,9 @@ mod tests {
         let mut w = World::new(604, streaming_cfg());
         for i in 0..20 {
             w.request_spawn_at("tiny stone", [0.0, 0.3 + i as f32 * 0.18]);
-            if i % 6 == 5 { w.step(); }
+            if i % 6 == 5 {
+                w.step();
+            }
         }
         run_ticks(&mut w, 20);
         for chunk in 1..=50 {
@@ -4819,38 +4926,61 @@ mod tests {
             // Spawn two objects at the new camera location along the way.
             w.request_spawn_at("tiny crate", [w.camera_x, 2.0]);
             w.request_spawn_at("tiny anvil", [w.camera_x + 0.4, 2.0]);
-            for _ in 0..3 { w.step(); }
-            assert!(w.active_body_count() <= MAX_BODIES as usize, "chunk {chunk}: {} active bodies", w.active_body_count());
+            for _ in 0..3 {
+                w.step();
+            }
+            assert!(
+                w.active_body_count() <= MAX_BODIES,
+                "chunk {chunk}: {} active bodies",
+                w.active_body_count()
+            );
             assert!(w.loaded_chunk_count() <= 5);
         }
-        assert!(w.hibernated_count() >= 20, "originals hibernated on the way out");
+        assert!(
+            w.hibernated_count() >= 20,
+            "originals hibernated on the way out"
+        );
         for _ in 0..50 {
             w.pan_camera(-CHUNK_WIDTH);
             w.step();
         }
-        assert!((w.camera_x - WORLD_W / 2.0).abs() < 1e-4, "camera back at x=0 chunk");
-        assert!(w.hibernated_count() >= 20, "along-way objects stay hibernated behind us");
+        assert!(
+            (w.camera_x - WORLD_W / 2.0).abs() < 1e-4,
+            "camera back at x=0 chunk"
+        );
+        assert!(
+            w.hibernated_count() >= 20,
+            "along-way objects stay hibernated behind us"
+        );
         let originals: Vec<&Entity> = w.entities.iter().filter(|e| e.id <= 20).collect();
         assert_eq!(originals.len(), 20, "all 20 originals restored");
-        assert!(w.peak_active_bodies <= MAX_BODIES as usize);
+        assert!(w.peak_active_bodies <= MAX_BODIES);
         // Determinism: the same walk in a second world ends with the same step hash.
         let h1 = w.snapshot().step_hash;
         let mut w2 = World::new(604, streaming_cfg());
         for i in 0..20 {
             w2.request_spawn_at("tiny stone", [0.0, 0.3 + i as f32 * 0.18]);
-            if i % 6 == 5 { w2.step(); }
+            if i % 6 == 5 {
+                w2.step();
+            }
         }
         run_ticks(&mut w2, 20);
         for _ in 1..=50 {
             w2.pan_camera(CHUNK_WIDTH);
             w2.request_spawn_at("tiny crate", [w2.camera_x, 2.0]);
             w2.request_spawn_at("tiny anvil", [w2.camera_x + 0.4, 2.0]);
-            for _ in 0..3 { w2.step(); }
+            for _ in 0..3 {
+                w2.step();
+            }
         }
         for _ in 0..50 {
             w2.pan_camera(-CHUNK_WIDTH);
             w2.step();
         }
-        assert_eq!(h1, w2.snapshot().step_hash, "long-walk step hash is deterministic");
+        assert_eq!(
+            h1,
+            w2.snapshot().step_hash,
+            "long-walk step hash is deterministic"
+        );
     }
 }

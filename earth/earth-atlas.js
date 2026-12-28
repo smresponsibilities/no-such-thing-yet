@@ -560,7 +560,7 @@ async function updateForge() {
     forgeState.phrase = phrase;
     forgeState.hash = hash;
     forgeState.url = playWorldBaseUrl() + hash;
-    (window as any).__nstyLastWorldUrl = forgeState.url;
+    window.__nstyLastWorldUrl = forgeState.url;
     renderForgeReadout(world);
     if (forgeStatus) forgeStatus.textContent = `Link ready: ${hash} · same phrase always gives the same world`;
   } catch (e) {

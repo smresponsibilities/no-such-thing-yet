@@ -343,7 +343,7 @@ else {
     });
     bridge.onError((m) => { status.dataset.error = m; });
     bridge.start();
-    if (bootRegion)
+    if (bootRegion?.bundle)
         bridge.registerPack(JSON.stringify(bootRegion.bundle));
     // NSTY-603: chunk/camera HUD + horizontal pan controls (A/D, arrows, middle-drag, two-finger pan).
     const cameraHud = document.getElementById('camera-hud');
@@ -488,6 +488,7 @@ else {
         replayTick += n;
     };
     window.__nstySnapshot = () => bridge.snapshot();
+    window.__nstyParts = () => latestParts.map((p) => ({ x: p.x, y: p.y, flags: p.flags }));
     // NSTY-502: compatibility banner, Copy Replay Link, and `#r=` scripted playback.
     const bannerEl = document.getElementById('replay-banner');
     if (bannerEl && replayBanner) {

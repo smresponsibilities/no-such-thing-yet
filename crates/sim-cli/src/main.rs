@@ -190,7 +190,7 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> (TapeReport, World) {
         for p in &tape.camera_pans {
             if p.tick == step {
                 match p.x {
-                    Some(x) => w.set_camera_x(x as f32),
+                    Some(x) => w.set_camera_x(x),
                     None => w.pan_camera(p.dx),
                 }
             }

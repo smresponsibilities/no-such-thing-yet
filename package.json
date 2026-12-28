@@ -23,7 +23,8 @@
     "qa:contact-sheet": "node tools/contact-sheet-qa.mjs --all",
     "test:browser:v03": "node tests/browser/v03-forge.spec.mjs",
     "test:browser:v04": "node tests/browser/v04-earth.spec.mjs",
-    "test:browser:v05": "node tests/browser/v05-growth.spec.mjs"
+    "test:browser:v05": "node tests/browser/v05-growth.spec.mjs",
+    "test:browser:v10": "node tests/browser/v10-planets-chunks.spec.mjs"
   },
   "devDependencies": {
     "omggif": "^1.0.10",

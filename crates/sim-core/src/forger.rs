@@ -376,7 +376,7 @@ mod tests {
         assert!(c.gravity >= 49.0 && c.gravity <= 2450.0);
         assert!(c.temperature_c >= -100.0 && c.temperature_c <= 400.0);
         assert!(c.oxygen >= 0.0 && c.oxygen <= 0.35);
-        assert!(c.air_density >= 0.0 && c.air_density <=3.0);
+        assert!(c.air_density >= 0.0 && c.air_density <= 3.0);
         assert!(c.wind >= 0.0 && c.wind <= 1500.0);
         assert!(c.terrain_profile.roughness >= 0.0 && c.terrain_profile.roughness <= 0.8);
         assert!(c.terrain_profile.water_level >= 0.0 && c.terrain_profile.water_level <= 3.0);
@@ -397,7 +397,11 @@ mod tests {
     #[test]
     fn keyword_examples_are_physical() {
         let low = forge_phrase("low-g monsoon canyon");
-        assert!(low.config.gravity <= 200.0, "low-g gravity is light: {}", low.config.gravity);
+        assert!(
+            low.config.gravity <= 200.0,
+            "low-g gravity is light: {}",
+            low.config.gravity
+        );
         assert!(low.keywords.iter().any(|k| k == "low-g"));
         assert!(low.keywords.iter().any(|k| k == "monsoon"));
         assert!(low.keywords.iter().any(|k| k == "canyon"));
@@ -410,7 +414,10 @@ mod tests {
         assert!(heavy.config.gravity >= 4.0 * 80.0 / 2.0);
         assert!(heavy.config.temperature_c <= -30.0);
         assert!(heavy.config.terrain_profile.water_level >= 2.2);
-        assert_eq!(heavy.config.terrain_profile.surface_material, SurfaceMaterial::Ice);
+        assert_eq!(
+            heavy.config.terrain_profile.surface_material,
+            SurfaceMaterial::Ice
+        );
     }
 
     #[test]
@@ -422,31 +429,96 @@ mod tests {
         for v in vectors {
             let phrase = v["phrase"].as_str().unwrap();
             let got = forge_phrase(phrase);
-            assert_eq!(got.world_id, v["worldId"].as_str().unwrap(), "worldId for {phrase:?}");
+            assert_eq!(
+                got.world_id,
+                v["worldId"].as_str().unwrap(),
+                "worldId for {phrase:?}"
+            );
             let want = &v["config"];
             let g = &got.config;
-            assert_eq!(g.gravity, want["gravity"].as_f64().unwrap() as f32, "gravity {phrase:?}");
-            assert_eq!(g.temperature_c, want["temperatureC"].as_f64().unwrap() as f32, "temp {phrase:?}");
-            assert_eq!(g.wind, want["wind"].as_f64().unwrap() as f32, "wind {phrase:?}");
-            assert_eq!(g.air_density, want["airDensity"].as_f64().unwrap() as f32, "air {phrase:?}");
-            assert_eq!(g.oxygen, want["oxygen"].as_f64().unwrap() as f32, "o2 {phrase:?}");
+            assert_eq!(
+                g.gravity,
+                want["gravity"].as_f64().unwrap() as f32,
+                "gravity {phrase:?}"
+            );
+            assert_eq!(
+                g.temperature_c,
+                want["temperatureC"].as_f64().unwrap() as f32,
+                "temp {phrase:?}"
+            );
+            assert_eq!(
+                g.wind,
+                want["wind"].as_f64().unwrap() as f32,
+                "wind {phrase:?}"
+            );
+            assert_eq!(
+                g.air_density,
+                want["airDensity"].as_f64().unwrap() as f32,
+                "air {phrase:?}"
+            );
+            assert_eq!(
+                g.oxygen,
+                want["oxygen"].as_f64().unwrap() as f32,
+                "o2 {phrase:?}"
+            );
             let tp = &g.terrain_profile;
-            assert_eq!(tp.seed, want["terrainProfile"]["seed"].as_u64().unwrap() as u32, "seed {phrase:?}");
-            assert_eq!(tp.roughness, want["terrainProfile"]["roughness"].as_f64().unwrap() as f32, "rough {phrase:?}");
-            assert_eq!(tp.water_level, want["terrainProfile"]["waterLevel"].as_f64().unwrap() as f32, "water {phrase:?}");
+            assert_eq!(
+                tp.seed,
+                want["terrainProfile"]["seed"].as_u64().unwrap() as u32,
+                "seed {phrase:?}"
+            );
+            assert_eq!(
+                tp.roughness,
+                want["terrainProfile"]["roughness"].as_f64().unwrap() as f32,
+                "rough {phrase:?}"
+            );
+            assert_eq!(
+                tp.water_level,
+                want["terrainProfile"]["waterLevel"].as_f64().unwrap() as f32,
+                "water {phrase:?}"
+            );
             assert_eq!(
                 tp.surface_material.as_str(),
                 want["terrainProfile"]["surfaceMaterial"].as_str().unwrap(),
                 "material {phrase:?}"
             );
             let wx = &g.weather;
-            assert_eq!(wx.rain_rate, want["weather"]["rainRate"].as_f64().unwrap() as f32, "rain {phrase:?}");
-            assert_eq!(wx.wind_gust, want["weather"]["windGust"].as_f64().unwrap() as f32, "gust {phrase:?}");
-            assert_eq!(wx.ambient_lightning, want["weather"]["ambientLightning"].as_f64().unwrap() as f32, "light {phrase:?}");
-            assert_eq!(wx.thermal_updraft, want["weather"]["thermalUpdraft"].as_f64().unwrap() as f32, "updraft {phrase:?}");
-            assert_eq!(got.sky_token, v["skyToken"].as_str().unwrap(), "sky {phrase:?}");
-            assert_eq!(got.surface_token, v["surfaceToken"].as_str().unwrap(), "surface {phrase:?}");
-            let kw: Vec<String> = v["keywords"].as_array().unwrap().iter().map(|k| k.as_str().unwrap().to_string()).collect();
+            assert_eq!(
+                wx.rain_rate,
+                want["weather"]["rainRate"].as_f64().unwrap() as f32,
+                "rain {phrase:?}"
+            );
+            assert_eq!(
+                wx.wind_gust,
+                want["weather"]["windGust"].as_f64().unwrap() as f32,
+                "gust {phrase:?}"
+            );
+            assert_eq!(
+                wx.ambient_lightning,
+                want["weather"]["ambientLightning"].as_f64().unwrap() as f32,
+                "light {phrase:?}"
+            );
+            assert_eq!(
+                wx.thermal_updraft,
+                want["weather"]["thermalUpdraft"].as_f64().unwrap() as f32,
+                "updraft {phrase:?}"
+            );
+            assert_eq!(
+                got.sky_token,
+                v["skyToken"].as_str().unwrap(),
+                "sky {phrase:?}"
+            );
+            assert_eq!(
+                got.surface_token,
+                v["surfaceToken"].as_str().unwrap(),
+                "surface {phrase:?}"
+            );
+            let kw: Vec<String> = v["keywords"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|k| k.as_str().unwrap().to_string())
+                .collect();
             assert_eq!(got.keywords, kw, "keywords {phrase:?}");
         }
     }
