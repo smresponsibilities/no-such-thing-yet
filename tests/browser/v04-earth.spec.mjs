@@ -92,7 +92,8 @@ try {
     assert.equal(atlasInfo.countries, 195, '195 ISO-2 country polygons drawn');
     assert.ok(atlasInfo.landmasses >= 1, 'Antarctica landmass polygon drawn');
     assert.equal(atlasInfo.playable, 5, '5 playable country paths (in, jp, br, us, eg)');
-    assert.ok(atlasInfo.seeded > 0 && atlasInfo.unmapped > 0, 'seeded and unmapped regions present');
+    assert.equal(atlasInfo.seeded, 190, '190 continent-seeded country polygons');
+    assert.equal(atlasInfo.unmapped, 0, 'zero unmapped polygons: all 195 map to a continent');
     assert.deepEqual(atlasInfo.buttons, CONTINENTS, '7 continent buttons in order');
     assert.ok(atlasInfo.stats.includes('Country Packs: 5 / 195'), `atlas stats show Country Packs: 5 / 195 (${atlasInfo.stats})`);
     assert.ok(/Continent-Seeded: \d+/.test(atlasInfo.stats), `atlas stats show the continent-seeded count (${atlasInfo.stats})`);
@@ -136,18 +137,20 @@ try {
     const reset = await page.evaluate(() => ({ zoom: window.__earthAtlas.state.zoom, tx: window.__earthAtlas.state.tx, ty: window.__earthAtlas.state.ty }));
     assert.deepEqual(reset, { zoom: 1, tx: 0, ty: 0 }, 'zoom reset restores the default view');
 
-    // Click an unmapped country (au): forge claim link + continent defaults link.
-    await page.locator('path.country[data-iso2="au"]').click({ force: true });
-    const unmapped = await page.evaluate(() => ({
+    // Click a continent-seeded country (au): continent defaults play link + forge claim CTA.
+    const au = await page.evaluate(() => window.__earthAtlas.select('au'));
+    const auInfo = await page.evaluate(() => ({
       lastAction: window.__earthAtlas.state.lastAction,
+      status: document.querySelector('#info .status')?.textContent,
       links: [...document.querySelectorAll('#info a.btn')].map((a) => ({ text: a.textContent, href: a.getAttribute('href') })),
     }));
-    assert.equal(unmapped.lastAction.type, 'unmapped', 'au is unmapped');
-    assert.equal(unmapped.lastAction.iso2, 'au');
-    assert.ok(unmapped.lastAction.forgeHref.includes('/forge/?country=au'), `forge href carries country=au (${unmapped.lastAction.forgeHref})`);
-    assert.ok(unmapped.links.some((l) => l.href.includes('/forge/?country=au')), 'info panel renders the /forge/?country=au link');
-    assert.ok(unmapped.links.some((l) => l.href.includes('index.html?engine=wasm&continent=oceania')), 'unmapped country offers continent defaults');
-    results.push('desktop atlas: mouse zoom/pan/reset + unmapped au -> /forge/?country=au');
+    assert.equal(au.type, 'navigate', 'au inherits oceania biome playability');
+    assert.equal(au.iso2, 'au');
+    assert.equal(auInfo.status, 'Continent-Seeded');
+    assert.ok(au.href.includes('index.html?engine=wasm&continent=oceania'), `au plays with oceania defaults (${au.href})`);
+    assert.ok(auInfo.links.some((l) => l.href.includes('/forge/?country=au')), 'info panel renders the /forge/?country=au link');
+    assert.ok(auInfo.links.some((l) => l.href.includes('index.html?engine=wasm&continent=oceania')), 'au offers continent defaults');
+    results.push('desktop atlas: mouse zoom/pan/reset + au -> oceania defaults + /forge/?country=au');
 
     // Screenshot the Earth Atlas before leaving (re-select the continent view for a clean atlas shot).
     await page.evaluate(() => window.__earthAtlas.select('au'));

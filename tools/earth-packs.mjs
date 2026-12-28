@@ -173,7 +173,8 @@ export function buildEarthRegistry(root, packs, atlasCountries = null) {
   for (const [iso2, meta] of Object.entries(isoCountries).sort((a, b) => a[0].localeCompare(b[0]))) {
     const cp = byCountry.get(iso2);
     const cont = continents[meta.continent];
-    const seeded = !cp && cont?.status !== 'unmapped' && (cont?.seeds ?? []).includes(iso2);
+    // Every non-country-pack polygon inherits its parent continent pack when that continent exists.
+    const seeded = !cp && cont?.status !== 'unmapped';
     const status = cp ? 'playable' : seeded ? 'continent-seeded' : 'unmapped';
     countries[iso2] = {
       iso2,
@@ -246,7 +247,8 @@ export function buildEarthCoverage(root, packs) {
       .sort((a, b) => a[0].localeCompare(b[0]));
     for (const [iso2, meta] of entries) {
       const pp = byCountry.get(iso2);
-      const isSeeded = !pp && !!cp && seeds.has(iso2);
+      // Full parent-continent inheritance: all 190 non-country-pack polygons get continent biome playability.
+      const isSeeded = !pp && !!cp;
       const status = pp ? 'playable' : isSeeded ? 'continent-seeded' : 'unmapped';
       if (pp) playable++; else if (isSeeded) seeded++; else unmapped++;
       const cHandles = pp ? handles(pp.manifest?.contributors) : isSeeded ? cpHandles : [];
