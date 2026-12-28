@@ -1,0 +1,21 @@
+{
+  "name": "chunk_long_walk",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "seed": 603,
+    "tick": 160,
+    "rngDraws": 0,
+    "stepHash": "2402131f996d9bc4",
+    "entityCount": 20,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 104,
+    "spawn": 32,
+    "unmapped_word": 1
+  },
+  "eventsTotal": 137
+}

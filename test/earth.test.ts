@@ -38,14 +38,24 @@ const registry = JSON.parse(fs.readFileSync('dist/packs/earth-registry.json', 'u
 assert.equal(registry.countriesTotal, 195, 'registry lists 195 ISO-2 countries');
 assert.equal(registry.countriesMapped, 5, 'countriesMapped counts only strict ISO-2 country packs');
 assert.equal(registry.playableCountries, 5, 'playableCountries matches countriesMapped');
-assert.equal(registry.continentSeeded, 36, '36 countries are continent-seeded, separate from country packs');
+assert.equal(registry.continentSeeded, 190, 'all 190 non-country-pack countries inherit their parent continent pack');
+assert.equal(registry.unmappedCountries, 0, 'no ISO-2 polygon is left without a continent biome');
 assert.equal(registry.countriesMapped + registry.continentSeeded + registry.unmappedCountries, 195, 'mapped + seeded + unmapped = 195');
 assert.equal(Object.keys(registry.regions.continents).length, 7, 'registry lists 7 continents');
-for (const iso2 of Object.keys(isoDoc.countries)) {
-  assert.ok(registry.regions.countries[iso2], `registry has ${iso2}`);
-  assert.ok(['playable', 'continent-seeded', 'unmapped'].includes(registry.regions.countries[iso2].status));
-  assert.ok(['playable', 'continent-seeded', 'unmapped'].includes(registry.regions.continents[registry.regions.countries[iso2].continent].status));
+const coveredContinents = new Set<string>();
+for (const [iso2, meta] of Object.entries<any>(isoDoc.countries)) {
+  const entry = registry.regions.countries[iso2];
+  assert.ok(entry, `registry has ${iso2}`);
+  assert.equal(entry.continent, meta.continent, `${iso2}: mapped to its parent continent ${meta.continent}`);
+  assert.ok(['playable', 'continent-seeded'].includes(entry.status), `${iso2}: has continent biome playability (${entry.status})`);
+  assert.ok(registry.regions.continents[meta.continent].packId, `${meta.continent}: continent pack is live`);
+  assert.equal(entry.continentPackId, registry.regions.continents[meta.continent].packId);
+  coveredContinents.add(meta.continent);
 }
+assert.equal(coveredContinents.size, 6, 'all six country-bearing continents covered by the 195 polygons');
+assert.equal(registry.regions.continents.antarctica.status, 'continent-seeded', 'Antarctica is the 7th covered continent');
+assert.equal(registry.regions.countries.au.continent, 'oceania', 'Australia maps to oceania');
+assert.equal(registry.regions.countries.au.status, 'continent-seeded', 'Australia inherits the oceania biome');
 
 // --- 3. Temp-workspace test: drop a synthetic packs/earth/europe/is/ folder, run build:packs, zero engine changes ---
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nsty-earth-'));
@@ -63,6 +73,7 @@ try {
   if (before.regions.countries.is.status === 'playable') {
     throw new Error('fixture assumption failed: Iceland is already playable in the source tree');
   }
+  assert.equal(before.regions.countries.is.status, 'continent-seeded', 'Iceland starts continent-seeded by europe');
   const isDir = path.join(tmp, 'packs', 'earth', 'europe', 'is');
   fs.mkdirSync(isDir, { recursive: true });
   const wc = { gravity: 900, temperatureC: 4, wind: 0, airDensity: 1, oxygen: 1,
@@ -93,7 +104,8 @@ try {
   assert.equal(after.regions.countries.is.status, 'playable', 'Iceland flips to Playable automatically');
   assert.equal(after.regions.countries.is.packId, 'country:is');
   assert.equal(after.countriesMapped, 6, 'countriesMapped becomes 6 with the synthetic Iceland country pack');
-  assert.equal(after.continentSeeded, 36, 'continent-seeded count is unchanged (Iceland was unmapped before)');
+  assert.equal(after.continentSeeded, 189, 'Iceland moves from continent-seeded to playable');
+  assert.equal(after.unmappedCountries, 0, 'still zero unmapped polygons');
   assert.equal(after.countriesMapped + after.continentSeeded + after.unmappedCountries, 195, 'coverage totals stay 195');
   // Atlas compiled into dist/packs/earth/europe/is/.
   const atlasJson = path.join(tmp, 'dist', 'packs', 'earth', 'europe', 'is', 'atlas.json');

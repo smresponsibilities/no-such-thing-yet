@@ -438,7 +438,7 @@ try {
     await page.locator('#coverage-breakdown summary').click();
     const continentRows = await page.locator('#coverage-continents button').evaluateAll((els) => els.map((e) => e.innerText));
     assert.equal(continentRows.length, 7, 'all 7 continents listed in the coverage breakdown');
-    assert.ok(continentRows.some((t) => t.startsWith('Asia') && t.includes('2 playable') && t.includes('6 seeded') && t.includes('@nsty-v0.4-pack-generator')), JSON.stringify(continentRows));
+    assert.ok(continentRows.some((t) => t.startsWith('Asia') && t.includes('2 playable') && t.includes('45 seeded') && t.includes('@nsty-v0.4-pack-generator')), JSON.stringify(continentRows));
     const handles = await page.locator('#coverage-contributors span').evaluateAll((els) => els.map((e) => e.dataset.handle));
     assert.ok(handles.includes('nsty-v0.4-pack-generator'), JSON.stringify(handles));
     assert.equal(new Set(handles).size, handles.length, 'contributor wall handles are deduplicated');
@@ -454,7 +454,7 @@ try {
     const infoPk = await page.locator('#info').innerText();
     assert.ok(infoPk.includes('Contributors: @nsty-v0.4-pack-generator'), infoPk);
 
-    // An unmapped country (Australia -> oceania) offers the Forge claim CTA.
+    // A continent-seeded country (Australia -> oceania) offers continent defaults + the Forge claim CTA.
     await page.evaluate(() => window.__earthAtlas.select('au'));
     const forgeHrefs = await page.locator('#info a').evaluateAll((els) => els.map((a) => a.getAttribute('href')));
     assert.ok(forgeHrefs.some((h) => h && h.includes('/forge/?country=au')), JSON.stringify(forgeHrefs));
@@ -465,8 +465,8 @@ try {
       au: window.__earthAtlas.coverageFor('au'),
     }));
     assert.equal(cov.mapped, 5);
-    assert.equal(cov.seeded, 36);
-    assert.equal(cov.au.status, 'unmapped');
+    assert.equal(cov.seeded, 190);
+    assert.equal(cov.au.status, 'continent-seeded');
     assert.equal(cov.au.continent, 'oceania');
     assert.equal(cov.au.forgeUrl, '/forge/?country=au');
     assert.deepEqual(external, [], 'Earth Atlas + coverage board make zero external/GitHub API requests');

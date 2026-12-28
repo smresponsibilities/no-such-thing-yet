@@ -1074,15 +1074,15 @@ mod tests {
         );
         assert!(a.count_cell(ICE) > 0);
 
-        // Moon: 20 C, 0% O2 -> fire dies in <= 3 ticks.
-        let moon = cfg(20.0, 0.0);
+        // Low-O2 (vacuum) world: 20 C, 0% O2 -> fire dies in <= 3 ticks.
+        let low_o2 = cfg(20.0, 0.0);
         let mut m = CellularGrid::new(20.0);
         for x in 10..20 {
             m.set_cell(x, 80, FIRE);
         }
         let mut ticks_to_die = None;
         for t in 0..3 {
-            m.step(1.0 / 60.0, &moon, t as u64);
+            m.step(1.0 / 60.0, &low_o2, t as u64);
             if m.count_cell(FIRE) == 0 {
                 ticks_to_die = Some(t + 1);
                 break;
@@ -1090,7 +1090,7 @@ mod tests {
         }
         assert!(
             ticks_to_die.is_some(),
-            "Moon fire must extinguish within 3 ticks"
+            "vacuum fire must extinguish within 3 ticks"
         );
         // Water contact also extinguishes fire.
         let mut w = CellularGrid::new(20.0);

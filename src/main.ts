@@ -9,6 +9,7 @@ import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
 import type { LexiconContext } from './lexicon.js';
 import { PackLoader } from './region-packs.js';
+import { parseWorldHash, forgePhrase } from './world/forger.js';
 import {
   encodeReplay,
   parseReplayHash,
@@ -31,12 +32,18 @@ const benchMode = params.get('bench');
 // NSTY-403: optional region activation. Both params stay absent from the default boot path.
 let countryParam = (params.get('country') || '').trim().toLowerCase();
 let continentParam = (params.get('continent') || '').trim().toLowerCase();
+// NSTY-601: lazy planet activation via ?planet=<slug> (same WorldConfig swap path as regions).
+const planetParam = (params.get('planet') || '').trim().toLowerCase();
 // Default engine stays the v0.0.2 JS/Canvas2D core. The new pipeline mounts only behind ?engine=wasm (or ?bench=...).
 const useWasmPipeline = params.get('engine') === 'wasm' || !!benchMode;
 // NSTY-502: `#r=...` replay links carry the world + seed; parse before region resolution.
 const replayHashPresent = typeof location !== 'undefined' && location.hash.startsWith('#r=');
 const replayParsed = replayHashPresent ? parseReplayHash(location.hash) : null;
 const replayBoot: Replay | null = replayParsed?.ok && replayParsed.replay ? replayParsed.replay : null;
+// NSTY-602: `#w=...` forge links carry a phrase; parse before region resolution.
+const worldHashPresent = typeof location !== 'undefined' && location.hash.startsWith('#w=');
+const worldParsed = worldHashPresent ? parseWorldHash(location.hash) : null;
+const worldBoot = worldParsed?.ok ? worldParsed : null;
 const replayBanner = replayBoot
   ? (replayParsed?.compatible ? '' : MISMATCH_BANNER)
   : (replayHashPresent ? INVALID_BANNER : '');
@@ -94,11 +101,48 @@ if (!useWasmPipeline) {
   const packLoader = new PackLoader(lexicon, guestScratch, (url) => fetch(url) as any, import.meta.url);
   const loadPack = (packId: string) => packLoader.load(packId);
 
-  type ActiveRegion = { packId: string; bundle: any; country: string | null; continent: string | null };
+  type ActiveRegion = { packId: string; bundle: any; country: string | null; continent: string | null; planet: string | null; forged?: { phrase: string; worldId: string; hash: string; skyToken: string; surfaceToken: string; keywords: string[] } | null; worldConfig?: any };
   let activeRegion: ActiveRegion | null = null;
-  // ?country=<iso2> / ?continent=<name>: resolve the lazy pack bundle + WorldConfig before worker init.
+  // ?planet=<slug> / ?country=<iso2> / ?continent=<name>: resolve the lazy pack bundle + WorldConfig before worker init.
   async function resolveRegion(): Promise<ActiveRegion | null> {
-    if (!countryParam && !continentParam) return null;
+    if (worldBoot) {
+      activeRegion = {
+        packId: worldBoot.world.worldId,
+        bundle: null,
+        country: null,
+        continent: null,
+        planet: null,
+        worldConfig: worldBoot.world.config,
+        forged: {
+          phrase: worldBoot.phrase,
+          worldId: worldBoot.world.worldId,
+          hash: worldBoot.hash,
+          skyToken: worldBoot.world.skyToken,
+          surfaceToken: worldBoot.world.surfaceToken,
+          keywords: worldBoot.world.keywords,
+        },
+      };
+      lexiconCtx = {};
+      return activeRegion;
+    }
+    if (!planetParam && !countryParam && !continentParam) return null;
+    if (planetParam) {
+      try {
+        const regRes = await fetch(new URL('./packs/planets-registry.json', import.meta.url).href).catch(() => null);
+        const reg: any = regRes && regRes.ok ? await regRes.json().catch(() => null) : null;
+        const meta = reg?.planets?.[planetParam];
+        const prefix = typeof meta?.bundle === 'string' ? meta.bundle.replace(/\/pack\.json$/, '') : '';
+        if (!prefix) return null;
+        const info = await packLoader.load(prefix);
+        const bundle = info.bundle;
+        if (!bundle) return null;
+        activeRegion = { packId: prefix, bundle, country: null, continent: null, planet: meta?.planet ?? planetParam };
+        lexiconCtx = {};
+        return activeRegion;
+      } catch {
+        return null;
+      }
+    }
     let prefix = '';
     const country: string | null = countryParam || null;
     let continent: string | null = continentParam || null;
@@ -121,7 +165,7 @@ if (!useWasmPipeline) {
       const info = await packLoader.load(prefix);
       const bundle = info.bundle;
       if (!bundle) return null;
-      activeRegion = { packId: prefix, bundle, country, continent: bundle.continent ?? continent };
+      activeRegion = { packId: prefix, bundle, country, continent: bundle.continent ?? continent, planet: null };
       lexiconCtx = {
         country: activeRegion.country ?? undefined,
         continent: activeRegion.continent ?? undefined,
@@ -132,7 +176,7 @@ if (!useWasmPipeline) {
     }
   }
   function startWasmPipeline(bootRegion: ActiveRegion | null): void {
-  const bootConfig = bootRegion?.bundle?.worldConfig ?? undefined;
+  const bootConfig = worldBoot ? worldBoot.world.config : (bootRegion?.bundle?.worldConfig ?? undefined);
 
   (window as any).__nstyLexicon = {
     parse: (text: string, ctx?: LexiconContext) => lexicon.parse(text, ctx ?? lexiconCtx),
@@ -143,10 +187,19 @@ if (!useWasmPipeline) {
       packId: activeRegion.packId,
       country: activeRegion.country,
       continent: activeRegion.continent,
-      worldConfig: activeRegion.bundle?.worldConfig ?? null,
+      planet: activeRegion.planet,
+      forged: activeRegion.forged ?? null,
+      worldConfig: activeRegion.worldConfig ?? activeRegion.bundle?.worldConfig ?? null,
       situations: activeRegion.bundle?.situations ?? [],
     } : null),
     packAtlas: (packId?: string) => packLoader.packAtlas(packId ?? activeRegion?.packId ?? ''),
+  };
+  (window as any).__nstyWorld = {
+    active: () => (activeRegion?.forged ? { ...activeRegion.forged } : (planetParam ? { planet: planetParam } : null)),
+    forge: (phrase: string) => forgePhrase(phrase),
+    hashPresent: worldHashPresent,
+    hashValid: !!worldBoot,
+    error: worldHashPresent && !worldBoot ? 'invalid #w= world link' : '',
   };
   const audio = new FoleySynth();
   let framesRendered = 0;
@@ -253,6 +306,7 @@ if (!useWasmPipeline) {
     onFrame: (parts, meta) => {
       latestParts = parts;
       latestStats = meta.stats;
+      updateCameraHud(meta.stats);
       gridRevision = meta.gridRevision ?? gridRevision;
       // Copy the grid pixels only when the cellular grid is active; the buffer returns to the worker after onFrame.
       latestGrid = meta.grid ? meta.grid.slice() : null;
@@ -270,7 +324,79 @@ if (!useWasmPipeline) {
   });
   bridge.onError((m) => { status.dataset.error = m; });
   bridge.start();
-  if (bootRegion) bridge.registerPack(JSON.stringify(bootRegion.bundle));
+  if (bootRegion?.bundle) bridge.registerPack(JSON.stringify(bootRegion.bundle));
+
+  // NSTY-603: chunk/camera HUD + horizontal pan controls (A/D, arrows, middle-drag, two-finger pan).
+  const cameraHud = document.getElementById('camera-hud');
+  function updateCameraHud(stats?: WorkerStats | null): void {
+    if (!cameraHud || !stats) return;
+    const camX = stats.cameraX ?? 4;
+    const chunk = Math.floor(camX / 24);
+    cameraHud.textContent = `Chunk ${chunk} · x ${camX.toFixed(1)} m · active ${stats.activeBodies ?? stats.bodies} · hibernated ${stats.hibernated ?? 0} · chunks ${stats.chunks ?? 0}`;
+  }
+  window.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    let dir = 0;
+    if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') dir = -1;
+    else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') dir = 1;
+    if (!dir) return;
+    e.preventDefault();
+    bridge.panCamera(dir * (e.shiftKey ? 24 : 2));
+  });
+  const panDrag = { id: -1, clientX: 0, active: false };
+  const touchPan = new Map<number, number>();
+  let touchAvg: number | null = null;
+  const panScale = () => 8 / (canvas.getBoundingClientRect().width || 800);
+  const touchAverage = () => {
+    let sum = 0;
+    for (const x of touchPan.values()) sum += x;
+    return sum / touchPan.size;
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 1) {
+      e.preventDefault();
+      panDrag.id = e.pointerId;
+      panDrag.clientX = e.clientX;
+      panDrag.active = true;
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* optional */ }
+    }
+    if (e.pointerType === 'touch') {
+      touchPan.set(e.pointerId, e.clientX);
+      touchAvg = touchPan.size >= 2 ? touchAverage() : null;
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (panDrag.active && e.pointerId === panDrag.id) {
+      const dxPx = e.clientX - panDrag.clientX;
+      panDrag.clientX = e.clientX;
+      if (dxPx !== 0) bridge.panCamera(-dxPx * panScale());
+    }
+    if (e.pointerType === 'touch' && touchPan.has(e.pointerId)) {
+      touchPan.set(e.pointerId, e.clientX);
+      if (touchPan.size >= 2) {
+        const avg = touchAverage();
+        if (touchAvg !== null && avg !== touchAvg) bridge.panCamera(-(avg - touchAvg) * panScale());
+        touchAvg = avg;
+      }
+    }
+  });
+  const endPan = (e: PointerEvent) => {
+    if (panDrag.active && e.pointerId === panDrag.id) panDrag.active = false;
+    if (e.pointerType === 'touch') {
+      touchPan.delete(e.pointerId);
+      touchAvg = touchPan.size >= 2 ? touchAverage() : null;
+    }
+  };
+  canvas.addEventListener('pointerup', endPan);
+  canvas.addEventListener('pointercancel', endPan);
+  (window as any).__nstyPanCamera = (dx: number) => bridge.panCamera(dx);
+  (window as any).__nstySetCameraX = (x: number) => bridge.setCameraX(x);
+  (window as any).__nstyCamera = {
+    x: () => bridge.debugStats.stats?.cameraX ?? 4,
+    info: () => (window as any).__nstyDebugStats().camera,
+    pan: (dx: number) => bridge.panCamera(dx),
+  };
 
   // First user gesture unlocks WebAudio on iOS Safari.
   const unlock = () => {
@@ -341,6 +467,7 @@ if (!useWasmPipeline) {
     replayTick += n;
   };
   (window as any).__nstySnapshot = () => bridge.snapshot();
+  (window as any).__nstyParts = () => latestParts.map((p) => ({ x: p.x, y: p.y, flags: p.flags }));
 
   // NSTY-502: compatibility banner, Copy Replay Link, and `#r=` scripted playback.
   const bannerEl = document.getElementById('replay-banner');
@@ -487,7 +614,18 @@ if (!useWasmPipeline) {
       drawCalls,
       panicked: false,
       tick: dbg.stats?.tick ?? 0,
+      terrainHash: dbg.stats?.terrainHash ?? '',
       activeBodies: dbg.stats?.bodies ?? 0,
+      camera: {
+        x: dbg.stats?.cameraX ?? 4,
+        streaming: !!dbg.stats?.streaming,
+        hibernated: dbg.stats?.hibernated ?? 0,
+        activeBodies: dbg.stats?.activeBodies ?? dbg.stats?.bodies ?? 0,
+        peakActiveBodies: dbg.stats?.peakActiveBodies ?? 0,
+        chunks: dbg.stats?.chunks ?? 0,
+        chunkWidth: 24,
+        chunk: Math.floor((dbg.stats?.cameraX ?? 4) / 24),
+      },
       parts: latestParts.length,
       flags,
       atlas: {
@@ -515,6 +653,7 @@ if (!useWasmPipeline) {
         packId: activeRegion?.packId ?? null,
         country: activeRegion?.country ?? null,
         continent: activeRegion?.continent ?? null,
+        planet: activeRegion?.planet ?? null,
         atlas: activeRegion ? packLoader.packAtlas(activeRegion.packId) : null,
       },
     };
@@ -652,6 +791,6 @@ if (!useWasmPipeline) {
   }
   void ticker;
   }
-  if (!countryParam && !continentParam) startWasmPipeline(null);
+  if (!worldBoot && !planetParam && !countryParam && !continentParam) startWasmPipeline(null);
   else void resolveRegion().then(startWasmPipeline);
 }

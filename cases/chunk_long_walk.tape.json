@@ -1,0 +1,646 @@
+{
+  "name": "chunk_long_walk",
+  "seed": 603,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1,
+    "terrainProfile": {
+      "seed": 7701,
+      "roughness": 0.4,
+      "waterLevel": 0,
+      "surfaceMaterial": "soil"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 0,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "steps": 160,
+  "cameraPans": [
+    {
+      "tick": 21,
+      "dx": 24
+    },
+    {
+      "tick": 22,
+      "dx": 24
+    },
+    {
+      "tick": 23,
+      "dx": 24
+    },
+    {
+      "tick": 24,
+      "dx": 24
+    },
+    {
+      "tick": 25,
+      "dx": 24
+    },
+    {
+      "tick": 26,
+      "dx": 24
+    },
+    {
+      "tick": 27,
+      "dx": 24
+    },
+    {
+      "tick": 28,
+      "dx": 24
+    },
+    {
+      "tick": 29,
+      "dx": 24
+    },
+    {
+      "tick": 30,
+      "dx": 24
+    },
+    {
+      "tick": 31,
+      "dx": 24
+    },
+    {
+      "tick": 32,
+      "dx": 24
+    },
+    {
+      "tick": 33,
+      "dx": 24
+    },
+    {
+      "tick": 34,
+      "dx": 24
+    },
+    {
+      "tick": 35,
+      "dx": 24
+    },
+    {
+      "tick": 36,
+      "dx": 24
+    },
+    {
+      "tick": 37,
+      "dx": 24
+    },
+    {
+      "tick": 38,
+      "dx": 24
+    },
+    {
+      "tick": 39,
+      "dx": 24
+    },
+    {
+      "tick": 40,
+      "dx": 24
+    },
+    {
+      "tick": 41,
+      "dx": 24
+    },
+    {
+      "tick": 42,
+      "dx": 24
+    },
+    {
+      "tick": 43,
+      "dx": 24
+    },
+    {
+      "tick": 44,
+      "dx": 24
+    },
+    {
+      "tick": 45,
+      "dx": 24
+    },
+    {
+      "tick": 46,
+      "dx": 24
+    },
+    {
+      "tick": 47,
+      "dx": 24
+    },
+    {
+      "tick": 48,
+      "dx": 24
+    },
+    {
+      "tick": 49,
+      "dx": 24
+    },
+    {
+      "tick": 50,
+      "dx": 24
+    },
+    {
+      "tick": 51,
+      "dx": 24
+    },
+    {
+      "tick": 52,
+      "dx": 24
+    },
+    {
+      "tick": 53,
+      "dx": 24
+    },
+    {
+      "tick": 54,
+      "dx": 24
+    },
+    {
+      "tick": 55,
+      "dx": 24
+    },
+    {
+      "tick": 56,
+      "dx": 24
+    },
+    {
+      "tick": 57,
+      "dx": 24
+    },
+    {
+      "tick": 58,
+      "dx": 24
+    },
+    {
+      "tick": 59,
+      "dx": 24
+    },
+    {
+      "tick": 60,
+      "dx": 24
+    },
+    {
+      "tick": 61,
+      "dx": 24
+    },
+    {
+      "tick": 62,
+      "dx": 24
+    },
+    {
+      "tick": 63,
+      "dx": 24
+    },
+    {
+      "tick": 64,
+      "dx": 24
+    },
+    {
+      "tick": 65,
+      "dx": 24
+    },
+    {
+      "tick": 66,
+      "dx": 24
+    },
+    {
+      "tick": 67,
+      "dx": 24
+    },
+    {
+      "tick": 68,
+      "dx": 24
+    },
+    {
+      "tick": 69,
+      "dx": 24
+    },
+    {
+      "tick": 70,
+      "dx": 24
+    },
+    {
+      "tick": 71,
+      "dx": -24
+    },
+    {
+      "tick": 72,
+      "dx": -24
+    },
+    {
+      "tick": 73,
+      "dx": -24
+    },
+    {
+      "tick": 74,
+      "dx": -24
+    },
+    {
+      "tick": 75,
+      "dx": -24
+    },
+    {
+      "tick": 76,
+      "dx": -24
+    },
+    {
+      "tick": 77,
+      "dx": -24
+    },
+    {
+      "tick": 78,
+      "dx": -24
+    },
+    {
+      "tick": 79,
+      "dx": -24
+    },
+    {
+      "tick": 80,
+      "dx": -24
+    },
+    {
+      "tick": 81,
+      "dx": -24
+    },
+    {
+      "tick": 82,
+      "dx": -24
+    },
+    {
+      "tick": 83,
+      "dx": -24
+    },
+    {
+      "tick": 84,
+      "dx": -24
+    },
+    {
+      "tick": 85,
+      "dx": -24
+    },
+    {
+      "tick": 86,
+      "dx": -24
+    },
+    {
+      "tick": 87,
+      "dx": -24
+    },
+    {
+      "tick": 88,
+      "dx": -24
+    },
+    {
+      "tick": 89,
+      "dx": -24
+    },
+    {
+      "tick": 90,
+      "dx": -24
+    },
+    {
+      "tick": 91,
+      "dx": -24
+    },
+    {
+      "tick": 92,
+      "dx": -24
+    },
+    {
+      "tick": 93,
+      "dx": -24
+    },
+    {
+      "tick": 94,
+      "dx": -24
+    },
+    {
+      "tick": 95,
+      "dx": -24
+    },
+    {
+      "tick": 96,
+      "dx": -24
+    },
+    {
+      "tick": 97,
+      "dx": -24
+    },
+    {
+      "tick": 98,
+      "dx": -24
+    },
+    {
+      "tick": 99,
+      "dx": -24
+    },
+    {
+      "tick": 100,
+      "dx": -24
+    },
+    {
+      "tick": 101,
+      "dx": -24
+    },
+    {
+      "tick": 102,
+      "dx": -24
+    },
+    {
+      "tick": 103,
+      "dx": -24
+    },
+    {
+      "tick": 104,
+      "dx": -24
+    },
+    {
+      "tick": 105,
+      "dx": -24
+    },
+    {
+      "tick": 106,
+      "dx": -24
+    },
+    {
+      "tick": 107,
+      "dx": -24
+    },
+    {
+      "tick": 108,
+      "dx": -24
+    },
+    {
+      "tick": 109,
+      "dx": -24
+    },
+    {
+      "tick": 110,
+      "dx": -24
+    },
+    {
+      "tick": 111,
+      "dx": -24
+    },
+    {
+      "tick": 112,
+      "dx": -24
+    },
+    {
+      "tick": 113,
+      "dx": -24
+    },
+    {
+      "tick": 114,
+      "dx": -24
+    },
+    {
+      "tick": 115,
+      "dx": -24
+    },
+    {
+      "tick": 116,
+      "dx": -24
+    },
+    {
+      "tick": 117,
+      "dx": -24
+    },
+    {
+      "tick": 118,
+      "dx": -24
+    },
+    {
+      "tick": 119,
+      "dx": -24
+    },
+    {
+      "tick": 120,
+      "dx": -24
+    }
+  ],
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "tiny stone",
+      "x": 0,
+      "y": 30
+    },
+    {
+      "tick": 0,
+      "prompt": "tiny crate",
+      "x": 0,
+      "y": 48
+    },
+    {
+      "tick": 0,
+      "prompt": "tiny anvil",
+      "x": 0,
+      "y": 66
+    },
+    {
+      "tick": 0,
+      "prompt": "tiny iron ball",
+      "x": 0,
+      "y": 84
+    },
+    {
+      "tick": 0,
+      "prompt": "tiny rubber ball",
+      "x": 0,
+      "y": 102
+    },
+    {
+      "tick": 0,
+      "prompt": "tiny barrel",
+      "x": 0,
+      "y": 120
+    },
+    {
+      "tick": 1,
+      "prompt": "tiny bucket",
+      "x": 0,
+      "y": 138
+    },
+    {
+      "tick": 1,
+      "prompt": "tiny lantern",
+      "x": 0,
+      "y": 156
+    },
+    {
+      "tick": 1,
+      "prompt": "tiny magnet",
+      "x": 0,
+      "y": 174
+    },
+    {
+      "tick": 1,
+      "prompt": "tiny wheel",
+      "x": 0,
+      "y": 192
+    },
+    {
+      "tick": 1,
+      "prompt": "tiny wagon",
+      "x": 0,
+      "y": 210
+    },
+    {
+      "tick": 1,
+      "prompt": "tiny cart",
+      "x": 0,
+      "y": 228
+    },
+    {
+      "tick": 2,
+      "prompt": "tiny boat",
+      "x": 0,
+      "y": 246
+    },
+    {
+      "tick": 2,
+      "prompt": "tiny sled",
+      "x": 0,
+      "y": 264
+    },
+    {
+      "tick": 2,
+      "prompt": "tiny robot",
+      "x": 0,
+      "y": 282
+    },
+    {
+      "tick": 2,
+      "prompt": "tiny tower",
+      "x": 0,
+      "y": 300
+    },
+    {
+      "tick": 2,
+      "prompt": "tiny fence",
+      "x": 0,
+      "y": 318
+    },
+    {
+      "tick": 2,
+      "prompt": "tiny sign",
+      "x": 0,
+      "y": 336
+    },
+    {
+      "tick": 3,
+      "prompt": "tiny flag",
+      "x": 0,
+      "y": 354
+    },
+    {
+      "tick": 3,
+      "prompt": "tiny umbrella",
+      "x": 0,
+      "y": 372
+    },
+    {
+      "tick": 22,
+      "prompt": "tiny crate",
+      "x": 5200,
+      "y": 200
+    },
+    {
+      "tick": 22,
+      "prompt": "tiny anvil",
+      "x": 5200,
+      "y": 240
+    },
+    {
+      "tick": 32,
+      "prompt": "tiny crate",
+      "x": 29200,
+      "y": 200
+    },
+    {
+      "tick": 32,
+      "prompt": "tiny anvil",
+      "x": 29200,
+      "y": 240
+    },
+    {
+      "tick": 42,
+      "prompt": "tiny crate",
+      "x": 53200,
+      "y": 200
+    },
+    {
+      "tick": 42,
+      "prompt": "tiny anvil",
+      "x": 53200,
+      "y": 240
+    },
+    {
+      "tick": 52,
+      "prompt": "tiny crate",
+      "x": 77200,
+      "y": 200
+    },
+    {
+      "tick": 52,
+      "prompt": "tiny anvil",
+      "x": 77200,
+      "y": 240
+    },
+    {
+      "tick": 62,
+      "prompt": "tiny crate",
+      "x": 101200,
+      "y": 200
+    },
+    {
+      "tick": 62,
+      "prompt": "tiny anvil",
+      "x": 101200,
+      "y": 240
+    },
+    {
+      "tick": 70,
+      "prompt": "tiny crate",
+      "x": 120400,
+      "y": 200
+    },
+    {
+      "tick": 70,
+      "prompt": "tiny anvil",
+      "x": 120400,
+      "y": 240
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "peak_active_bodies_at_most",
+      "value": 300
+    },
+    {
+      "kind": "peak_hibernated_at_least",
+      "value": 20
+    },
+    {
+      "kind": "hibernated_at_least",
+      "value": 10
+    },
+    {
+      "kind": "entity_count_at_least",
+      "value": 20
+    },
+    {
+      "kind": "chunks_loaded_at_least",
+      "value": 5
+    },
+    {
+      "kind": "camera_x",
+      "x": 4.0
+    }
+  ]
+}

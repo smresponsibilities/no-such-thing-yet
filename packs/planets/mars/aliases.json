@@ -1,0 +1,12 @@
+{
+  "aliases": {
+    "rover": "mars.mars-rover",
+    "habitat": "mars.hab-dome",
+    "mars dome": "mars.hab-dome",
+    "dust devil": "mars.dust-devil-vane",
+    "vane": "mars.dust-devil-vane",
+    "wind vane": "mars.dust-devil-vane",
+    "red rock": "mars.iron-rock",
+    "drill": "mars.drill-rig"
+  }
+}

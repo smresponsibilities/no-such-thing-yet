@@ -1,0 +1,17 @@
+{
+  "name": "waterworld.float-raft__via-diving-bell",
+  "situation": "waterworld.float-raft",
+  "solutionNouns": [
+    "diving bell"
+  ],
+  "seed": 631,
+  "steps": 60,
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "diving bell",
+      "x": 650,
+      "y": 360
+    }
+  ]
+}

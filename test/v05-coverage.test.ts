@@ -12,20 +12,22 @@ import {
   assert.equal(coverage.schemaVersion, 1);
   assert.equal(coverage.countriesTotal, 195);
   assert.equal(coverage.countriesMapped, 5, 'strict ISO-2 country packs');
-  assert.equal(coverage.continentSeeded, 36);
-  assert.equal(coverage.unmappedCountries, 154);
+  assert.equal(coverage.continentSeeded, 190);
+  assert.equal(coverage.unmappedCountries, 0);
   assert.equal(coverage.countriesMapped + coverage.continentSeeded + coverage.unmappedCountries, 195);
   assert.equal(coverage.totalObjects, 202, '50 core + 152 earth objects');
   assert.equal(coverage.coreObjects, 50);
   assert.equal(coverage.earthObjects, 152);
   assert.deepEqual(coverage.activeLanguages, ['ar', 'en', 'hi', 'ja', 'pt']);
   assert.equal(Object.keys(coverage.continents).length, 7);
-  // Australia is in oceania and unmapped (never counted as a mapped country pack).
+  // Australia is in oceania and continent-seeded (never counted as a mapped country pack).
   assert.equal(coverage.countries.au.continent, 'oceania');
-  assert.equal(coverage.countries.au.status, 'unmapped');
-  assert.equal(coverage.countries.au.contributors.length, 0);
+  assert.equal(coverage.countries.au.status, 'continent-seeded');
+  assert.deepEqual(coverage.countries.au.contributors, ['nsty-v0.4-pack-generator']);
   assert.equal(coverage.countries.au.forgeUrl, '/forge/?country=au');
+  assert.equal(coverage.countries.au.continentPackId, 'continent:oceania');
   assert.equal(coverage.continents.oceania.countriesMapped, 0);
+  assert.equal(coverage.continents.oceania.unmappedCountries, 0);
   // India is playable with its own pack credits (deduplicated handles).
   assert.equal(coverage.countries.in.status, 'playable');
   assert.equal(coverage.countries.in.objects, 42);
@@ -35,7 +37,7 @@ import {
   for (const c of Object.values<any>(coverage.countries)) {
     assert.equal(new Set(c.contributors).size, c.contributors.length, `deduped handles for ${c.iso2}`);
     assert.equal(c.forgeUrl, `/forge/?country=${c.iso2}`);
-    if (c.status !== 'unmapped') assert.ok(c.contributors.length >= 1, `${c.iso2} has contributors`);
+    assert.ok(c.contributors.length >= 1, `${c.iso2} has contributors`);
   }
   // Contributor leaderboard is deduped and covers all 7 continents + 5 country packs.
   const board = coverage.contributorLeaderboard;
@@ -44,7 +46,7 @@ import {
   const top = board[0];
   assert.equal(top.handle, 'nsty-v0.4-pack-generator');
   assert.equal(top.countries, 5);
-  assert.equal(top.seededCountries, 36);
+  assert.equal(top.seededCountries, 190);
   assert.equal(top.objects, 152);
   assert.deepEqual(top.continents, ['africa', 'antarctica', 'asia', 'europe', 'north_america', 'oceania', 'south_america']);
   assert.deepEqual(top.languages, ['ar', 'en', 'hi', 'ja', 'pt']);
@@ -70,8 +72,9 @@ import {
   ];
   const cov = buildEarthCoverage('.', packs as any);
   assert.equal(cov.countriesMapped, 2, 'only in + jp are country packs');
-  assert.equal(cov.continentSeeded, 2, 'pk + bd seeded by asia');
-  assert.equal(cov.unmappedCountries, 195 - 2 - 2);
+  // Every non-country-pack polygon in asia (47) and europe (45) inherits its continent pack.
+  assert.equal(cov.continentSeeded, 45 + 45, 'all non-country-pack polygons in pack-backed continents are seeded');
+  assert.equal(cov.unmappedCountries, 195 - 2 - 90);
   assert.equal(cov.countriesTotal, 195);
   assert.equal(cov.coreObjects, 50);
   assert.equal(cov.earthObjects, 7);
@@ -83,13 +86,15 @@ import {
   assert.deepEqual(cov.countries.pk.contributors, ['alice', 'bob']);
   assert.equal(cov.countries.pk.objects, 2);
   assert.equal(cov.countries.pk.status, 'continent-seeded');
+  assert.equal(cov.countries.fr.status, 'continent-seeded', 'France inherits europe without declaring a seed');
   assert.deepEqual(cov.countries.au.contributors, []);
   assert.equal(cov.countries.au.continent, 'oceania');
   assert.equal(cov.countries.au.status, 'unmapped');
   // Continent breakdown: asia contributors deduped case-insensitively across continent + country packs.
   assert.deepEqual(cov.continents.asia.contributors, ['alice', 'bob', 'carol']);
   assert.equal(cov.continents.asia.countriesMapped, 2);
-  assert.equal(cov.continents.asia.continentSeeded, 2);
+  assert.equal(cov.continents.asia.continentSeeded, 45);
+  assert.equal(cov.continents.asia.unmappedCountries, 0);
   assert.equal(cov.continents.asia.objects, 6, '2 continent + 3 in + 1 jp');
   assert.deepEqual(cov.continents.europe.contributors, ['dana']);
   assert.equal(cov.continents.europe.objects, 1);
@@ -98,7 +103,7 @@ import {
   assert.deepEqual(board.map((b: any) => b.handle), ['alice', 'bob', 'carol', 'dana']);
   const alice = board.find((b: any) => b.handle === 'alice');
   assert.equal(alice.countries, 1);
-  assert.equal(alice.seededCountries, 2);
+  assert.equal(alice.seededCountries, 45);
   assert.equal(alice.objects, 5, 'asia 2 + in 3');
   assert.deepEqual(alice.languages, ['en', 'hi']);
   const bob = board.find((b: any) => b.handle === 'bob');
@@ -132,4 +137,4 @@ import {
   assert.equal(packs.reduce((n: number, p: any) => n + p.objects.length, 0), 152);
 }
 
-console.log('ok v05-coverage: 5/195 country packs + 36 seeded, 202 objects, deduped contributors, zero runtime GitHub API');
+console.log('ok v05-coverage: 5/195 country packs + 190 continent-seeded, 202 objects, deduped contributors, zero runtime GitHub API');

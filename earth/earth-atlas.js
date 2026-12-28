@@ -4,6 +4,8 @@ const REGISTRY_URL = new URL('../dist/packs/earth-registry.json', import.meta.ur
 const ATLAS_URL = new URL('../dist/packs/earth-atlas.json', import.meta.url).href;
 // NSTY-504: build-time coverage board + contributor attribution (static JSON, no GitHub API calls).
 const COVERAGE_URL = new URL('../dist/packs/earth-coverage.json', import.meta.url).href;
+// NSTY-601: lazy planet registry (never part of the main boot payload).
+const PLANETS_URL = new URL('../dist/packs/planets-registry.json', import.meta.url).href;
 const STATUS_LABEL = {
   playable: 'Playable (Country Pack)',
   'continent-seeded': 'Continent-Seeded',
@@ -382,6 +384,115 @@ document.getElementById('zoom-in').addEventListener('click', () => zoomAt(1.35))
 document.getElementById('zoom-out').addEventListener('click', () => zoomAt(1 / 1.35));
 document.getElementById('zoom-reset').addEventListener('click', () => { state.zoom = 1; state.tx = 0; state.ty = 0; applyTransform(); });
 
+
+// ---- NSTY-601: Planets / Worlds tab + modal (lazy registry; same WorldConfig swap path) ----
+const worldsModal = document.getElementById('worlds-modal');
+const planetsList = document.getElementById('planets-list');
+const planetsStatus = document.getElementById('planets-status');
+const worlds = { loaded: false, registry: null, activeTab: 'planets', error: '' };
+
+async function loadPlanets() {
+  if (worlds.loaded) return worlds.registry;
+  try {
+    const res = await fetch(PLANETS_URL);
+    if (!res.ok) throw new Error(`planets registry ${res.status}`);
+    worlds.registry = await res.json();
+    worlds.loaded = true;
+  } catch (e) {
+    worlds.error = String(e);
+    if (planetsStatus) planetsStatus.textContent = 'Planet registry failed to load: ' + worlds.error;
+  }
+  return worlds.registry;
+}
+
+function renderPlanets(reg) {
+  if (!planetsList) return;
+  planetsList.replaceChildren();
+  const planets = reg?.planets ?? {};
+  for (const slug of Object.keys(planets)) {
+    const p = planets[slug];
+    const wc = p.worldConfig ?? {};
+    const card = document.createElement('div');
+    card.className = 'planet-card';
+    card.dataset.planet = slug;
+    card.style.cssText = 'border:1px solid var(--line);border-radius:10px;padding:10px;background:#132030;display:flex;flex-direction:column;gap:6px';
+    const h = document.createElement('h3');
+    h.textContent = p.name ?? slug;
+    h.style.cssText = 'margin:0;font-size:15px';
+    card.appendChild(h);
+    const meta = document.createElement('div');
+    meta.style.cssText = 'font-size:11px;color:var(--muted);line-height:1.5';
+    const gm = typeof wc.gravity === 'number' ? (wc.gravity / 100).toFixed(2) : '?';
+    meta.textContent = `${p.objects ?? 0} objects · gravity ${gm} m/s² · ${wc.temperatureC ?? '?'} C · O2 ${wc.oxygen ?? '?'} · air ${wc.airDensity ?? '?'}`;
+    card.appendChild(meta);
+    const a = document.createElement('a');
+    a.id = `planet-${slug}`;
+    a.className = 'btn';
+    a.href = `../index.html?engine=wasm&planet=${encodeURIComponent(slug)}`;
+    a.textContent = `Play ${p.name ?? slug}`;
+    a.style.cssText = 'display:block;text-align:center;padding:7px 8px;border-radius:8px;background:#2e9e5b;color:#04150b;text-decoration:none;font-weight:600;font-size:13px';
+    a.addEventListener('click', () => { state.lastAction = { type: 'planet', planet: slug, href: a.href }; });
+    card.appendChild(a);
+    planetsList.appendChild(card);
+  }
+  if (planetsStatus) {
+    planetsStatus.textContent = `${reg?.planetsTotal ?? 0} planet pack(s) · ${reg?.totalObjects ?? 0} objects · lazy-loaded WorldConfig bundles`;
+  }
+}
+
+function setWorldsTab(tab) {
+  worlds.activeTab = tab === 'forge' ? 'forge' : 'planets';
+  const isPlanets = worlds.activeTab === 'planets';
+  const tabPlanets = document.getElementById('worlds-tab-planets');
+  const tabForge = document.getElementById('worlds-tab-forge');
+  const panelPlanets = document.getElementById('worlds-panel-planets');
+  const panelForge = document.getElementById('worlds-panel-forge');
+  if (tabPlanets) {
+    tabPlanets.setAttribute('aria-selected', String(isPlanets));
+    tabPlanets.style.borderColor = isPlanets ? '#9fd3ff' : 'var(--line)';
+    tabPlanets.style.background = isPlanets ? '#24405a' : '#1d2c3b';
+  }
+  if (tabForge) {
+    tabForge.setAttribute('aria-selected', String(!isPlanets));
+    tabForge.style.borderColor = !isPlanets ? '#9fd3ff' : 'var(--line)';
+    tabForge.style.background = !isPlanets ? '#24405a' : '#1d2c3b';
+  }
+  if (panelPlanets) panelPlanets.hidden = !isPlanets;
+  if (panelForge) panelForge.hidden = isPlanets;
+}
+
+async function openWorlds(tab = 'planets') {
+  setWorldsTab(tab);
+  if (worldsModal && !worldsModal.open) {
+    if (typeof worldsModal.showModal === 'function') worldsModal.showModal();
+    else worldsModal.setAttribute('open', '');
+  }
+  const reg = await loadPlanets();
+  if (reg) renderPlanets(reg);
+  document.getElementById('tab-worlds')?.setAttribute('aria-selected', 'true');
+  return reg;
+}
+function closeWorlds() {
+  if (!worldsModal) return;
+  if (typeof worldsModal.close === 'function') worldsModal.close();
+  else worldsModal.removeAttribute('open');
+  document.getElementById('tab-worlds')?.setAttribute('aria-selected', 'false');
+}
+
+document.getElementById('open-worlds')?.addEventListener('click', () => { void openWorlds('planets'); });
+document.getElementById('tab-worlds')?.addEventListener('click', () => { void openWorlds('planets'); });
+document.getElementById('tab-earth')?.addEventListener('click', () => { closeWorlds(); });
+document.getElementById('close-worlds')?.addEventListener('click', () => closeWorlds());
+document.getElementById('worlds-tab-planets')?.addEventListener('click', () => setWorldsTab('planets'));
+document.getElementById('worlds-tab-forge')?.addEventListener('click', () => setWorldsTab('forge'));
+window.__nstyWorlds = {
+  open: openWorlds,
+  close: closeWorlds,
+  tab: (t) => setWorldsTab(t),
+  planets: () => worlds.registry,
+  listPlanets: () => Object.values(worlds.registry?.planets ?? {}).map((p) => ({ planet: p.planet, name: p.name, objects: p.objects, worldConfig: p.worldConfig })),
+};
+
 window.__earthAtlas = {
   state,
   ready,
@@ -392,4 +503,95 @@ window.__earthAtlas = {
   selectContinent,
   playCountryUrl,
   list: () => Object.values(state.countries).map((c) => ({ iso2: c.iso2, name: c.name, status: c.status, continent: c.continent })),
+};
+
+// ---- NSTY-602: Forge a World (lazy module import; same deterministic TS/Rust hashing) ----
+const forgeInput = document.getElementById('forge-phrase');
+const forgeReadout = document.getElementById('forge-readout');
+const forgeStatus = document.getElementById('forge-status');
+const forgePlay = document.getElementById('forge-play');
+const forgeCopy = document.getElementById('forge-copy');
+const forgeState = { phrase: '', world: null, hash: '', url: '', module: null, pending: 0 };
+
+async function loadForgeModule() {
+  if (!forgeState.module) forgeState.module = await import('../dist/world/forger.js');
+  return forgeState.module;
+}
+
+function playWorldBaseUrl() {
+  const base = new URL('../index.html', import.meta.url);
+  return base.origin + base.pathname + '?engine=wasm';
+}
+
+function renderForgeReadout(world) {
+  if (!forgeReadout || !world) return;
+  const c = world.config;
+  const g = (c.gravity / 100).toFixed(2);
+  forgeReadout.textContent = [
+    `Gravity     ${g} m/s² (${(c.gravity / 981).toFixed(2)} g)`,
+    `Temp        ${c.temperatureC} °C`,
+    `O2          ${(c.oxygen * 100).toFixed(0)}%   Air Density ${c.airDensity.toFixed(2)}`,
+    `Wind        ${(c.wind / 100).toFixed(1)} m/s · gust ${c.weather.windGust.toFixed(1)} · updraft ${c.weather.thermalUpdraft.toFixed(1)}`,
+    `Rain        ${c.weather.rainRate.toFixed(1)} · lightning ${c.weather.ambientLightning.toFixed(1)}`,
+    `Terrain     seed ${c.terrainProfile.seed} · roughness ${c.terrainProfile.roughness.toFixed(2)} · water ${c.terrainProfile.waterLevel.toFixed(1)} · ${c.terrainProfile.surfaceMaterial}`,
+    `Palette     sky:${world.skyToken} · surface:${world.surfaceToken}`,
+    `World ID    ${world.worldId}${world.keywords.length ? ' · ' + world.keywords.join(', ') : ''}`,
+  ].join('\n');
+}
+
+async function updateForge() {
+  if (!forgeInput) return;
+  const phrase = forgeInput.value;
+  const seq = ++forgeState.pending;
+  if (!phrase.trim()) {
+    forgeState.world = null;
+    forgeState.hash = '';
+    forgeState.url = '';
+    if (forgeReadout) forgeReadout.textContent = 'Gravity … · Temp … · O2 … · Air Density …';
+    if (forgeStatus) forgeStatus.textContent = '';
+    return;
+  }
+  try {
+    const m = await loadForgeModule();
+    if (seq !== forgeState.pending) return;
+    const world = m.forgePhrase(phrase);
+    const hash = m.encodeWorldHash(phrase);
+    forgeState.world = world;
+    forgeState.phrase = phrase;
+    forgeState.hash = hash;
+    forgeState.url = playWorldBaseUrl() + hash;
+    window.__nstyLastWorldUrl = forgeState.url;
+    renderForgeReadout(world);
+    if (forgeStatus) forgeStatus.textContent = `Link ready: ${hash} · same phrase always gives the same world`;
+  } catch (e) {
+    if (forgeStatus) forgeStatus.textContent = 'Forge failed: ' + (e instanceof Error ? e.message : String(e));
+  }
+}
+
+forgeInput?.addEventListener('input', () => { void updateForge(); });
+forgePlay?.addEventListener('click', async () => {
+  await updateForge();
+  if (forgeState.url) location.href = forgeState.url;
+});
+forgeCopy?.addEventListener('click', async () => {
+  await updateForge();
+  if (!forgeState.url) return;
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(forgeState.url);
+    else {
+      const ta = document.createElement('textarea');
+      ta.value = forgeState.url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    if (forgeStatus) forgeStatus.textContent = `Copied world link · ${forgeState.hash}`;
+  } catch {
+    if (forgeStatus) forgeStatus.textContent = `World link: ${forgeState.url}`;
+  }
+});
+window.__nstyWorlds = Object.assign(window.__nstyWorlds, {
+  forge: (phrase) => { if (forgeInput) forgeInput.value = phrase; return updateForge(); },
+  forgeState: () => ({ phrase: forgeState.phrase, hash: forgeState.hash, url: forgeState.url, world: forgeState.world }),
+});
+window.__nstyWorldForge = {
+  set: (phrase) => { if (forgeInput) forgeInput.value = phrase; return updateForge(); },
+  state: () => ({ phrase: forgeState.phrase, hash: forgeState.hash, url: forgeState.url, world: forgeState.world }),
 };

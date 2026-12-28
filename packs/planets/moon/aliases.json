@@ -1,0 +1,12 @@
+{
+  "aliases": {
+    "lander": "moon.lunar-lander",
+    "moon lander": "moon.lunar-lander",
+    "rover": "moon.moon-rover",
+    "lunar rover": "moon.moon-rover",
+    "flagpole": "moon.flag-pole",
+    "o2 tank": "moon.oxygen-tank",
+    "moon rock": "moon.crater-rock",
+    "regolith": "moon.crater-rock"
+  }
+}

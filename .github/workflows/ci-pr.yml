@@ -192,6 +192,18 @@ jobs:
             artifacts/v05-clip-fallback.png
           retention-days: 14
           if-no-files-found: warn
+      - name: v1.0 planets + world forger + chunk hibernation browser E2E
+        run: npm run test:browser:v10
+      - name: Upload v1.0 planets/chunks artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v10-planets-chunks-artifacts
+          path: |
+            artifacts/v10-moon.png
+            artifacts/v10-world-forger.png
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload v0.4 Earth/India screenshots
         if: always()
         uses: actions/upload-artifact@v4

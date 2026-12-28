@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PALETTE_NAMES, PALETTE } from './generate-parts.mjs';
-import { discoverEarthPacks, CONTINENTS, primaryWord } from './earth-packs.mjs';
+import { discoverEarthPacks, discoverPlanetPacks, CONTINENTS, PLANETS, primaryWord } from './earth-packs.mjs';
 
 export const CODES = {
   SCHEMA_VERSION: 'SCHEMA_VERSION',
@@ -323,12 +323,13 @@ export function lintPathsDetailed(paths) {
     if (!seenErr.has(key)) errs.push(e);
   }
   validateEarthPacks(paths, errs, warnings);
+  validatePlanetPacks(paths, errs, warnings);
   return { errors: errs, warnings };
 }
 
 function isEarthMetaFile(file) {
   const rel = file.split(path.sep).join('/');
-  return /(^|\/)packs\/earth\/.+\/(manifest|aliases|situations)\.json$/.test(rel);
+  return /(^|\/)packs\/(earth|planets)\/.+\/(manifest|aliases|situations)\.json$/.test(rel);
 }
 
 const PREDICATE_TYPES = new Set([
@@ -483,7 +484,138 @@ export function validateEarthPacks(paths, errs, warnings = []) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+/** NSTY-601: validate every discovered packs/planets/<planet> pack automatically. */
+export function validatePlanetPacks(paths, errs, warnings = []) {
+  const applies = paths.some((p) => {
+    const n = p.split(path.sep).join('/').replace(/^\.\//, '').replace(/\/$/, '');
+    return n === 'packs' || n.startsWith('packs/planets');
+  });
+  if (!applies) return;
+  void warnings;
+  const packs = discoverPlanetPacks('.');
+  if (!packs.length) return;
+  const add = (code, file, where, message) => errs.push({ code, file, where, message });
+  const worldConfigValid = (cfg) => {
+    if (!cfg || typeof cfg !== 'object') return false;
+    for (const k of ['gravity', 'temperatureC', 'wind', 'airDensity', 'oxygen']) {
+      if (typeof cfg[k] !== 'number' || !Number.isFinite(cfg[k])) return false;
+    }
+    if (cfg.gravity < 0 || cfg.airDensity < 0 || cfg.oxygen < 0 || cfg.oxygen > 1) return false;
+    if (cfg.terrainProfile !== undefined) {
+      const tp = cfg.terrainProfile;
+      if (!tp || typeof tp !== 'object') return false;
+      if (tp.seed !== undefined && !Number.isInteger(tp.seed)) return false;
+      if (tp.roughness !== undefined && (typeof tp.roughness !== 'number' || tp.roughness < 0)) return false;
+      if (tp.waterLevel !== undefined && (typeof tp.waterLevel !== 'number' || tp.waterLevel < 0 || tp.waterLevel > 4.5)) return false;
+      if (tp.surfaceMaterial !== undefined && !['soil', 'sand', 'stone', 'ice', 'grass'].includes(tp.surfaceMaterial)) return false;
+    }
+    if (cfg.weather !== undefined) {
+      const w = cfg.weather;
+      if (!w || typeof w !== 'object') return false;
+      for (const k of ['rainRate', 'windGust', 'ambientLightning', 'thermalUpdraft']) {
+        if (w[k] !== undefined && (typeof w[k] !== 'number' || !Number.isFinite(w[k]) || w[k] < 0)) return false;
+      }
+    }
+    return true;
+  };
+  const seenObjects = new Map();
+  const seenPacks = new Set();
+  for (const pack of packs) {
+    const file = pack.files.manifest;
+    const m = pack.manifest;
+    const where = pack.packId;
+    if (!PLANETS.includes(pack.planet)) add(CODES.MANIFEST_INVALID, file, where, `unknown planet folder "${pack.planet}"`);
+    if (!m || typeof m !== 'object') {
+      add(CODES.MANIFEST_INVALID, file, where, 'manifest.json must be an object');
+      continue;
+    }
+    if (seenPacks.has(pack.packId)) add(CODES.MANIFEST_INVALID, file, where, `duplicate pack id ${pack.packId}`);
+    seenPacks.add(pack.packId);
+    if (m.id !== pack.packId) add(CODES.MANIFEST_INVALID, file, where, `manifest.id must be "${pack.packId}", got ${JSON.stringify(m.id)}`);
+    if (m.planet !== pack.planet) add(CODES.MANIFEST_INVALID, file, where, `manifest.planet must be "${pack.planet}"`);
+    if (typeof m.name !== 'string' || !m.name.trim()) add(CODES.MANIFEST_INVALID, file, where, 'manifest.name is required');
+    if (m.license !== 'CC0-1.0') add(CODES.MANIFEST_INVALID, file, where, 'manifest.license must be "CC0-1.0"');
+    if (!Array.isArray(m.contributors) || m.contributors.length === 0 || m.contributors.some((c) => typeof c !== 'string' || !c.trim())) {
+      add(CODES.MANIFEST_INVALID, file, where, 'manifest.contributors must be a non-empty array of strings');
+    }
+    if (!worldConfigValid(m.worldConfig)) add(CODES.MANIFEST_INVALID, file, where, 'manifest.worldConfig is missing or invalid');
+    if (m.languages !== undefined && (!Array.isArray(m.languages) || m.languages.some((l) => typeof l !== 'string'))) {
+      add(CODES.MANIFEST_INVALID, file, where, 'manifest.languages must be an array of strings');
+    }
+    checkDenylist(String(m.name ?? ''), where, errs, file, 'name');
+    const ns = pack.planet.replace(/_/g, '');
+    const byId = new Map();
+    const primaryByWord = new Map();
+    if (pack.objects.length < 6 || pack.objects.length > 8) {
+      add(CODES.MANIFEST_INVALID, pack.files.objects, where, `planet packs must declare 6-8 objects, got ${pack.objects.length}`);
+    }
+    for (const obj of pack.objects) {
+      const id = obj?.id;
+      if (typeof id !== 'string') continue;
+      if (!id.startsWith(`${ns}.`)) add(CODES.ID_NAMESPACE, pack.files.objects, id, `object id must use namespace "${ns}."`);
+      if (byId.has(id)) add(CODES.DUPLICATE_ID, pack.files.objects, id, `duplicate object id ${id} in pack`);
+      byId.set(id, obj);
+      if (seenObjects.has(id) && seenObjects.get(id) !== pack.packId) {
+        add(CODES.DUPLICATE_ID, pack.files.objects, id, `object id ${id} already defined in ${seenObjects.get(id)}`);
+      }
+      seenObjects.set(id, pack.packId);
+      const word = primaryWord(obj);
+      if (primaryByWord.has(word)) add(CODES.DUPLICATE_ALIAS, pack.files.objects, id, `primary word "${word}" collides with ${primaryByWord.get(word)}`);
+      primaryByWord.set(word, id);
+    }
+    const aliases = pack.aliases?.aliases;
+    if (!aliases || typeof aliases !== 'object' || Array.isArray(aliases)) {
+      add(CODES.MANIFEST_INVALID, pack.files.aliases, where, 'aliases.json must be { "aliases": { "word": "object.id" } }');
+    } else {
+      const seenKeys = new Map();
+      for (const [word, objectId] of Object.entries(aliases)) {
+        if (typeof objectId !== 'string' || !byId.has(objectId)) {
+          add(CODES.MANIFEST_INVALID, pack.files.aliases, where, `alias "${word}" points to unknown object ${JSON.stringify(objectId)}`);
+          continue;
+        }
+        const key = String(word).normalize('NFC').toLowerCase().trim();
+        if (!key) add(CODES.MANIFEST_INVALID, pack.files.aliases, where, 'alias must be a non-empty string');
+        if (seenKeys.has(key) && seenKeys.get(key) !== objectId) add(CODES.DUPLICATE_ALIAS, pack.files.aliases, where, `alias "${word}" collides after normalization`);
+        seenKeys.set(key, objectId);
+        const owner = primaryByWord.get(key);
+        if (owner && owner !== objectId) add(CODES.DUPLICATE_ALIAS, pack.files.aliases, where, `alias "${word}" collides with primary word of ${owner}`);
+        checkDenylist(word, where, errs, pack.files.aliases, 'alias');
+      }
+    }
+    const sitDoc = pack.situationsDoc;
+    if (!sitDoc || sitDoc.schemaVersion !== 1 || !Array.isArray(sitDoc.situations)) {
+      add(CODES.SITUATION_INVALID, pack.files.situations, where, 'situations.json must be { schemaVersion: 1, situations: [...] }');
+    } else {
+      const ids = new Set();
+      for (const sit of sitDoc.situations) {
+        const sid = sit?.id ?? '(missing id)';
+        if (typeof sit?.id !== 'string' || !sit.id.startsWith(`${ns}.`)) add(CODES.SITUATION_INVALID, pack.files.situations, sid, `situation id must start with "${ns}."`);
+        if (ids.has(sid)) add(CODES.SITUATION_INVALID, pack.files.situations, sid, 'duplicate situation id');
+        ids.add(sid);
+        if (typeof sit?.name !== 'string' || !sit.name.trim()) add(CODES.SITUATION_INVALID, pack.files.situations, sid, 'situation name is required');
+        if (!Array.isArray(sit?.predicates) || sit.predicates.length === 0) {
+          add(CODES.SITUATION_INVALID, pack.files.situations, sid, 'situation needs at least one predicate');
+        } else {
+          for (const pred of sit.predicates) {
+            if (!pred || !PREDICATE_TYPES.has(pred.type)) {
+              add(CODES.SITUATION_INVALID, pack.files.situations, sid, `unknown predicate type ${JSON.stringify(pred?.type)}`);
+              continue;
+            }
+            if (['entity_in_zone', 'bridge_span_connected', 'temp_below', 'water_depth_above'].includes(pred.type)) {
+              const z = pred.zone;
+              if (!Array.isArray(z) || z.length !== 4 || z.some((n) => typeof n !== 'number' || !Number.isFinite(n))) add(CODES.SITUATION_INVALID, pack.files.situations, sid, `${pred.type} needs zone [x0,y0,x1,y1]`);
+            }
+            if (pred.type === 'fire_count_eq' && (typeof pred.value !== 'number' || pred.value < 0)) add(CODES.SITUATION_INVALID, pack.files.situations, sid, 'fire_count_eq needs a non-negative value');
+            if (pred.type === 'entity_alive' && typeof pred.word !== 'string') add(CODES.SITUATION_INVALID, pack.files.situations, sid, 'entity_alive needs a word');
+            if (pred.type === 'temp_below' && typeof pred.threshold !== 'number') add(CODES.SITUATION_INVALID, pack.files.situations, sid, 'temp_below needs a numeric threshold');
+          }
+        }
+      }
+    }
+  }
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 if (isMain) {
   const args = process.argv.slice(2);
   const json = args.includes('--json');

@@ -61,7 +61,24 @@ enum TapeAssertion {
     Extinguishments { op: String, value: u64 },
     WaterAtLeast { value: u64 },
     WaterFrozen,
+    BodyYBetween { body: u32, min: f32, max: f32 },
+    PeakActiveBodiesAtMost { value: usize },
+    PeakHibernatedAtLeast { value: usize },
+    HibernatedAtLeast { value: usize },
+    EntityCountAtLeast { value: usize },
+    ChunksLoadedAtLeast { value: usize },
+    CameraX { x: f32 },
 }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct TapeCameraPan {
+    tick: u64,
+    #[serde(default)]
+    dx: f32,
+    #[serde(default)]
+    x: Option<f32>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Tape {
@@ -70,6 +87,8 @@ struct Tape {
     #[serde(default)]
     config: Option<WorldConfig>,
     steps: u64,
+    #[serde(default)]
+    camera_pans: Vec<TapeCameraPan>,
     #[serde(default)]
     spawns: Vec<TapeSpawn>,
     #[serde(default)]
@@ -130,6 +149,7 @@ enum Fault {
     BurningDisabled,
     ExtraRngDraw,
     GridPhaseDisabled,
+    ChunkRestorePerturbed,
 }
 impl Fault {
     fn name(self) -> &'static str {
@@ -138,6 +158,7 @@ impl Fault {
             Fault::BurningDisabled => "burning_rule_disabled",
             Fault::ExtraRngDraw => "extra_sim_rng_draw",
             Fault::GridPhaseDisabled => "grid_phase_change_disabled",
+            Fault::ChunkRestorePerturbed => "chunk_restore_y_perturbed",
         }
     }
 }
@@ -152,6 +173,10 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> (TapeReport, World) {
         // Deliberate fault: cellular grid phase changes (freeze/melt/boil) never run.
         w.grid.phase_enabled = false;
     }
+    if let Some(Fault::ChunkRestorePerturbed) = fault {
+        // Deliberate fault: restored entities get a Y offset, breaking exact restore.
+        w.restore_y_bias = 0.25;
+    }
     for fill in &tape.grid_fills {
         let cell = grid_cell_from_name(&fill.cell);
         for y in fill.y..(fill.y + fill.height).min(sim_core::grid::GRID_H) {
@@ -165,6 +190,14 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> (TapeReport, World) {
     }
     let mut all_events: Vec<SimEvent> = Vec::new();
     for step in 0..tape.steps {
+        for p in &tape.camera_pans {
+            if p.tick == step {
+                match p.x {
+                    Some(x) => w.set_camera_x(x),
+                    None => w.pan_camera(p.dx),
+                }
+            }
+        }
         for s in &tape.spawns {
             if s.tick == step {
                 match (s.x, s.y) {
@@ -324,6 +357,58 @@ fn check_assertions(tape: &Tape, w: &World, report: &TapeReport) -> Vec<String> 
                 let ice = w.grid.count_cell(sim_core::grid::ICE);
                 if water != 0 || ice == 0 {
                     fails.push(format!("water={water} ice={ice} (expected all frozen)"));
+                }
+            }
+            TapeAssertion::BodyYBetween { body, min, max } => {
+                match w.entities.iter().find(|e| e.id == *body) {
+                    Some(e) if e.pos[1] >= *min && e.pos[1] <= *max => {}
+                    Some(e) => fails.push(format!(
+                        "body {body} y={:.3} is outside [{min}, {max}]",
+                        e.pos[1]
+                    )),
+                    None => fails.push(format!("body {body} missing")),
+                }
+            }
+            TapeAssertion::PeakActiveBodiesAtMost { value } => {
+                if w.peak_active_bodies > *value || w.active_body_count() > *value {
+                    fails.push(format!(
+                        "peak active bodies {} (end {}) exceeds {value}",
+                        w.peak_active_bodies,
+                        w.active_body_count()
+                    ));
+                }
+            }
+            TapeAssertion::PeakHibernatedAtLeast { value } => {
+                if w.peak_hibernated < *value {
+                    fails.push(format!(
+                        "peak hibernated {} is below {value}",
+                        w.peak_hibernated
+                    ));
+                }
+            }
+            TapeAssertion::HibernatedAtLeast { value } => {
+                let n = w.hibernated_count();
+                if n < *value {
+                    fails.push(format!("hibernated {n} is below {value}"));
+                }
+            }
+            TapeAssertion::EntityCountAtLeast { value } => {
+                if w.entities.len() < *value {
+                    fails.push(format!(
+                        "active entity count {} is below {value}",
+                        w.entities.len()
+                    ));
+                }
+            }
+            TapeAssertion::ChunksLoadedAtLeast { value } => {
+                let n = w.loaded_chunk_count();
+                if n < *value {
+                    fails.push(format!("loaded chunks {n} is below {value}"));
+                }
+            }
+            TapeAssertion::CameraX { x } => {
+                if (w.camera_x - *x).abs() > 0.01 {
+                    fails.push(format!("camera_x {:.3} is not {x}", w.camera_x));
                 }
             }
         }
@@ -503,6 +588,7 @@ fn verify_mutations(cases_dir: &Path, json_out: bool) -> Result<(), String> {
         Fault::BurningDisabled,
         Fault::ExtraRngDraw,
         Fault::GridPhaseDisabled,
+        Fault::ChunkRestorePerturbed,
     ];
     let mut report: Vec<serde_json::Value> = Vec::new();
     let mut missed = 0usize;
@@ -798,6 +884,57 @@ fn verify_situations(cases_dir: &Path, packs_dir: &Path) -> Result<(), String> {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let cmd = args.get(1).map(|s| s.as_str()).unwrap_or("");
+    if cmd == "forge-phrase" {
+        let phrase = args[2..].join(" ");
+        let forged = sim_core::forger::forge_phrase(&phrase);
+        println!("{}", serde_json::to_string(&forged).unwrap());
+        return;
+    }
+    if cmd == "forge-vectors" {
+        let mut vectors_path = PathBuf::from("cases/forger_vectors.json");
+        let mut vi = 2;
+        while vi < args.len() {
+            if args[vi] == "--vectors" {
+                vi += 1;
+                if let Some(v) = args.get(vi) {
+                    vectors_path = PathBuf::from(v);
+                }
+            }
+            vi += 1;
+        }
+        let raw = std::fs::read_to_string(&vectors_path)
+            .unwrap_or_else(|e| panic!("{}: {e}", vectors_path.display()));
+        let doc: serde_json::Value = serde_json::from_str(&raw).expect("forger vectors JSON");
+        let vectors = doc["vectors"].as_array().expect("vectors array");
+        for v in vectors {
+            let phrase = v["phrase"].as_str().expect("phrase");
+            let forged = sim_core::forger::forge_phrase(phrase);
+            let got = serde_json::to_value(&forged).unwrap();
+            for key in ["worldId", "keywords", "skyToken", "surfaceToken"] {
+                if got[key] != v[key] {
+                    eprintln!(
+                        "forger vector mismatch for {phrase:?} at {key}: rust={} ts={}",
+                        got[key], v[key]
+                    );
+                    std::process::exit(1);
+                }
+            }
+            let ts_cfg: sim_core::WorldConfig = serde_json::from_value(v["config"].clone())
+                .unwrap_or_else(|e| panic!("config for {phrase:?}: {e}"));
+            if ts_cfg != forged.config {
+                eprintln!(
+                    "forger vector mismatch for {phrase:?} at config: rust={:?} ts={:?}",
+                    forged.config, ts_cfg
+                );
+                std::process::exit(1);
+            }
+        }
+        println!(
+            "forge:vectors ok: {} phrases match TS golden vectors (Rust mirror identical)",
+            vectors.len()
+        );
+        return;
+    }
     let mut cases_dir = PathBuf::from("cases");
     let mut packs_dir = PathBuf::from("dist/packs");
     let mut out_file: Option<PathBuf> = None;
@@ -836,7 +973,7 @@ fn main() {
         "verify-mutations" | "verify:mutations" => verify_mutations(&cases_dir, json_out),
         "verify-situations" | "verify:situations" => verify_situations(&cases_dir, &packs_dir),
         _ => {
-            eprintln!("usage: sim-cli verify-tapes|verify-mutations|verify-situations [--cases DIR] [--packs DIR] [--out FILE] [--write] [--json]");
+            eprintln!("usage: sim-cli verify-tapes|verify-mutations|verify-situations|forge-phrase|forge-vectors [--cases DIR] [--packs DIR] [--out FILE] [--write] [--json]");
             std::process::exit(2);
         }
     };

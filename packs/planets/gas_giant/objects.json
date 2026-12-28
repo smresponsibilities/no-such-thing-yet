@@ -1,0 +1,333 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "gasgiant.airship",
+    "name": "Airship",
+    "license": "CC0-1.0",
+    "rig": "winged",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.prop-balloon",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1.3,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.hull-sled",
+        "pos": [
+          0,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.flame-ring",
+        "pos": [
+          0,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "gasgiant.cloud-glider",
+    "name": "Cloud Glider",
+    "license": "CC0-1.0",
+    "rig": "winged",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.wing-plane-a",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1.3,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.hull-sled",
+        "pos": [
+          0,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "accent_cool",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-flag",
+        "pos": [
+          0,
+          -12
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "flame_outer",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "gasgiant.wind-turbine",
+    "name": "Wind Turbine",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "metallic"
+    ],
+    "material": "steel",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.structure-tower",
+        "pos": [
+          0,
+          2
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.blade-fan",
+        "pos": [
+          0,
+          -12
+        ],
+        "rot": 0,
+        "scale": 0.8,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wheel-gear",
+        "pos": [
+          0,
+          4
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "gasgiant.tether-anchor",
+    "name": "Tether Anchor",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "metallic"
+    ],
+    "material": "iron",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.structure-well",
+        "pos": [
+          0,
+          2
+        ],
+        "rot": 0,
+        "scale": 1.1,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.container-tank",
+        "pos": [
+          0,
+          -10
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-bolt",
+        "pos": [
+          10,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "gasgiant.balloon-cluster",
+    "name": "Balloon Cluster",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "fabric",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.prop-balloon",
+        "pos": [
+          0,
+          -4
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-balloon",
+        "pos": [
+          -8,
+          4
+        ],
+        "rot": 0,
+        "scale": 0.8,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-balloon",
+        "pos": [
+          8,
+          4
+        ],
+        "rot": 0,
+        "scale": 0.8,
+        "z": 0,
+        "color": "flame_outer",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.container-basket",
+        "pos": [
+          0,
+          12
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "organic_tan",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "gasgiant.storm-kite",
+    "name": "Storm Kite",
+    "license": "CC0-1.0",
+    "rig": "winged",
+    "traits": [
+      "buoyant"
+    ],
+    "material": "wood",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.prop-kite",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "accent_cool",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-flag",
+        "pos": [
+          8,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "flame_outer",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-bolt",
+        "pos": [
+          -6,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      }
+    ]
+  }
+]

@@ -196,6 +196,7 @@ export type MainToWorker =
   | { type: 'register-pack'; json: string }
   | { type: 'evaluate-situation'; json: string }
   | { type: 'spawn'; prompt: string; x?: number; y?: number }
+  | { type: 'pan-camera'; dx?: number; x?: number }
   | { type: 'step'; frames: number }
   | { type: 'clear'; seed?: number }
   | { type: 'fill-water' }
@@ -248,6 +249,13 @@ export interface WorkerStats {
   heapBytes?: number;
   gridCells?: number;
   gridRevision?: number;
+  terrainHash?: string;
+  hibernated?: number;
+  activeBodies?: number;
+  peakActiveBodies?: number;
+  chunks?: number;
+  cameraX?: number;
+  streaming?: boolean;
 }
 
 export interface BenchStats {

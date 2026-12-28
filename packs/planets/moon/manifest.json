@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "planet:moon",
+  "name": "Moon",
+  "planet": "moon",
+  "kind": "planet",
+  "license": "CC0-1.0",
+  "contributors": [
+    "nsty-v1.0-pack-generator"
+  ],
+  "languages": [
+    "en"
+  ],
+  "worldConfig": {
+    "gravity": 162,
+    "temperatureC": -20,
+    "wind": 0,
+    "airDensity": 0,
+    "oxygen": 0,
+    "terrainProfile": {
+      "seed": 6101,
+      "roughness": 0.45,
+      "waterLevel": 0,
+      "surfaceMaterial": "stone"
+    },
+    "weather": {
+      "rainRate": 0,
+      "windGust": 0,
+      "ambientLightning": 0,
+      "thermalUpdraft": 0
+    }
+  },
+  "provenance": {
+    "source": "original-nsty-kit",
+    "method": "hand-authored part recipes over the CC0 120-part kit; physics emerges from WorldConfig only"
+  },
+  "generator": "tools/generate-planet-packs.mjs"
+}

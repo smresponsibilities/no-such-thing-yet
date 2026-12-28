@@ -1,0 +1,318 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "mars.mars-rover",
+    "name": "Mars Rover",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "metallic"
+    ],
+    "material": "steel",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.hull-cart",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.15,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wheel-rubber",
+        "pos": [
+          -12,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "rubber_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wheel-rubber",
+        "pos": [
+          12,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "rubber_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.structure-signpost",
+        "pos": [
+          0,
+          -10
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mars.hab-dome",
+    "name": "Hab Dome",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [],
+    "material": "steel",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.roof-dome",
+        "pos": [
+          0,
+          -2
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "snow_white",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.structure-house",
+        "pos": [
+          0,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.8,
+        "z": 0,
+        "color": "organic_tan",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.container-crate",
+        "pos": [
+          10,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mars.dust-devil-vane",
+    "name": "Dust Devil Vane",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "metallic"
+    ],
+    "material": "steel",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.structure-signpost",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-flag",
+        "pos": [
+          10,
+          -8
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "flame_outer",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.blade-fan",
+        "pos": [
+          0,
+          -12
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mars.iron-rock",
+    "name": "Iron Rock",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "metallic"
+    ],
+    "material": "stone",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.container-tank",
+        "pos": [
+          0,
+          2
+        ],
+        "rot": 0,
+        "scale": 1.1,
+        "z": 0,
+        "color": "stone_gray",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wheel-stone",
+        "pos": [
+          10,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "flame_outer",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mars.drill-rig",
+    "name": "Drill Rig",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "metallic"
+    ],
+    "material": "steel",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.structure-tower",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1.2,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.tool-pick",
+        "pos": [
+          0,
+          -10
+        ],
+        "rot": 0,
+        "scale": 0.7,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.wheel-gear",
+        "pos": [
+          10,
+          8
+        ],
+        "rot": 0,
+        "scale": 0.5,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mars.solar-array",
+    "name": "Solar Array",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "metallic"
+    ],
+    "material": "steel",
+    "provenance": "original-nsty-kit",
+    "parts": [
+      {
+        "part": "core.roof-flat",
+        "pos": [
+          0,
+          -2
+        ],
+        "rot": 10,
+        "scale": 1.2,
+        "z": 0,
+        "color": "accent_cool",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.structure-scaffold",
+        "pos": [
+          0,
+          10
+        ],
+        "rot": 0,
+        "scale": 0.6,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null
+      },
+      {
+        "part": "core.prop-bolt",
+        "pos": [
+          8,
+          -8
+        ],
+        "rot": 0,
+        "scale": 0.4,
+        "z": 0,
+        "color": "metal_light",
+        "material": null,
+        "joint": null
+      }
+    ]
+  }
+]

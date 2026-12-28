@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "moon.land-probe",
+      "name": "Land a Probe on the Regolith",
+      "description": "At 0.16 g there is no air drag. Let any probe settle safely in the landing zone.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            0.5,
+            2.6,
+            7.9,
+            4.5
+          ]
+        }
+      ]
+    }
+  ]
+}

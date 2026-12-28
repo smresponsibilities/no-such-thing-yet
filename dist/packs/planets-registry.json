@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "tools/pack-compiler.mjs",
+  "planetsTotal": 4,
+  "totalObjects": 24,
+  "planets": {
+    "moon": {
+      "planet": "moon",
+      "name": "Moon",
+      "packId": "planet:moon",
+      "objects": 6,
+      "bundle": "planets/moon/pack.json",
+      "atlas": "planets/moon/atlas.json",
+      "atlasImage": "planets/moon/atlas.png",
+      "worldConfig": {
+        "gravity": 162,
+        "temperatureC": -20,
+        "wind": 0,
+        "airDensity": 0,
+        "oxygen": 0,
+        "terrainProfile": {
+          "seed": 6101,
+          "roughness": 0.45,
+          "waterLevel": 0,
+          "surfaceMaterial": "stone"
+        },
+        "weather": {
+          "rainRate": 0,
+          "windGust": 0,
+          "ambientLightning": 0,
+          "thermalUpdraft": 0
+        }
+      },
+      "contributors": [
+        "nsty-v1.0-pack-generator"
+      ],
+      "license": "CC0-1.0",
+      "languages": [
+        "en"
+      ],
+      "situations": [
+        "moon.land-probe"
+      ]
+    },
+    "mars": {
+      "planet": "mars",
+      "name": "Mars",
+      "packId": "planet:mars",
+      "objects": 6,
+      "bundle": "planets/mars/pack.json",
+      "atlas": "planets/mars/atlas.json",
+      "atlasImage": "planets/mars/atlas.png",
+      "worldConfig": {
+        "gravity": 372,
+        "temperatureC": -45,
+        "wind": 6,
+        "airDensity": 0.02,
+        "oxygen": 0.001,
+        "terrainProfile": {
+          "seed": 6201,
+          "roughness": 0.6,
+          "waterLevel": 0,
+          "surfaceMaterial": "sand"
+        },
+        "weather": {
+          "rainRate": 0,
+          "windGust": 2.5,
+          "ambientLightning": 0,
+          "thermalUpdraft": 0
+        }
+      },
+      "contributors": [
+        "nsty-v1.0-pack-generator"
+      ],
+      "license": "CC0-1.0",
+      "languages": [
+        "en"
+      ],
+      "situations": [
+        "mars.collect-sample"
+      ]
+    },
+    "waterworld": {
+      "planet": "waterworld",
+      "name": "Waterworld",
+      "packId": "planet:waterworld",
+      "objects": 6,
+      "bundle": "planets/waterworld/pack.json",
+      "atlas": "planets/waterworld/atlas.json",
+      "atlasImage": "planets/waterworld/atlas.png",
+      "worldConfig": {
+        "gravity": 981,
+        "temperatureC": 18,
+        "wind": 3,
+        "airDensity": 1.25,
+        "oxygen": 0.21,
+        "terrainProfile": {
+          "seed": 6301,
+          "roughness": 0.25,
+          "waterLevel": 2.4,
+          "surfaceMaterial": "soil"
+        },
+        "weather": {
+          "rainRate": 0.4,
+          "windGust": 1.2,
+          "ambientLightning": 0,
+          "thermalUpdraft": 0
+        }
+      },
+      "contributors": [
+        "nsty-v1.0-pack-generator"
+      ],
+      "license": "CC0-1.0",
+      "languages": [
+        "en"
+      ],
+      "situations": [
+        "waterworld.float-raft"
+      ]
+    },
+    "gas_giant": {
+      "planet": "gas_giant",
+      "name": "Gas Giant",
+      "packId": "planet:gas_giant",
+      "objects": 6,
+      "bundle": "planets/gas_giant/pack.json",
+      "atlas": "planets/gas_giant/atlas.json",
+      "atlasImage": "planets/gas_giant/atlas.png",
+      "worldConfig": {
+        "gravity": 1120,
+        "temperatureC": -120,
+        "wind": 30,
+        "airDensity": 2.8,
+        "oxygen": 0.35,
+        "terrainProfile": {
+          "seed": 6401,
+          "roughness": 0.7,
+          "waterLevel": 0,
+          "surfaceMaterial": "stone"
+        },
+        "weather": {
+          "rainRate": 0,
+          "windGust": 6,
+          "ambientLightning": 0.5,
+          "thermalUpdraft": 13
+        }
+      },
+      "contributors": [
+        "nsty-v1.0-pack-generator"
+      ],
+      "license": "CC0-1.0",
+      "languages": [
+        "en"
+      ],
+      "situations": [
+        "gasgiant.launch-glider"
+      ]
+    }
+  }
+}

@@ -101,6 +101,11 @@ class WasmAdapter implements EngineAdapter {
     }
   }
   injectNan(bodyId: number): void { this.handle.inject_nan(bodyId); }
+  panCamera(dx: number): number { return this.handle.pan_camera?.(dx) ?? 4; }
+  setCameraX(x: number): number { return this.handle.set_camera_x?.(x) ?? 4; }
+  cameraInfo() {
+    try { return JSON.parse(this.handle.camera_info_json?.() ?? '{}'); } catch { return null; }
+  }
   snapshotJson(): string {
     try { return this.handle.snapshot_json(); } catch { return '{}'; }
   }
@@ -214,6 +219,10 @@ export class WorkerCore {
       case 'inject-nan':
         this.adapter?.injectNan(msg.bodyId);
         break;
+      case 'pan-camera':
+        if (msg.x !== undefined) this.adapter?.setCameraX?.(msg.x);
+        else if (msg.dx !== undefined) this.adapter?.panCamera?.(msg.dx);
+        break;
       case 'snapshot': {
         const snapshot = this.adapter?.snapshotJson?.() ?? '{}';
         this.post({ type: 'snapshot-result', requestId: msg.requestId, snapshot });
@@ -249,7 +258,8 @@ export class WorkerCore {
   }
 
   private stats(extra?: Partial<WorkerStats>): WorkerStats {
-    const st = this.adapter?.stats();
+    const st = this.adapter?.stats() as any;
+    const ci = this.adapter?.cameraInfo?.() ?? null;
     return {
       tick: st?.tick ?? 0,
       bodies: st?.bodies ?? 0,
@@ -263,6 +273,13 @@ export class WorkerCore {
       eventDropped: this.eventRing.dropped,
       gridCells: st?.gridCells ?? 0,
       gridRevision: st?.gridRevision ?? 0,
+      terrainHash: st?.terrainHash ?? '',
+      hibernated: ci?.hibernated ?? st?.hibernated ?? 0,
+      activeBodies: ci?.activeBodies ?? st?.activeBodies ?? st?.bodies ?? 0,
+      peakActiveBodies: ci?.peakActiveBodies ?? st?.peakActiveBodies ?? 0,
+      chunks: ci?.chunks ?? st?.chunks ?? 0,
+      cameraX: ci?.cameraX ?? st?.cameraX ?? 4,
+      streaming: ci?.streaming ?? st?.streaming ?? false,
       ...extra,
     };
   }

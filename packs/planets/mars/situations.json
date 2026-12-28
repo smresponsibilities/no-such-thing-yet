@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "situations": [
+    {
+      "id": "mars.collect-sample",
+      "name": "Collect a Red Dust Sample",
+      "description": "Dust gusts sweep the plain. Get any sample or rig into the collection zone.",
+      "targetNoun": null,
+      "predicates": [
+        {
+          "type": "entity_in_zone",
+          "zone": [
+            0.5,
+            2.6,
+            7.9,
+            4.5
+          ]
+        }
+      ]
+    }
+  ]
+}
