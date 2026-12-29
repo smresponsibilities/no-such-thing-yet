@@ -1,0 +1,160 @@
+name: asset-factory-pilot
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'artwork/**'
+      - 'tools/assets/**'
+      - 'packs/pilot-3d/**'
+      - '.github/workflows/asset-factory-pilot.yml'
+  push:
+    paths:
+      - 'artwork/**'
+      - 'tools/assets/**'
+      - 'packs/pilot-3d/**'
+      - '.github/workflows/asset-factory-pilot.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pilot-3d:
+    name: pilot-3d (headless Blender Cycles CPU + lazy pack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Scrapling + Pillow (catalog tooling + pixel QA)
+        run: python -m pip install --upgrade pip && python -m pip install -r tools/assets/requirements-assets.txt
+
+      - name: "Verify live CC0 catalog indexing (Scrapling: Quaternius + KayKit)"
+        run: |
+          mkdir -p artifacts
+          python tools/assets/scrapling_3d_spider.py --out artifacts/3d-catalog.live.json --crawldir .scrapling_crawl/open3d
+          python - <<'PY'
+          import json
+          cat = json.load(open('artifacts/3d-catalog.live.json', encoding='utf-8'))
+          sources = cat.get('sources', [])
+          models = cat.get('models', [])
+          total = sum(int(s.get('indexedGlbCount', 0)) for s in sources)
+          assert len(sources) >= 2, f'expected at least 2 CC0 sources, got {len(sources)}'
+          for s in sources:
+              assert s.get('licenseVerified') is True, f"source {s.get('id')} licenseVerified != true"
+              assert 'indexedPacks' in s and 'indexedGlbCount' in s, f"source {s.get('id')} schema drift"
+          assert total >= 1000, f'indexedGlbCount total {total} < 1000'
+          unverified = [m.get('id') for m in models if m.get('licenseVerified') is not True]
+          assert not unverified, f'emitted entries without licenseVerified=true: {unverified[:5]}'
+          print(f"catalog live ok: {len(models)} CC0-1.0 entries, indexedGlbCount={total} across {len(sources)} verified sources")
+          PY
+
+      - name: Install headless Blender (official build, includes numpy + draco)
+        run: |
+          set +e
+          (
+            curl -fL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz &&
+            sudo mkdir -p /opt/blender &&
+            sudo tar -xf /tmp/blender.tar.xz -C /opt/blender &&
+            /opt/blender/blender-4.2.3-linux-x64/blender --version
+          ) > /tmp/blender-install.log 2>&1
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::blender_install_failed_rc=$rc"
+            tail -n 30 /tmp/blender-install.log
+            exit "$rc"
+          fi
+
+      - name: Validate CC0-1.0 manifest + download verified GLBs (HTTP 200, glTF magic, SHA-256)
+        run: |
+          python tools/assets/validate_3d_manifest.py \
+            --manifest artwork/pilot-3d-manifest.json \
+            --download-dir .cache/pilot-3d/glb \
+            --report artifacts/pilot-3d-validation.json
+
+      - name: Render 10 orthographic cel sprites in headless Blender (Cycles CPU 16 samples)
+        run: |
+          mkdir -p artifacts
+          set +e
+          /opt/blender/blender-4.2.3-linux-x64/blender --background --factory-startup --python-exit-code 1 \
+            --python tools/assets/render_ortho_cel.py -- \
+            --manifest artwork/pilot-3d-manifest.json \
+            --glb-dir .cache/pilot-3d/glb \
+            --out packs/pilot-3d/renders \
+            --size 512 \
+            --log artifacts/pilot-3d-render.log 2>&1 | tee artifacts/pilot-3d-render.stdout.log
+          rc=${PIPESTATUS[0]}
+          echo "::error::blender_exit_code=$rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::last_log_line=$(tail -n 1 artifacts/pilot-3d-render.stdout.log | tr '\n' ' ')"
+            TAIL=$(tail -n 20 artifacts/pilot-3d-render.stdout.log | tr '\n' ' | ')
+            echo "::error::TAIL=$TAIL"
+            exit "$rc"
+          fi
+
+      - name: Compile lazy pilot-3d pack (PNG parts -> atlas + Schema v1 objects/hulls/pivots)
+        run: node tools/assets/build_pilot_pack.mjs --pack packs/pilot-3d --out dist/packs/pilot-3d --report artifacts/pilot-3d-report.json
+
+      - name: Validate pilot renders (hard pixel QA + multi-part separation gate)
+        run: python tools/assets/validate_pilot_renders.py --pack packs/pilot-3d --report artifacts/pilot-3d-report.json
+
+      - name: Install Chromium for the review montage
+        run: npx playwright install --with-deps chromium
+
+      - name: "Build review montage (dark checkerboard: 512 render / 96 runtime / 0-hole body / parts+pivots+hull)"
+        run: node tools/assets/build_pilot_montage.mjs --pack packs/pilot-3d --out artifacts/pilot-3d-montage.png --report artifacts/pilot-3d-report.json
+
+      - name: Lint packs (Schema v1 + pilot PNG-part refs + CC0 gate)
+        run: npm run lint:packs
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Build TypeScript + WASM for QA arena and bundle budget
+        run: |
+          npm run build
+          npm run build:wasm
+
+      - name: Contact-sheet QA (all packs incl. pilot-3d)
+        run: npm run qa:contact-sheet
+
+      - name: Bundle budget (< 450 KB gzipped boot payload; pilot-3d stays lazy)
+        run: npm run check:bundle-budget
+
+      - name: Upload pilot-3d montage + report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pilot-3d-artifacts
+          path: |
+            artifacts/pilot-3d-montage.png
+            artifacts/pilot-3d-report.json
+            artifacts/pilot-3d-validation.json
+            artifacts/pilot-3d-render.log
+            artifacts/pilot-3d-render.stdout.log
+            artifacts/3d-catalog.live.json
+            dist/packs/pilot-3d/atlas.png
+            packs/pilot-3d/objects.json
+          retention-days: 3
+          if-no-files-found: warn
