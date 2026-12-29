@@ -46,6 +46,8 @@ export class FrameBridge {
     situationResolver = null;
     snapshotResolver = null;
     snapshotRequestId = 0;
+    v11RequestId = 0;
+    v11Results = new Map();
     errorHandler = null;
     constructor(transport, options = {}) {
         this.transport = transport;
@@ -82,6 +84,10 @@ export class FrameBridge {
                 this.snapshotResolver?.(parsed);
                 this.snapshotResolver = null;
             }
+            return;
+        }
+        if (msg.type === 'v11-result') {
+            this.v11Results.set(msg.requestId, msg.json);
             return;
         }
         if (msg.type === 'error') {
@@ -209,6 +215,42 @@ export class FrameBridge {
     }
     injectNan(bodyId) {
         this.transport.postMessage({ type: 'inject-nan', bodyId });
+    }
+    /** NSTY v1.1: contraption connector / fracture / pour commands. */
+    addConnector(kind, a, b, rest) {
+        this.transport.postMessage({ type: 'v11', action: 'connector', kind, a, b, rest });
+    }
+    setBreakable(body, threshold) {
+        this.transport.postMessage({ type: 'v11', action: 'breakable', body, threshold });
+    }
+    fractureBody(body, ix, iy) {
+        this.transport.postMessage({ type: 'v11', action: 'fracture', body, ix, iy });
+    }
+    spillContainer(body, cells, dx, dy) {
+        this.transport.postMessage({ type: 'v11', action: 'pour', body, cells, dx, dy });
+    }
+    /** NSTY v1.1: live IK / connector / container state snapshot (JSON). */
+    v11State() {
+        return new Promise((resolve) => {
+            this.v11RequestId += 1;
+            const id = this.v11RequestId;
+            const poll = () => {
+                const hit = this.v11Results.get(id);
+                if (hit !== undefined) {
+                    this.v11Results.delete(id);
+                    try {
+                        resolve(JSON.parse(hit));
+                    }
+                    catch {
+                        resolve({});
+                    }
+                    return;
+                }
+                setTimeout(poll, 8);
+            };
+            this.transport.postMessage({ type: 'v11', action: 'state', requestId: id });
+            setTimeout(poll, 8);
+        });
     }
     /** NSTY-502: ask the worker for the deterministic snapshot (queued after prior steps/spawns). */
     snapshot() {

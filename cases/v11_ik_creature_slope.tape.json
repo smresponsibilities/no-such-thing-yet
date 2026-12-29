@@ -1,0 +1,58 @@
+{
+  "name": "v11_ik_creature_slope",
+  "seed": 1101,
+  "steps": 90,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "cat",
+      "x": 150,
+      "y": 190
+    },
+    {
+      "tick": 0,
+      "prompt": "duck",
+      "x": 260,
+      "y": 190
+    },
+    {
+      "tick": 0,
+      "prompt": "bicycle",
+      "x": 380,
+      "y": 190
+    },
+    {
+      "tick": 0,
+      "prompt": "stone",
+      "x": 500,
+      "y": 150
+    }
+  ],
+  "actions": [
+    {
+      "kind": "connector",
+      "tick": 1,
+      "connector": "rope",
+      "a": 3,
+      "b": 4,
+      "rest": 0.6
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "alive_bodies_at_least",
+      "value": 4
+    },
+    {
+      "kind": "connectors_at_least",
+      "value": 1
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "v11_wired_contraption",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "physicsRules": 1,
+    "seed": 1102,
+    "tick": 30,
+    "rngDraws": 0,
+    "stepHash": "71a9e0b51bd112f2",
+    "entityCount": 3,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 3,
+    "spawn": 3,
+    "unmapped_word": 2
+  },
+  "eventsTotal": 8
+}

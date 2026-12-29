@@ -3,6 +3,11 @@ import { FrameBridge, BrowserWorkerTransport } from './worker/bridge.js';
 import { WebGL2Renderer } from './renderer/webgl2-instanced.js';
 import { Canvas2DRenderer } from './renderer/canvas2d-fallback.js';
 import { AtlasCache, GuestScratchAtlas, rendererMemoryStats } from './renderer/atlas-cache.js';
+import { isContraptionSentence, composeSentence } from './lexicon/sentence-composer.js';
+import { loadWordnetLazy, resolveWord } from './lexicon/wordnet.js';
+import { scheduleProgressiveSkinUpgrade } from './renderer/progressive-skin.js';
+import { mountConnectorHud } from './ui/connector-hud.js';
+import { formatConnectorPayload, parseConnectorPayload } from './replay/codec.js';
 import { CelFxSystem } from './fx/cel-particles.js';
 import { FoleySynth } from './audio/foley-synth.js';
 import { createDefaultLexicon } from './lexicon.js';
@@ -162,6 +167,8 @@ else {
         const stepSamples = [];
         const renderSamples = [];
         const atlasState = { loaded: false, width: 0, height: 0, uploads: 0, parts: 0, error: '' };
+        let wordnetIndex = null;
+        let activeSkin = null;
         // A canvas can hold only one context kind. Pick WebGL2 first; a canvas that already
         // has a 2D context can never return a WebGL2 context, so never create 2D up front.
         let targetCanvas = canvas;
@@ -295,6 +302,43 @@ else {
         bridge.start();
         if (bootRegion)
             bridge.registerPack(JSON.stringify(bootRegion.bundle));
+        // v1.1: lazy WordNet (10,240 nouns) + progressive core-3d skin upgrade after first paint.
+        void loadWordnetLazy(new URL('./packs/wordnet-inheritance.json', import.meta.url).href).then((idx) => {
+            if (!idx)
+                return;
+            wordnetIndex = idx;
+            window.__nstyWordnet = { count: idx.count, nouns: idx.words.size, minConcreteness: idx.minConcreteness, version: idx.wordnet };
+        });
+        if (!benchMode && !window.__nstySkinScheduled) {
+            window.__nstySkinScheduled = true;
+            window.__nstySkin = { state: 'idle', packId: 'core-3d', objects: 0, coreIds: 0, parts: 0, error: '' };
+            scheduleProgressiveSkinUpgrade({
+                baseUrl: new URL('./packs/core-3d', import.meta.url).href,
+                idleMs: 400,
+                onStatus: (st) => { window.__nstySkin = st; },
+                onReady: (skin) => {
+                    // Hot-swap only when every Core object is mapped; otherwise keep legacy sprites.
+                    if (skin.mappedCoreIds >= 50) {
+                        activeSkin = skin;
+                        window.__nstySkin = { state: 'ready', packId: skin.packId, objects: skin.objectCount, coreIds: skin.mappedCoreIds, parts: Object.keys(skin.parts).length, error: '', hotSwapped: false };
+                    }
+                    else {
+                        window.__nstySkin = { state: 'fallback', packId: skin.packId, objects: skin.objectCount, coreIds: skin.mappedCoreIds, parts: Object.keys(skin.parts).length, error: 'incomplete core-3d mapping; legacy sprites kept' };
+                    }
+                },
+            });
+        }
+        // v1.1: 5-tool connector HUD (Weld, Axle, Rope, Spring, Wire).
+        const hudRoot = document.createElement('div');
+        hudRoot.id = 'connector-hud';
+        if (canvas.parentElement)
+            canvas.parentElement.insertBefore(hudRoot, canvas);
+        const hud = mountConnectorHud(hudRoot, {
+            onPlaced: (c) => {
+                bridge.addConnector(c.kind, c.a, c.b, c.rest);
+                recordInput('connector', formatConnectorPayload(c.kind, c.a, c.b, c.rest));
+            },
+        });
         // First user gesture unlocks WebAudio on iOS Safari.
         const unlock = () => {
             try {
@@ -335,6 +379,23 @@ else {
                 return;
             if (replayState.status === 'done' && params.get('pause') !== '1')
                 paused = false;
+            // MOONSHOT 1: a contraption sentence compiles to multiple spawns + connectors.
+            if (isContraptionSentence(v)) {
+                const plan = composeSentence(v, (noun) => resolveWord(wordnetIndex, noun));
+                if (plan.objects.length > 1 || plan.connectors.length > 0) {
+                    for (const sp of plan.spawnPrompts) {
+                        recordInput('spawn', sp.prompt);
+                        bridge.spawn(sp.prompt);
+                    }
+                    for (const c of plan.connectors) {
+                        bridge.addConnector(c.kind, c.a, c.b, c.rest);
+                        recordInput('connector', formatConnectorPayload(c.kind, c.a, c.b, c.rest));
+                    }
+                    status.textContent = `Queued ${plan.objects.length} objects, ${plan.connectors.length} connectors`;
+                    input.value = '';
+                    return;
+                }
+            }
             const parsed = lexicon.parse(v, lexiconCtx);
             const prompt = parsed.canonicalPrompt || v;
             recordInput('spawn', prompt);
@@ -452,8 +513,19 @@ else {
                     if (inp.deltaTick)
                         bridge.step(inp.deltaTick);
                     elapsed += inp.deltaTick;
-                    if (inp.actionType === 'clear')
+                    const at = inp.actionType;
+                    if (at === 'clear')
                         bridge.clear(seed);
+                    else if (at === 'connector') {
+                        const c = parseConnectorPayload(inp.payload);
+                        if (c)
+                            bridge.addConnector(c.kind, c.a, c.b, c.rest);
+                    }
+                    else if (at === 'pour') {
+                        const [body, cells, dx, dy] = inp.payload.split(':').map(Number);
+                        if ([body, cells, dx, dy].every(Number.isFinite))
+                            bridge.spillContainer(body, cells, dx, dy);
+                    }
                     else
                         bridge.spawn(inp.payload);
                     replayLog.push({ tick: elapsed, actionType: inp.actionType, payload: inp.payload });
@@ -627,6 +699,20 @@ else {
         window.__nstyFrame = () => latestParts.map((p) => ({ x: p.x, y: p.y, sx: p.sx, sy: p.sy }));
         window.__nstyGrid = () => (latestGrid ? Array.from(latestGrid) : null);
         window.__nstyFillWater = () => bridge.fillWaterBasin();
+        // v1.1 QA / E2E hooks: connectors, IK/connector state, fracture, pour, HUD draft.
+        window.__nstyV11 = {
+            tools: ['weld', 'pin-axle', 'rope', 'spring', 'wire'],
+            addConnector: (kind, a, b, rest) => {
+                bridge.addConnector(kind, a, b, rest);
+                recordInput('connector', formatConnectorPayload(kind, a, b, rest));
+            },
+            breakable: (body, threshold) => bridge.setBreakable(body, threshold),
+            fracture: (body, ix, iy) => bridge.fractureBody(body, ix, iy),
+            pour: (body, cells, dx, dy) => bridge.spillContainer(body, cells, dx, dy),
+            state: () => bridge.v11State(),
+            compose: (text) => composeSentence(text, (noun) => resolveWord(wordnetIndex, noun)),
+            hud: () => ({ tool: hud.draft.tool, armed: hud.draft.armedLabel }),
+        };
         // ---- ?bench=bodies|parts|chaos harness ----
         if (benchMode) {
             paused = true;

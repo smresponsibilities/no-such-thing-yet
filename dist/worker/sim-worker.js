@@ -67,6 +67,16 @@ class WasmAdapter {
     }
     prepareBenchGrid() { this.handle.fill_grid_bench?.(); }
     fillWaterBasin() { this.handle.fill_water_basin?.(); }
+    addConnector(kind, a, b, rest) { return !!this.handle.add_connector?.(kind, a, b, rest); }
+    setBreakable(body, threshold) { return !!this.handle.set_breakable?.(body, threshold); }
+    fractureBody(body, ix, iy) { return Number(this.handle.fracture_body?.(body, ix, iy) ?? 0); }
+    spillContainer(body, cells, dx, dy) { return Number(this.handle.spill_container?.(body, cells, dx, dy) ?? 0); }
+    v11StateJson() { try {
+        return this.handle.v11_state_json?.() ?? '{}';
+    }
+    catch {
+        return '{}';
+    } }
     drainEvents() {
         try {
             return JSON.parse(this.handle.events_json());
@@ -219,6 +229,24 @@ export class WorkerCore {
             case 'inject-nan':
                 this.adapter?.injectNan(msg.bodyId);
                 break;
+            case 'v11': {
+                let json = '{}';
+                if (msg.action === 'connector' && msg.kind && msg.a !== undefined && msg.b !== undefined) {
+                    this.adapter?.addConnector?.(msg.kind, msg.a, msg.b, msg.rest);
+                }
+                else if (msg.action === 'breakable' && msg.body !== undefined && msg.threshold !== undefined) {
+                    this.adapter?.setBreakable?.(msg.body, msg.threshold);
+                }
+                else if (msg.action === 'fracture' && msg.body !== undefined) {
+                    this.adapter?.fractureBody?.(msg.body, msg.ix ?? 0, msg.iy ?? 0);
+                }
+                else if (msg.action === 'pour' && msg.body !== undefined) {
+                    this.adapter?.spillContainer?.(msg.body, msg.cells ?? 0, msg.dx ?? 0, msg.dy ?? 0);
+                }
+                json = this.adapter?.v11StateJson?.() ?? '{}';
+                this.post({ type: 'v11-result', requestId: msg.requestId ?? 0, json });
+                break;
+            }
             case 'snapshot': {
                 const snapshot = this.adapter?.snapshotJson?.() ?? '{}';
                 this.post({ type: 'snapshot-result', requestId: msg.requestId, snapshot });

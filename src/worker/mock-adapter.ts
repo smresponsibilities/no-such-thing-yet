@@ -30,6 +30,11 @@ export interface EngineAdapter {
   injectNan(bodyId: number): void;
   /** NSTY-502: deterministic snapshot JSON (tick + step hash) for replay verification. */
   snapshotJson?(): string;
+  addConnector?(kind: string, a: number, b: number, rest?: number): boolean;
+  setBreakable?(body: number, threshold: number): boolean;
+  fractureBody?(body: number, ix: number, iy: number): number;
+  spillContainer?(body: number, cells: number, dx: number, dy: number): number;
+  v11StateJson?(): string;
   clear(seed?: number): void;
 }
 

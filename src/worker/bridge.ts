@@ -93,6 +93,8 @@ export class FrameBridge {
   private situationResolver: ((result: SituationResult) => void) | null = null;
   private snapshotResolver: ((result: any) => void) | null = null;
   private snapshotRequestId = 0;
+  private v11RequestId = 0;
+  private v11Results = new Map<number, string>();
   private errorHandler: ((msg: string) => void) | null = null;
 
   constructor(private transport: WorkerTransport, private options: BridgeOptions = {}) {
@@ -127,6 +129,10 @@ export class FrameBridge {
         this.snapshotResolver?.(parsed);
         this.snapshotResolver = null;
       }
+      return;
+    }
+    if (msg.type === 'v11-result') {
+      this.v11Results.set(msg.requestId, msg.json);
       return;
     }
     if (msg.type === 'error') {
@@ -252,6 +258,37 @@ export class FrameBridge {
   }
   injectNan(bodyId: number): void {
     this.transport.postMessage({ type: 'inject-nan', bodyId });
+  }
+  /** NSTY v1.1: contraption connector / fracture / pour commands. */
+  addConnector(kind: string, a: number, b: number, rest?: number): void {
+    this.transport.postMessage({ type: 'v11', action: 'connector', kind, a, b, rest });
+  }
+  setBreakable(body: number, threshold: number): void {
+    this.transport.postMessage({ type: 'v11', action: 'breakable', body, threshold });
+  }
+  fractureBody(body: number, ix: number, iy: number): void {
+    this.transport.postMessage({ type: 'v11', action: 'fracture', body, ix, iy });
+  }
+  spillContainer(body: number, cells: number, dx: number, dy: number): void {
+    this.transport.postMessage({ type: 'v11', action: 'pour', body, cells, dx, dy });
+  }
+  /** NSTY v1.1: live IK / connector / container state snapshot (JSON). */
+  v11State(): Promise<any> {
+    return new Promise((resolve) => {
+      this.v11RequestId += 1;
+      const id = this.v11RequestId;
+      const poll = () => {
+        const hit = this.v11Results.get(id);
+        if (hit !== undefined) {
+          this.v11Results.delete(id);
+          try { resolve(JSON.parse(hit)); } catch { resolve({}); }
+          return;
+        }
+        setTimeout(poll, 8);
+      };
+      this.transport.postMessage({ type: 'v11', action: 'state', requestId: id });
+      setTimeout(poll, 8);
+    });
   }
   /** NSTY-502: ask the worker for the deterministic snapshot (queued after prior steps/spawns). */
   snapshot(): Promise<any> {

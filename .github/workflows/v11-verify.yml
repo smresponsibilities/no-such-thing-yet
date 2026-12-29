@@ -1,0 +1,66 @@
+name: v11 verify (IK, contraptions, juice)
+
+on:
+  push:
+    branches: [feat/v1.1-ik-contraptions-juice]
+    paths-ignore: ['artifacts/**']
+  pull_request:
+    branches: [main, feat/asset-factory-v2-core-swap]
+  workflow_dispatch:
+
+concurrency:
+  group: v11-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-and-js:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy, rust-src
+      - uses: Swatinem/rust-cache@v2
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+      - name: clippy (deny warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: cargo test workspace
+        run: cargo test --workspace
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: latest
+      - name: Rebuild WASM bundle
+        run: npm run build:wasm
+      - name: Install JS dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck + unit tests + packs + v11 moonshot tests
+        run: npm test
+      - name: Golden tapes (25)
+        run: npm run verify:tapes
+      - name: Mutation checks
+        run: npm run verify:mutations
+      - name: Lint packs
+        run: npm run lint:packs
+      - name: Bundle budget (< 450 KB gz)
+        run: npm run check:bundle-budget
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Playwright v11 E2E (screenshots artifacts/v11-*.png)
+        run: npm run test:browser:v11
+      - name: Upload v11 visual artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v11-visual-proof
+          path: |
+            artifacts/v11-contraption.png
+            artifacts/v11-ik-creatures.png
+            artifacts/tapes-hashes.json
+          if-no-files-found: warn
+          retention-days: 3
