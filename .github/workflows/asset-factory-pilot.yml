@@ -56,7 +56,6 @@ jobs:
             tail -n 30 /tmp/blender-install.log
             exit "$rc"
           fi
-          blender --version
 
       - name: Validate CC0-1.0 manifest + download verified GLBs (HTTP 200, glTF magic, SHA-256)
         run: |
