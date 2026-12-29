@@ -1,0 +1,22 @@
+{
+  "name": "v11_container_pour_ignite",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "physicsRules": 1,
+    "seed": 1103,
+    "tick": 20,
+    "rngDraws": 0,
+    "stepHash": "ce85acd7d17f62bf",
+    "entityCount": 3,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 1,
+    "ignition": 1,
+    "spawn": 3
+  },
+  "eventsTotal": 5
+}

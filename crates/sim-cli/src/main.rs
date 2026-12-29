@@ -61,6 +61,40 @@ enum TapeAssertion {
     Extinguishments { op: String, value: u64 },
     WaterAtLeast { value: u64 },
     WaterFrozen,
+    ConnectorsAtLeast { value: usize },
+    Fractures { op: String, value: u64 },
+    AliveBodiesAtLeast { value: usize },
+}
+/// v1.1: optional scripted contraption actions played at an exact tick before step().
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum TapeAction {
+    Connector {
+        tick: u64,
+        connector: String,
+        a: u32,
+        b: u32,
+        #[serde(default)]
+        rest: Option<f32>,
+    },
+    Breakable {
+        tick: u64,
+        body: u32,
+        threshold: f32,
+    },
+    Pour {
+        tick: u64,
+        body: u32,
+        cells: u32,
+        dx: f32,
+        dy: f32,
+    },
+    Fracture {
+        tick: u64,
+        body: u32,
+        ix: f32,
+        iy: f32,
+    },
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -80,6 +114,8 @@ struct Tape {
     forces: Vec<TapeForce>,
     #[serde(default)]
     assertions: Vec<TapeAssertion>,
+    #[serde(default)]
+    actions: Vec<TapeAction>,
 }
 
 /// NSTY-404: a golden word-solution tape for one starter situation.
@@ -185,6 +221,23 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> (TapeReport, World) {
                 w.impulse_body(f.body, f.ix, f.iy);
             }
         }
+        for a in &tape.actions {
+            match a {
+                TapeAction::Connector { tick, connector, a, b, rest } if *tick == step => {
+                    w.add_connector(connector, *a, *b, *rest);
+                }
+                TapeAction::Breakable { tick, body, threshold } if *tick == step => {
+                    w.set_breakable(*body, *threshold);
+                }
+                TapeAction::Pour { tick, body, cells, dx, dy } if *tick == step => {
+                    w.spill_container(*body, *cells, *dx, *dy);
+                }
+                TapeAction::Fracture { tick, body, ix, iy } if *tick == step => {
+                    w.fracture_body(*body, *ix, *iy);
+                }
+                _ => {}
+            }
+        }
         if let Some(Fault::ExtraRngDraw) = fault {
             let _ = w.draw_sim();
         }
@@ -213,6 +266,7 @@ fn run_tape(tape: &Tape, fault: Option<Fault>) -> (TapeReport, World) {
             SimEvent::UnmappedWord { .. } => "unmapped_word",
             SimEvent::CapEvict { .. } => "cap_evict",
             SimEvent::Flee { .. } => "flee",
+            SimEvent::Fracture { .. } => "fracture",
         };
         *counts.entry(key.to_string()).or_insert(0) += 1;
     }
@@ -324,6 +378,24 @@ fn check_assertions(tape: &Tape, w: &World, report: &TapeReport) -> Vec<String> 
                 let ice = w.grid.count_cell(sim_core::grid::ICE);
                 if water != 0 || ice == 0 {
                     fails.push(format!("water={water} ice={ice} (expected all frozen)"));
+                }
+            }
+            TapeAssertion::ConnectorsAtLeast { value } => {
+                let n = w.connectors.len();
+                if n < *value {
+                    fails.push(format!("connectors {n} < {value}"));
+                }
+            }
+            TapeAssertion::Fractures { op, value } => {
+                let n = report.events.get("fracture").copied().unwrap_or(0);
+                if !cmp_u64(op, n, *value) {
+                    fails.push(format!("fracture events {n} not {op} {value}"));
+                }
+            }
+            TapeAssertion::AliveBodiesAtLeast { value } => {
+                let n = w.entities.iter().filter(|e| !e.dead).count();
+                if n < *value {
+                    fails.push(format!("alive bodies {n} < {value}"));
                 }
             }
         }

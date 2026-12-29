@@ -19,6 +19,7 @@ pub mod grid;
 pub mod replay;
 pub mod rigs;
 pub mod situation;
+pub mod v11;
 use chem::{ChemSoA, SpatialHash};
 use grid::CellularGrid;
 use rapier2d::pipeline::EventHandler;
@@ -659,6 +660,11 @@ pub enum SimEvent {
     Flee {
         body: u32,
     },
+    /// v1.1: a breakable body shattered into deterministic shards.
+    Fracture {
+        body: u32,
+        shards: u32,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -887,6 +893,8 @@ pub struct Entity {
     pub vel: [f32; 2],
     pub angvel: f32,
     pub spawn_tick: u64,
+    /// v1.1: impulse threshold above which the body fractures (<= 0 = unbreakable).
+    pub breakable: f32,
     render_pose: RenderPose,
 }
 
@@ -955,6 +963,8 @@ pub struct World {
     pub eviction_count: u64,
     pub events: Vec<SimEvent>,
     pub entities: Vec<Entity>,
+    /// v1.1: player-built contraption connectors (weld, pin-axle, rope, spring, wire).
+    pub connectors: Vec<v11::Connector>,
     pub queue: VecDeque<SpawnRequest>,
     /// NSTY-201: deterministic 256x144 cellular grid (fluids, fire, ice, heat).
     pub grid: CellularGrid,
@@ -1034,6 +1044,7 @@ impl World {
             eviction_count: 0,
             events: Vec::new(),
             entities: Vec::new(),
+            connectors: Vec::new(),
             queue: VecDeque::new(),
             grid: CellularGrid::new(config.temperature_c),
             chem: ChemSoA::new(),
@@ -1440,6 +1451,7 @@ impl World {
             vel: [0.0, 0.0],
             angvel: 0.0,
             spawn_tick: self.tick,
+            breakable: 0.0,
             render_pose: RenderPose::default(),
         });
         // Entities stay sorted by id (spawn order).
@@ -2634,6 +2646,8 @@ impl World {
         }
         self.sync_from_physics();
         self.clamp_velocities();
+        // v1.1: contraption connectors (forces + wire bridging).
+        self.apply_connectors();
         // NSTY-202: electricity conduction BFS (skipped when no voltage source exists).
         self.apply_electricity();
         // Burning decay and dead cleanup.
@@ -3084,6 +3098,206 @@ impl World {
             }
         }
         out
+    }
+
+    /// v1.1: register a connector between two live bodies. `rest` defaults to the
+    /// current centre distance. Returns false for unknown kinds or missing bodies.
+    pub fn add_connector(&mut self, kind: &str, a: u32, b: u32, rest: Option<f32>) -> bool {
+        let Some(k) = v11::ConnectorKind::parse(kind) else {
+            return false;
+        };
+        if a == b {
+            return false;
+        }
+        let Some(ea) = self.entities.iter().find(|e| e.id == a && !e.dead) else {
+            return false;
+        };
+        let Some(eb) = self.entities.iter().find(|e| e.id == b && !e.dead) else {
+            return false;
+        };
+        let rest = rest.unwrap_or_else(|| {
+            let dx = eb.pos[0] - ea.pos[0];
+            let dy = eb.pos[1] - ea.pos[1];
+            (dx * dx + dy * dy).sqrt()
+        });
+        self.connectors.push(v11::Connector::new(k, a, b, rest));
+        true
+    }
+
+    /// v1.1: mark a body as breakable above an impulse threshold (joules-ish).
+    pub fn set_breakable(&mut self, body: u32, threshold: f32) -> bool {
+        match self.entities.iter_mut().find(|e| e.id == body && !e.dead) {
+            Some(e) if threshold.is_finite() && threshold > 0.0 => {
+                e.breakable = threshold;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// v1.1: pure connector pass. Applies symmetric velocity impulses for
+    /// weld / pin-axle / rope / spring, and bridges electrification over wires.
+    fn apply_connectors(&mut self) {
+        if self.connectors.is_empty() {
+            return;
+        }
+        let mut wires: Vec<(u32, u32)> = Vec::new();
+        let count = self.connectors.len();
+        for ci in 0..count {
+            if self.connectors[ci].broken {
+                continue;
+            }
+            let (kind, ca, cb) = {
+                let c = &self.connectors[ci];
+                (c.kind, c.a, c.b)
+            };
+            let ia = self.entities.iter().position(|e| e.id == ca && !e.dead);
+            let ib = self.entities.iter().position(|e| e.id == cb && !e.dead);
+            let (Some(ia), Some(ib)) = (ia, ib) else {
+                continue;
+            };
+            if kind.conducts() {
+                wires.push((ca, cb));
+                continue;
+            }
+            let (pa, pb, va, vb) = {
+                let ea = &self.entities[ia];
+                let eb = &self.entities[ib];
+                (ea.pos, eb.pos, ea.vel, eb.vel)
+            };
+            let (dva, dvb) = self.connectors[ci].impulses(pa, pb, va, vb, DT);
+            if dva == [0.0, 0.0] && dvb == [0.0, 0.0] {
+                continue;
+            }
+            for (idx, dv) in [(ia, dva), (ib, dvb)] {
+                let handle = self.entities[idx].body;
+                if let Some(body) = self.bodies.get_mut(handle) {
+                    let v = *body.linvel();
+                    body.set_linvel(vector![v.x + dv[0], v.y + dv[1]], true);
+                    self.entities[idx].vel[0] += dv[0];
+                    self.entities[idx].vel[1] += dv[1];
+                }
+            }
+        }
+        for (a, b) in wires {
+            let ia = self.entities.iter().position(|e| e.id == a && !e.dead);
+            let ib = self.entities.iter().position(|e| e.id == b && !e.dead);
+            let (Some(ia), Some(ib)) = (ia, ib) else {
+                continue;
+            };
+            let a_live = self.entities[ia].electrified > 0 || self.entities[ia].traits.voltage;
+            let b_live = self.entities[ib].electrified > 0 || self.entities[ib].traits.voltage;
+            if a_live && self.entities[ib].electrified < 3 {
+                self.entities[ib].electrified = 3;
+            }
+            if b_live && self.entities[ia].electrified < 3 {
+                self.entities[ia].electrified = 3;
+            }
+        }
+    }
+
+    /// v1.1 rigid_breakable: fracture `body` if breakable and the impulse exceeds its
+    /// threshold. Removes the body (dead flag, cleaned up at end of tick) and spawns
+    /// deterministic shards. Returns the shard count (0 = did not break).
+    pub fn fracture_body(&mut self, body: u32, ix: f32, iy: f32) -> u32 {
+        if !ix.is_finite() || !iy.is_finite() {
+            return 0;
+        }
+        let idx = self
+            .entities
+            .iter()
+            .position(|e| e.id == body && !e.dead);
+        let Some(idx) = idx else {
+            return 0;
+        };
+        let (threshold, pos, radius) = {
+            let e = &self.entities[idx];
+            (e.breakable, e.pos, e.radius)
+        };
+        let imp = (ix * ix + iy * iy).sqrt();
+        if threshold <= 0.0 || imp < threshold {
+            return 0;
+        }
+        let seed_hash = self
+            .seed
+            .wrapping_mul(0x9e37_79b9_7f4a_7c15)
+            ^ (body as u64).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        let plan = v11::plan_fracture(pos, radius, [ix, iy], 4, seed_hash);
+        // Spawn shard bodies first (deterministic ids), then flag the original dead.
+        for shard in &plan {
+            if let Ok(sid) = self.spawn_object_at("core.stone", Some(shard.offset)) {
+                if let Some(se) = self.entities.iter_mut().find(|e| e.id == sid) {
+                    se.radius = se.radius.min(shard.radius.max(0.04));
+                    se.vel = shard.vel;
+                    se.angvel = shard.spin;
+                    let handle = se.body;
+                    if let Some(rb) = self.bodies.get_mut(handle) {
+                        rb.set_linvel(vector![shard.vel[0], shard.vel[1]], true);
+                        rb.set_angvel(shard.spin, true);
+                    }
+                }
+            }
+        }
+        self.entities[idx].dead = true;
+        self.events.push(SimEvent::Fracture {
+            body,
+            shards: plan.len() as u32,
+        });
+        plan.len() as u32
+    }
+
+    /// v1.1 cellular container coupling: tilt-spill up to `cells` liquid cells that
+    /// touch `body` toward the offset `(dx, dy)` (world metres). Deterministic scan
+    /// in row-major order. Returns the number of cells actually moved.
+    pub fn spill_container(&mut self, body: u32, cells: u32, dx: f32, dy: f32) -> u32 {
+        if cells == 0 || !dx.is_finite() || !dy.is_finite() {
+            return 0;
+        }
+        let Some(e) = self.entities.iter().find(|e| e.id == body && !e.dead) else {
+            return 0;
+        };
+        let pos = e.pos;
+        let radius = (e.radius + 0.22).clamp(0.25, 0.55);
+        let cpmx = grid::GRID_W as f32 / WORLD_W;
+        let cpmy = grid::GRID_H as f32 / WORLD_H;
+        let cx0 = ((pos[0] - radius) * cpmx).floor() as i32;
+        let cx1 = ((pos[0] + radius) * cpmx).ceil() as i32;
+        let cy0 = ((pos[1] - radius) * cpmy).floor() as i32;
+        let cy1 = ((pos[1] + radius) * cpmy).ceil() as i32;
+        let mut sources: Vec<(usize, usize, u8)> = Vec::new();
+        for cy in cy0.max(0)..=cy1.min(grid::GRID_H as i32 - 1) {
+            for cx in cx0.max(0)..=cx1.min(grid::GRID_W as i32 - 1) {
+                let cell = self.grid.cells[cy as usize * grid::GRID_W + cx as usize];
+                if cell == grid::WATER || cell == grid::OIL {
+                    let w = grid::CellularGrid::cell_to_world(cx as usize, cy as usize);
+                    let ddx = w[0] - pos[0];
+                    let ddy = w[1] - pos[1];
+                    if ddx * ddx + ddy * ddy <= radius * radius {
+                        sources.push((cx as usize, cy as usize, cell));
+                    }
+                }
+            }
+        }
+        let mut moved = 0u32;
+        for (i, (cx, cy, cell)) in sources.into_iter().enumerate() {
+            if moved >= cells {
+                break;
+            }
+            let w = grid::CellularGrid::cell_to_world(cx, cy);
+            let step = 0.08 * (1.0 + (i % 3) as f32);
+            let tx_w = w[0] + dx + step;
+            let ty_w = w[1] + dy - step * 0.5;
+            let Some((tx, ty)) = grid::CellularGrid::world_to_cell(tx_w, ty_w) else {
+                continue;
+            };
+            let ti = ty * grid::GRID_W + tx;
+            if self.grid.cells[ti] == grid::EMPTY {
+                self.grid.set_cell(cx, cy, grid::EMPTY);
+                self.grid.set_cell(tx, ty, cell);
+                moved += 1;
+            }
+        }
+        moved
     }
 
     pub fn snapshot(&self) -> Snapshot {

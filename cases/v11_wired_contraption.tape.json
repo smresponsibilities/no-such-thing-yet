@@ -1,0 +1,74 @@
+{
+  "name": "v11_wired_contraption",
+  "seed": 1102,
+  "steps": 30,
+  "config": {
+    "gravity": 0,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "battery",
+      "x": 300,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "metal crate",
+      "x": 360,
+      "y": 200
+    },
+    {
+      "tick": 0,
+      "prompt": "spring",
+      "x": 420,
+      "y": 200
+    }
+  ],
+  "actions": [
+    {
+      "kind": "connector",
+      "tick": 1,
+      "connector": "weld",
+      "a": 1,
+      "b": 2
+    },
+    {
+      "kind": "connector",
+      "tick": 1,
+      "connector": "wire",
+      "a": 1,
+      "b": 3
+    },
+    {
+      "kind": "connector",
+      "tick": 1,
+      "connector": "pin-axle",
+      "a": 2,
+      "b": 3,
+      "rest": 0.5
+    },
+    {
+      "kind": "connector",
+      "tick": 1,
+      "connector": "spring",
+      "a": 1,
+      "b": 3,
+      "rest": 1.0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "connectors_at_least",
+      "value": 4
+    },
+    {
+      "kind": "alive_bodies_at_least",
+      "value": 3
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "v11_ik_creature_slope",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "physicsRules": 1,
+    "seed": 1101,
+    "tick": 90,
+    "rngDraws": 0,
+    "stepHash": "5c9aeff8ec73cfbf",
+    "entityCount": 4,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "spawn": 4
+  },
+  "eventsTotal": 4
+}

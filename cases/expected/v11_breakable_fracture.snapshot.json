@@ -1,0 +1,22 @@
+{
+  "name": "v11_breakable_fracture",
+  "snapshot": {
+    "replayVersion": 1,
+    "rapierVersion": "0.22",
+    "physicsRules": 1,
+    "seed": 1104,
+    "tick": 12,
+    "rngDraws": 0,
+    "stepHash": "6444e5d08a91238e",
+    "entityCount": 4,
+    "eventCount": 0,
+    "quarantineCount": 0,
+    "evictionCount": 0
+  },
+  "events": {
+    "collision": 10,
+    "fracture": 1,
+    "spawn": 5
+  },
+  "eventsTotal": 16
+}

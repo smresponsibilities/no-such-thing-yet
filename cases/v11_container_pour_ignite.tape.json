@@ -1,0 +1,62 @@
+{
+  "name": "v11_container_pour_ignite",
+  "seed": 1103,
+  "steps": 20,
+  "config": {
+    "gravity": 0,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1
+  },
+  "gridFills": [
+    {
+      "x": 96,
+      "y": 58,
+      "width": 12,
+      "height": 10,
+      "cell": "oil"
+    }
+  ],
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "bucket",
+      "x": 310,
+      "y": 180
+    },
+    {
+      "tick": 0,
+      "prompt": "fire",
+      "x": 380,
+      "y": 185
+    },
+    {
+      "tick": 0,
+      "prompt": "wood crate",
+      "x": 400,
+      "y": 160
+    }
+  ],
+  "actions": [
+    {
+      "kind": "pour",
+      "tick": 2,
+      "body": 1,
+      "cells": 80,
+      "dx": 0.8,
+      "dy": 0.15
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "alive_bodies_at_least",
+      "value": 3
+    },
+    {
+      "kind": "ignitions",
+      "op": "gte",
+      "value": 1
+    }
+  ]
+}

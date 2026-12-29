@@ -1,0 +1,51 @@
+{
+  "name": "v11_breakable_fracture",
+  "seed": 1104,
+  "steps": 12,
+  "config": {
+    "gravity": 900,
+    "temperatureC": 20,
+    "wind": 0,
+    "airDensity": 1,
+    "oxygen": 1
+  },
+  "spawns": [
+    {
+      "tick": 0,
+      "prompt": "crate",
+      "x": 300,
+      "y": 200
+    }
+  ],
+  "actions": [
+    {
+      "kind": "breakable",
+      "tick": 1,
+      "body": 1,
+      "threshold": 5
+    },
+    {
+      "kind": "fracture",
+      "tick": 2,
+      "body": 1,
+      "ix": 20,
+      "iy": 0
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "fractures",
+      "op": "gte",
+      "value": 1
+    },
+    {
+      "kind": "alive_bodies_at_least",
+      "value": 4
+    },
+    {
+      "kind": "fractures",
+      "op": "lte",
+      "value": 1
+    }
+  ]
+}
