@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 1,
+  "packId": "pilot:pilot-3d",
+  "license": "CC0-1.0",
+  "canvas": {
+    "width": 512,
+    "height": 512
+  },
+  "parts": [
+    {
+      "id": "pilot3d.cow",
+      "file": "renders/cow.png",
+      "category": "quadruped/animal",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "animals_pack",
+        "path": "public/glb/animals_pack/Cow.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Cow.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.horse",
+      "file": "renders/horse.png",
+      "category": "quadruped/animal",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "animals_pack",
+        "path": "public/glb/animals_pack/Horse.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Horse.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.fox",
+      "file": "renders/fox.png",
+      "category": "quadruped/animal",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "animals_pack",
+        "path": "public/glb/animals_pack/Fox.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Fox.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.cart",
+      "file": "renders/cart.png",
+      "category": "wheeled/vehicle",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "medieval_village_pack",
+        "path": "public/glb/medieval_village_pack/Cart.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/medieval_village_pack/Cart.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.tank",
+      "file": "renders/tank.png",
+      "category": "wheeled/vehicle",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "tank_pack",
+        "path": "public/glb/tank_pack/Tank.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/tank_pack/Tank.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.barrel",
+      "file": "renders/barrel.png",
+      "category": "rigid_solid",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+        "pack": "kaykit_dungeon_remastered",
+        "path": "addons/kaykit_dungeon_remastered/Assets/gltf/barrel_large.gltf.glb",
+        "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/barrel_large.gltf.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt",
+        "license": "CC0-1.0",
+        "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.chest",
+      "file": "renders/chest.png",
+      "category": "rigid_breakable",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+        "pack": "kaykit_dungeon_remastered",
+        "path": "addons/kaykit_dungeon_remastered/Assets/gltf/chest.glb",
+        "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/chest.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt",
+        "license": "CC0-1.0",
+        "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.crystal",
+      "file": "renders/crystal.png",
+      "category": "rigid_breakable",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "rpg_items_pack",
+        "path": "public/glb/rpg_items_pack/Crystal1.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/rpg_items_pack/Crystal1.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.tree",
+      "file": "renders/tree.png",
+      "category": "nature/planet",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "simple_nature_pack",
+        "path": "public/glb/simple_nature_pack/Tree1.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/simple_nature_pack/Tree1.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    },
+    {
+      "id": "pilot3d.planet",
+      "file": "renders/planet.png",
+      "category": "nature/planet",
+      "license": "CC0-1.0",
+      "source": {
+        "repo": "trebeljahr/quaternius-showcase",
+        "pack": "ultimate_space_pack",
+        "path": "public/glb/ultimate_space_pack/Planet_1-transformed.glb",
+        "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/ultimate_space_pack/Planet_1-transformed.glb",
+        "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+        "license": "CC0-1.0",
+        "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+      },
+      "canvas": {
+        "width": 512,
+        "height": 512
+      },
+      "bounds": {
+        "x": -32,
+        "y": -32,
+        "w": 64,
+        "h": 64
+      },
+      "sockets": {
+        "socket_base": [
+          0,
+          32
+        ],
+        "socket_top": [
+          0,
+          -32
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,390 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.cow",
+    "name": "Cow",
+    "license": "CC0-1.0",
+    "rig": "quadruped",
+    "traits": [],
+    "material": "organic",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "animals_pack",
+      "path": "public/glb/animals_pack/Cow.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Cow.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.cow",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "fur_primary",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.horse",
+    "name": "Horse",
+    "license": "CC0-1.0",
+    "rig": "quadruped",
+    "traits": [],
+    "material": "organic",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "animals_pack",
+      "path": "public/glb/animals_pack/Horse.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Horse.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.horse",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "fur_dark",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.fox",
+    "name": "Fox",
+    "license": "CC0-1.0",
+    "rig": "quadruped",
+    "traits": [],
+    "material": "organic",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "animals_pack",
+      "path": "public/glb/animals_pack/Fox.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/animals_pack/Fox.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.fox",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "accent_warm",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.cart",
+    "name": "Cart",
+    "license": "CC0-1.0",
+    "rig": "wheeled",
+    "traits": [
+      "flammable"
+    ],
+    "material": "wood",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "medieval_village_pack",
+      "path": "public/glb/medieval_village_pack/Cart.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/medieval_village_pack/Cart.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.cart",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "wood_primary",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.tank",
+    "name": "Tank",
+    "license": "CC0-1.0",
+    "rig": "wheeled",
+    "traits": [],
+    "material": "iron",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "tank_pack",
+      "path": "public/glb/tank_pack/Tank.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/tank_pack/Tank.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.tank",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "metal_dark",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.barrel",
+    "name": "Barrel",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "flammable"
+    ],
+    "material": "wood",
+    "provenance": {
+      "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+      "pack": "kaykit_dungeon_remastered",
+      "path": "addons/kaykit_dungeon_remastered/Assets/gltf/barrel_large.gltf.glb",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/barrel_large.gltf.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt",
+      "license": "CC0-1.0",
+      "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.barrel",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "wood_primary",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.chest",
+    "name": "Chest",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "flammable"
+    ],
+    "material": "wood",
+    "provenance": {
+      "repo": "KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0",
+      "pack": "kaykit_dungeon_remastered",
+      "path": "addons/kaykit_dungeon_remastered/Assets/gltf/chest.glb",
+      "url": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/addons/kaykit_dungeon_remastered/Assets/gltf/chest.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0/b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07/LICENSE.txt",
+      "license": "CC0-1.0",
+      "commit": "b0ca9bd96a8072ab36a3a5464f00ed1e06a16d07"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.chest",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "wood_dark",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.crystal",
+    "name": "Crystal",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [],
+    "material": "glass",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "rpg_items_pack",
+      "path": "public/glb/rpg_items_pack/Crystal1.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/rpg_items_pack/Crystal1.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.crystal",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "ice_tint",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.tree",
+    "name": "Tree",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [
+      "flammable"
+    ],
+    "material": "wood",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "simple_nature_pack",
+      "path": "public/glb/simple_nature_pack/Tree1.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/simple_nature_pack/Tree1.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.tree",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "foliage_green",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "pilot3d.planet",
+    "name": "Planet",
+    "license": "CC0-1.0",
+    "rig": "rigid",
+    "traits": [],
+    "material": "stone",
+    "provenance": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "pack": "ultimate_space_pack",
+      "path": "public/glb/ultimate_space_pack/Planet_1-transformed.glb",
+      "url": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/public/glb/ultimate_space_pack/Planet_1-transformed.glb",
+      "licenseEvidence": "https://raw.githubusercontent.com/trebeljahr/quaternius-showcase/e47a86cdc6a7c57ea8c8e515602953da2e24c50e/LICENSES.md",
+      "license": "CC0-1.0",
+      "commit": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e"
+    },
+    "com": [
+      0,
+      0
+    ],
+    "parts": [
+      {
+        "part": "pilot3d.planet",
+        "pos": [
+          0,
+          0
+        ],
+        "rot": 0,
+        "scale": 1,
+        "z": 0,
+        "color": "accent_cool",
+        "material": null,
+        "joint": null,
+        "socket": "socket_base"
+      }
+    ]
+  }
+]

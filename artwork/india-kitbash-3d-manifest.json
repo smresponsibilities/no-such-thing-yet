@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 1,
+  "kind": "india-kitbash",
+  "generatedBy": "tools/assets/build_core50_manifest.mjs",
+  "packId": "core:india-kitbash",
+  "namespace": "india3d",
+  "licensePolicy": "CC0-1.0, Public Domain, or CC-BY-4.0 only. CC-BY-4.0 attribution is stored per object and in NOTICE.md.",
+  "count": 6,
+  "sources": [
+    {
+      "id": "kitbash-recipes",
+      "repo": "nst/kitbash-recipes",
+      "commit": "",
+      "license": "CC0-1.0",
+      "licenseVerified": true,
+      "licenseEvidence": "ASSETS-LICENSE",
+      "attribution": "Original procedural geometry by No Such Thing Yet (CC0-1.0)",
+      "indexedGlbCount": 0,
+      "indexedModelCount": 6,
+      "indexedPacks": [
+        "india-kitbash"
+      ]
+    }
+  ],
+  "attributions": [
+    "\"Charpai\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+    "\"Diya\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+    "\"Hand Pump\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+    "\"Jalebi\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+    "\"Kulhad\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+    "\"Tiffin\" — original procedural geometry by No Such Thing Yet (CC0-1.0)"
+  ],
+  "objects": [
+    {
+      "id": "india3d.charpai",
+      "coreId": "in.charpai",
+      "slug": "charpai",
+      "name": "Charpai",
+      "recipe": "charpai",
+      "category": "furniture",
+      "rig": "rigid",
+      "role": "prop",
+      "archetype": "furniture",
+      "license": "CC0-1.0",
+      "licenseVerified": true,
+      "colorToken": "wood_primary",
+      "material": "wood",
+      "traits": [],
+      "attribution": "\"Charpai\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+      "sourceRepo": "nst/kitbash-recipes",
+      "sourceKind": "recipe",
+      "yawDeg": 0,
+      "cavity": null,
+      "hinge": null,
+      "source": {
+        "repo": "nst/kitbash-recipes",
+        "pack": "india-kitbash",
+        "path": "tools/assets/kitbash_recipes.py#charpai",
+        "url": "",
+        "commit": "",
+        "license": "CC0-1.0",
+        "licenseEvidence": "ASSETS-LICENSE",
+        "attribution": "Original procedural geometry by No Such Thing Yet (CC0-1.0)"
+      }
+    },
+    {
+      "id": "india3d.tiffin",
+      "coreId": "in.tiffin",
+      "slug": "tiffin",
+      "name": "Tiffin",
+      "recipe": "tiffin",
+      "category": "container",
+      "rig": "rigid",
+      "role": "prop",
+      "archetype": "container",
+      "license": "CC0-1.0",
+      "licenseVerified": true,
+      "colorToken": "metal_light",
+      "material": "steel",
+      "traits": [],
+      "attribution": "\"Tiffin\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+      "sourceRepo": "nst/kitbash-recipes",
+      "sourceKind": "recipe",
+      "yawDeg": 0,
+      "cavity": {
+        "type": "cylindrical",
+        "radius": 0.18,
+        "depth": 0.42,
+        "pivot": [
+          0,
+          0,
+          0.3
+        ],
+        "capacityMl": 600,
+        "stackTiers": 3,
+        "openTop": true
+      },
+      "hinge": {
+        "pivot": [
+          0,
+          0,
+          0.62
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "rangeDeg": [
+          -70,
+          0
+        ],
+        "kind": "lid"
+      },
+      "source": {
+        "repo": "nst/kitbash-recipes",
+        "pack": "india-kitbash",
+        "path": "tools/assets/kitbash_recipes.py#tiffin",
+        "url": "",
+        "commit": "",
+        "license": "CC0-1.0",
+        "licenseEvidence": "ASSETS-LICENSE",
+        "attribution": "Original procedural geometry by No Such Thing Yet (CC0-1.0)"
+      }
+    },
+    {
+      "id": "india3d.kulhad",
+      "coreId": "in.kulhad",
+      "slug": "kulhad",
+      "name": "Kulhad",
+      "recipe": "kulhad",
+      "category": "container",
+      "rig": "rigid",
+      "role": "prop",
+      "archetype": "container",
+      "license": "CC0-1.0",
+      "licenseVerified": true,
+      "colorToken": "organic_tan",
+      "material": "clay",
+      "traits": [],
+      "attribution": "\"Kulhad\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+      "sourceRepo": "nst/kitbash-recipes",
+      "sourceKind": "recipe",
+      "yawDeg": 0,
+      "cavity": {
+        "type": "cylindrical",
+        "radius": 0.27,
+        "depth": 0.3,
+        "pivot": [
+          0,
+          0,
+          0.3
+        ],
+        "capacityMl": 180,
+        "openTop": true
+      },
+      "hinge": null,
+      "source": {
+        "repo": "nst/kitbash-recipes",
+        "pack": "india-kitbash",
+        "path": "tools/assets/kitbash_recipes.py#kulhad",
+        "url": "",
+        "commit": "",
+        "license": "CC0-1.0",
+        "licenseEvidence": "ASSETS-LICENSE",
+        "attribution": "Original procedural geometry by No Such Thing Yet (CC0-1.0)"
+      }
+    },
+    {
+      "id": "india3d.handpump",
+      "coreId": "in.handpump",
+      "slug": "handpump",
+      "name": "Hand Pump",
+      "recipe": "handpump",
+      "category": "machine",
+      "rig": "rigid",
+      "role": "prop",
+      "archetype": "tool",
+      "license": "CC0-1.0",
+      "licenseVerified": true,
+      "colorToken": "metal_dark",
+      "material": "iron",
+      "traits": [],
+      "attribution": "\"Hand Pump\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+      "sourceRepo": "nst/kitbash-recipes",
+      "sourceKind": "recipe",
+      "yawDeg": 0,
+      "cavity": null,
+      "hinge": {
+        "pivot": [
+          -0.08,
+          0,
+          0.84
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "rangeDeg": [
+          -35,
+          35
+        ],
+        "kind": "lever"
+      },
+      "source": {
+        "repo": "nst/kitbash-recipes",
+        "pack": "india-kitbash",
+        "path": "tools/assets/kitbash_recipes.py#handpump",
+        "url": "",
+        "commit": "",
+        "license": "CC0-1.0",
+        "licenseEvidence": "ASSETS-LICENSE",
+        "attribution": "Original procedural geometry by No Such Thing Yet (CC0-1.0)"
+      }
+    },
+    {
+      "id": "india3d.jalebi",
+      "coreId": "in.jalebi",
+      "slug": "jalebi",
+      "name": "Jalebi",
+      "recipe": "jalebi",
+      "category": "food",
+      "rig": "rigid",
+      "role": "prop",
+      "archetype": "food",
+      "license": "CC0-1.0",
+      "licenseVerified": true,
+      "colorToken": "accent_warm",
+      "material": "organic",
+      "traits": [],
+      "attribution": "\"Jalebi\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+      "sourceRepo": "nst/kitbash-recipes",
+      "sourceKind": "recipe",
+      "yawDeg": 0,
+      "cavity": null,
+      "hinge": null,
+      "source": {
+        "repo": "nst/kitbash-recipes",
+        "pack": "india-kitbash",
+        "path": "tools/assets/kitbash_recipes.py#jalebi",
+        "url": "",
+        "commit": "",
+        "license": "CC0-1.0",
+        "licenseEvidence": "ASSETS-LICENSE",
+        "attribution": "Original procedural geometry by No Such Thing Yet (CC0-1.0)"
+      }
+    },
+    {
+      "id": "india3d.diya",
+      "coreId": "in.diya",
+      "slug": "diya",
+      "name": "Diya",
+      "recipe": "diya",
+      "category": "light",
+      "rig": "rigid",
+      "role": "prop",
+      "archetype": "structure",
+      "license": "CC0-1.0",
+      "licenseVerified": true,
+      "colorToken": "flame_outer",
+      "material": "clay",
+      "traits": [],
+      "attribution": "\"Diya\" — original procedural geometry by No Such Thing Yet (CC0-1.0)",
+      "sourceRepo": "nst/kitbash-recipes",
+      "sourceKind": "recipe",
+      "yawDeg": 0,
+      "cavity": {
+        "type": "oil",
+        "radius": 0.18,
+        "depth": 0.08,
+        "pivot": [
+          0,
+          0,
+          0.13
+        ],
+        "capacityMl": 25,
+        "wick": true,
+        "openTop": true
+      },
+      "hinge": {
+        "pivot": [
+          0.03,
+          0,
+          0.24
+        ],
+        "axis": [
+          0,
+          1,
+          0
+        ],
+        "rangeDeg": [
+          -12,
+          12
+        ],
+        "kind": "flame"
+      },
+      "source": {
+        "repo": "nst/kitbash-recipes",
+        "pack": "india-kitbash",
+        "path": "tools/assets/kitbash_recipes.py#diya",
+        "url": "",
+        "commit": "",
+        "license": "CC0-1.0",
+        "licenseEvidence": "ASSETS-LICENSE",
+        "attribution": "Original procedural geometry by No Such Thing Yet (CC0-1.0)"
+      }
+    }
+  ]
+}

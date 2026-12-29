@@ -5,3 +5,8 @@ dist-itch.zip
 /target/
 dist/wasm/
 artifacts/
+
+.cache/
+.scrapling_crawl/
+
+glb-core50/

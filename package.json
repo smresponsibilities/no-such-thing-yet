@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node test/core.test.ts && node test/governance.test.ts && node test/factory.test.ts && node test/lexicon.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts && npm run build:packs && node test/parts.test.ts && node test/geometry.test.ts && node test/renderer.test.ts && node test/earth.test.ts && node test/v05-preview.test.ts && node test/v05-replay.test.ts && node test/v05-coverage.test.ts && node test/multilingual.test.ts",
+    "test": "npm run build && node test/core.test.ts && node test/governance.test.ts && node test/factory.test.ts && node test/lexicon.test.ts && node test/packs.test.ts && node test/itch.test.ts && node test/gif.test.ts && node test/worker.test.ts && npm run build:packs && node test/parts.test.ts && node test/geometry.test.ts && node test/renderer.test.ts && node test/earth.test.ts && node test/v05-preview.test.ts && node test/v05-replay.test.ts && node test/v05-coverage.test.ts && node test/multilingual.test.ts && node test/asset-factory-v2.test.ts",
     "lint:packs": "node tools/lint-packs.mjs",
     "build:itch": "npm run build && node tools/build-itch.mjs",
     "cover:gif": "npm run build && node tools/record-cover-gif.mjs",
@@ -21,9 +21,18 @@
     "check:bundle-budget": "node tools/check-bundle-budget.mjs",
     "test:browser:v01": "node tests/browser/v01-webgl.spec.mjs",
     "qa:contact-sheet": "node tools/contact-sheet-qa.mjs --all",
+    "build:pilot-3d": "node tools/assets/build_pilot_pack.mjs --pack packs/pilot-3d --out dist/packs/pilot-3d --report artifacts/pilot-3d-report.json",
+    "montage:pilot-3d": "node tools/assets/build_pilot_montage.mjs --pack packs/pilot-3d --out artifacts/pilot-3d-montage.png --report artifacts/pilot-3d-report.json",
+    "validate:pilot-3d": "python tools/assets/validate_pilot_renders.py --pack packs/pilot-3d --report artifacts/pilot-3d-report.json",
     "test:browser:v03": "node tests/browser/v03-forge.spec.mjs",
     "test:browser:v04": "node tests/browser/v04-earth.spec.mjs",
-    "test:browser:v05": "node tests/browser/v05-growth.spec.mjs"
+    "test:browser:v05": "node tests/browser/v05-growth.spec.mjs",
+    "resolve:core-3d": "node tools/assets/build_core50_manifest.mjs --pin --glb-dir glb-core50",
+    "build:core-3d": "node tools/assets/build_pilot_pack.mjs --pack artifacts/core-3d-pack/core-3d --out dist/packs/core-3d --report artifacts/core-50-report.json",
+    "build:india-kitbash": "node tools/assets/build_pilot_pack.mjs --pack artifacts/core-3d-pack/india-kitbash --out dist/packs/india-kitbash --report artifacts/india-kitbash-report.json",
+    "validate:core-3d": "python tools/assets/validate_pilot_renders.py --pack artifacts/core-3d-pack/core-3d --report artifacts/core-50-report.json",
+    "build:wordnet": "node tools/lexicon/build_wordnet_inheritance.mjs",
+    "mcp:assets": "python tools/mcp/nsty_asset_mcp.py"
   },
   "devDependencies": {
     "omggif": "^1.0.10",
