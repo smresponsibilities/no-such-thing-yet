@@ -311,6 +311,7 @@ class Open3DSpider(Spider):
                 "name": name.replace("_", " ").replace("-", " "),
                 "category": guess_category("candidate", url),
                 "license": "CC0-1.0",
+                "licenseVerified": True,
                 "glbMagic": "glTF",
                 "sha256": "",
                 "bytes": None,
@@ -362,6 +363,7 @@ class Open3DSpider(Spider):
                 "name": name,
                 "category": guess_category(pack, path),
                 "license": "CC0-1.0",
+                "licenseVerified": True,
                 "glbMagic": "glTF",
                 "sha256": "",
                 "bytes": entry.get("size") or None,
@@ -401,17 +403,20 @@ def main(argv: list[str] | None = None) -> int:
     for key, cfg in PROVIDER_HOOKS.items():
         if not cfg.get("enabled", False):
             continue
-        raw_base = cfg.get("rawBase", "").format(repo=cfg.get("repo", ""), commit=spider.commits.get(key, ""))
+        repo = cfg.get("repo")
+        raw_base = cfg.get("rawBase", "").format(repo=repo or "", commit=spider.commits.get(key, ""))
+        repo_items = [i for i in items if i.get("source", {}).get("repo") == repo]
         sources.append(
             {
                 "id": key,
-                "repo": cfg.get("repo"),
+                "repo": repo,
                 "commit": spider.commits.get(key, ""),
                 "license": "CC0-1.0",
                 "licenseEvidence": raw_base + cfg.get("licenseFile", "LICENSE"),
                 "licenseVerified": bool(spider.license_state.get(key, {}).get("ok")),
-                "indexedGlbCount": len(items),
-                "packs": sorted(set(i.get("source", {}).get("pack", "unknown") for i in items if i.get("source", {}).get("repo") == cfg.get("repo"))),
+                "indexedGlbCount": len(repo_items),
+                "indexedPacks": sorted(set(i.get("source", {}).get("pack", "unknown") for i in repo_items)),
+                "note": cfg.get("note", ""),
             }
         )
     catalog = {

@@ -1,3 +1,5 @@
 # Unified CC0 3D Asset Factory: catalog scraper only (see docs/ASSET-DISCOVERY.md).
 # Local Agent-Reach is installed separately via uv (never from PyPI).
 scrapling[fetchers]>=0.5.4
+# Pixel-level QA gate for pilot renders (tools/assets/validate_pilot_renders.py).
+pillow>=10.0.0

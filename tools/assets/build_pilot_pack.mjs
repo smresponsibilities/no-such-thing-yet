@@ -323,6 +323,10 @@ export function compilePilotPack({ packDir = 'packs/pilot-3d', outDir = 'dist/pa
       sockets: rig.sockets ?? [],
       palette: rig.palette ?? null,
       renderer: rig.render ?? null,
+      renderMs: rig.renderMs ?? null,
+      separationMode: rig.separationMode ?? null,
+      partCount: rig.partCount ?? (rig.parts?.length ?? 1),
+      pivotCount: rig.pivotCount ?? (rig.pivots?.length ?? 1),
       status: 'compiled',
     });
   }
@@ -393,6 +397,8 @@ export function compilePilotPack({ packDir = 'packs/pilot-3d', outDir = 'dist/pa
       tiles: tiles.length,
       allHullsAtMost8: reportObjects.every((o) => o.hull.vertices >= 3 && o.hull.vertices <= MAX_HULL_VERTS),
       byCategory: reportObjects.reduce((acc, o) => { acc[o.category] = (acc[o.category] ?? 0) + 1; return acc; }, {}),
+      bySeparationMode: reportObjects.reduce((acc, o) => { const k = o.separationMode ?? 'unknown'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}),
+      articulatedObjects: reportObjects.filter((o) => (o.partCount ?? 1) >= 2).length,
     },
     montage: reportObjects.length ? 'artifacts/pilot-3d-montage.png' : null,
   };
