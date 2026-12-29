@@ -43,10 +43,19 @@ jobs:
 
       - name: Install headless Blender (official build, includes numpy + draco)
         run: |
-          curl -fL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz
-          sudo mkdir -p /opt/blender
-          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender
-          /opt/blender/blender-4.2.3-linux-x64/blender --version
+          set +e
+          (
+            curl -fL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz &&
+            sudo mkdir -p /opt/blender &&
+            sudo tar -xf /tmp/blender.tar.xz -C /opt/blender &&
+            /opt/blender/blender-4.2.3-linux-x64/blender --version
+          ) > /tmp/blender-install.log 2>&1
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::blender_install_failed_rc=$rc"
+            tail -n 30 /tmp/blender-install.log
+            exit "$rc"
+          fi
           blender --version
 
       - name: Validate CC0-1.0 manifest + download verified GLBs (HTTP 200, glTF magic, SHA-256)
