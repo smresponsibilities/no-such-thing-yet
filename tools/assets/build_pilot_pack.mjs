@@ -18,6 +18,7 @@ import { encodePng, convexHull, simplifyConvexHull, isConvexCCW, hasSelfIntersec
 import { PALETTE } from '../generate-parts.mjs';
 
 export const PILOT_PACK_ID = 'pilot:pilot-3d';
+export const CORE50_PACK_ID = 'core:core-3d';
 export const PILOT_TILE = 256; // 2x runtime preview (~96-128px) crisp source tile
 export const PILOT_GUTTER = 16;
 export const PILOT_PADDED = PILOT_TILE + PILOT_GUTTER * 2;
@@ -192,6 +193,7 @@ export function compilePilotPack({ packDir = 'packs/pilot-3d', outDir = 'dist/pa
   const absPack = path.resolve(root, packDir);
   const renders = path.join(absPack, 'renders');
   const manifest = JSON.parse(fs.readFileSync(path.join(absPack, 'manifest.json'), 'utf8'));
+  const packId = manifest.id || PILOT_PACK_ID;
   const baseObjects = JSON.parse(fs.readFileSync(path.join(absPack, 'objects.json'), 'utf8'));
   const basePartsDoc = fs.existsSync(path.join(absPack, 'parts.json'))
     ? JSON.parse(fs.readFileSync(path.join(absPack, 'parts.json'), 'utf8'))
@@ -339,7 +341,7 @@ export function compilePilotPack({ packDir = 'packs/pilot-3d', outDir = 'dist/pa
   fs.writeFileSync(path.join(absOut, 'atlas.png'), atlasPng);
   const atlasDoc = {
     schemaVersion: 1,
-    packId: PILOT_PACK_ID,
+    packId,
     image: 'atlas.png',
     width: atlas.width,
     height: atlas.height,
@@ -359,7 +361,7 @@ export function compilePilotPack({ packDir = 'packs/pilot-3d', outDir = 'dist/pa
   fs.writeFileSync(path.join(absPack, 'objects.json'), JSON.stringify(objectsDoc, null, 2) + '\n');
   const partsDoc = {
     schemaVersion: 1,
-    packId: PILOT_PACK_ID,
+    packId,
     license: 'CC0-1.0',
     canvas: { width: 512, height: 512 },
     tile: PILOT_TILE,
@@ -371,8 +373,8 @@ export function compilePilotPack({ packDir = 'packs/pilot-3d', outDir = 'dist/pa
   // Runtime lazy bundle (loaded only when a pilot pack is selected).
   const bundle = {
     schemaVersion: 1,
-    packId: PILOT_PACK_ID,
-    kind: 'pilot',
+    packId,
+    kind: manifest.kind || 'pilot',
     manifest,
     worldConfig: manifest.worldConfig ?? {},
     atlas: { image: 'atlas.png', json: 'atlas.json', bin: 'atlas.bin' },
@@ -387,11 +389,13 @@ export function compilePilotPack({ packDir = 'packs/pilot-3d', outDir = 'dist/pa
   const report = {
     schemaVersion: 1,
     generatedBy: 'tools/assets/build_pilot_pack.mjs',
-    packId: PILOT_PACK_ID,
+    packId,
     licensePolicy: 'CC0-1.0 only (validated before render)',
     pipeline: { blender: 'CYCLES CPU 16 samples', outline: 'Freestyle ~1.5%', tile: PILOT_TILE, gutter: PILOT_GUTTER, hullMaxVerts: MAX_HULL_VERTS },
     atlas: { file: path.posix.join(outDir, 'atlas.png'), width: atlas.width, height: atlas.height, pngBytes: atlasPng.length, gzipBytes: zlib.gzipSync(atlasPng, { level: 9 }).length, tiles: tiles.length },
     objects: reportObjects,
+    attributions: manifest.attributions ?? [],
+    attributionRequired: Boolean(manifest.attributionRequired),
     totals: {
       objects: reportObjects.length,
       tiles: tiles.length,

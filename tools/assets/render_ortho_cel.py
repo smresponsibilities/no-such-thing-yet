@@ -39,6 +39,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kitbash_recipes  # noqa: E402 - stdlib-only metadata; bpy is imported lazily inside builders
+
 # 24 semantic palette tokens (mirrors tools/generate-parts.mjs PALETTE).
 PALETTE = {
     "wood_primary": "#b07a4b", "wood_dark": "#7a4f2b", "metal_light": "#c9d1d9", "metal_dark": "#5c6670",
@@ -799,19 +802,25 @@ def separate_loose_islands(bpy, src_obj, slug: str, log):
 def process_object(bpy, entry: dict, glb_dir: Path, out_dir: Path, size: int, log):
     t0 = time.perf_counter()
     slug = entry["slug"]
+    recipe_name = entry.get("recipe")
     glb = glb_dir / f"{slug}.glb"
-    if not glb.exists():
+    if not recipe_name and not glb.exists():
         raise FileNotFoundError(f"missing {glb} (run validate_3d_manifest.py --download-dir {glb_dir})")
-    log(f"render {entry['id']} ({entry['category']}): {glb.name}")
+    log(f"render {entry['id']} ({entry['category']}): {recipe_name + ' [kitbash recipe]' if recipe_name else glb.name}")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=str(glb))
     scene = bpy.context.scene
-
-    orig_meshes = [o for o in scene.objects if o.type == "MESH"]
-    armatures = [o for o in scene.objects if o.type == "ARMATURE"]
+    recipe_specs: list[dict] = []
+    if recipe_name:
+        recipe_specs = kitbash_recipes.build_recipe(bpy, recipe_name, log)
+        orig_meshes = [s["obj"] for s in recipe_specs]
+        armatures = []
+    else:
+        bpy.ops.import_scene.gltf(filepath=str(glb))
+        orig_meshes = [o for o in scene.objects if o.type == "MESH"]
+        armatures = [o for o in scene.objects if o.type == "ARMATURE"]
     if not orig_meshes:
-        raise RuntimeError(f"{slug}: no mesh objects in {glb}")
+        raise RuntimeError(f"{slug}: no mesh objects in {recipe_name or glb}")
     skinned = [o for o in orig_meshes if o.vertex_groups and any(m.type == "ARMATURE" for m in o.modifiers)]
     rig_kind = str(entry.get("rig", "rigid")).lower()
     wheeled = rig_kind == "wheeled" or "wheeled" in str(entry.get("category", ""))
@@ -824,7 +833,26 @@ def process_object(bpy, entry: dict, glb_dir: Path, out_dir: Path, size: int, lo
     body_obj = None
     wheel_specs: list = []
 
-    if len(skinned) == 1 and len(orig_meshes) == 1 and armatures:
+    if recipe_specs:
+        separation_mode = "kitbash_recipe"
+        baked = orig_meshes
+        part_specs = []
+        for s in recipe_specs:
+            spec = {
+                "obj": s["obj"],
+                "role": s["role"],
+                "sourceName": s["sourceName"],
+                "pivotWorld": s.get("pivotWorld"),
+                "pivotSource": s.get("pivotSource") or "mesh_bbox",
+            }
+            if s.get("cavity") is not None:
+                spec["cavity"] = json.loads(json.dumps(s["cavity"]))
+            if s.get("hinge") is not None:
+                spec["hinge"] = json.loads(json.dumps(s["hinge"]))
+            part_specs.append(spec)
+        body_obj = part_specs[0]["obj"]
+        static_meshes = []
+    elif len(skinned) == 1 and len(orig_meshes) == 1 and armatures:
         separation_mode = "bone_groups"
         prepare_bone_groups(bpy, skinned[0], armatures[0], log)
         baked = bake_static_meshes(bpy)
@@ -924,6 +952,13 @@ def process_object(bpy, entry: dict, glb_dir: Path, out_dir: Path, size: int, lo
         if pw:
             pt = norm_matrix @ Vector((float(pw[0]), float(pw[1]), float(pw[2])))
             spec["pivotWorld"] = [float(pt.x), float(pt.y), float(pt.z)]
+        for key in ("cavity", "hinge"):
+            md = spec.get(key)
+            if md and md.get("pivot"):
+                mp = norm_matrix @ Vector((float(md["pivot"][0]), float(md["pivot"][1]), float(md["pivot"][2])))
+                md = dict(md)
+                md["pivot"] = [float(mp.x), float(mp.y), float(mp.z)]
+                spec[key] = md
     scene = configure_scene(bpy, size)
 
     # Safe object names: body + part_<n>_<source>; original names remain in sourceName.
@@ -1020,6 +1055,10 @@ def process_object(bpy, entry: dict, glb_dir: Path, out_dir: Path, size: int, lo
         }
         rec["pivot"] = rec["pivotUnit"]  # normalized 2D pivot in unit-height object space
         rec["sockets"] = []
+        if spec.get("cavity") is not None:
+            rec["cavity"] = spec["cavity"]
+        if spec.get("hinge") is not None:
+            rec["hinge"] = spec["hinge"]
         return rec
 
     parts = [part_record(part_specs[0], f"{slug}.body.png")]
@@ -1075,7 +1114,12 @@ def process_object(bpy, entry: dict, glb_dir: Path, out_dir: Path, size: int, lo
         "name": entry["name"],
         "category": entry["category"],
         "license": "CC0-1.0",
-        "source": entry["source"],
+        "licenseVerified": bool(entry.get("licenseVerified", True)),
+        "attribution": entry.get("attribution"),
+        "archetype": entry.get("archetype"),
+        "sourceRepo": entry.get("sourceRepo") or (entry.get("source") or {}).get("repo"),
+        "recipe": entry.get("recipe"),
+        "source": entry.get("source"),
         "renderMs": render_ms,
         "separationMode": separation_mode,
         "partCount": len(part_specs),
@@ -1148,6 +1192,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default="packs/pilot-3d/renders")
     ap.add_argument("--size", type=int, default=512)
     ap.add_argument("--only", default="", help="Optional comma-separated slugs to render")
+    ap.add_argument("--shard-index", type=int, default=0, help="0-based matrix shard index")
+    ap.add_argument("--shard-count", type=int, default=1, help="Number of matrix shards")
     ap.add_argument("--log", default="artifacts/pilot-3d-render.log")
     args = ap.parse_args(argv)
 
@@ -1158,6 +1204,10 @@ def main(argv: list[str] | None = None) -> int:
     only = {s.strip() for s in args.only.split(",") if s.strip()}
     if only:
         entries = [e for e in entries if e.get("slug") in only]
+    if args.shard_count > 1:
+        if not (0 <= args.shard_index < args.shard_count):
+            raise SystemExit(f"invalid shard {args.shard_index}/{args.shard_count}")
+        entries = [e for i, e in enumerate(entries) if i % args.shard_count == args.shard_index]
     glb_dir = Path(args.glb_dir).resolve()
     out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)

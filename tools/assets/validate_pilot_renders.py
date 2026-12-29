@@ -25,7 +25,11 @@ from pathlib import Path
 
 from PIL import Image
 
-ARTICULATED = {"cow", "horse", "fox", "cart", "tank", "chest"}
+# Pilot slugs + Core 50 / India kitbash slugs that must render as multi-part rigs.
+ARTICULATED = {
+    "cow", "horse", "fox", "cart", "tank", "chest",
+    "wagon", "bicycle", "plane", "robot", "turtle", "fan", "tiffin", "handpump", "diya",
+}
 INK = (0x1B, 0x1B, 0x1B)
 INK_TOLERANCE = 40
 MIN_COVERAGE = 0.04

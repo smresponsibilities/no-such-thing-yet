@@ -1,0 +1,284 @@
+name: asset-factory-core-50
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'artwork/**'
+      - 'tools/assets/**'
+      - 'tools/lexicon/**'
+      - 'packs/core/**'
+      - 'test/asset-factory-v2.test.ts'
+      - '.github/workflows/asset-factory-core.yml'
+  push:
+    paths:
+      - 'artwork/**'
+      - 'tools/assets/**'
+      - 'tools/lexicon/**'
+      - 'packs/core/**'
+      - 'test/asset-factory-v2.test.ts'
+      - '.github/workflows/asset-factory-core.yml'
+
+permissions:
+  contents: read
+
+env:
+  BLENDER_DIR: /opt/blender/blender-4.2.3-linux-x64
+  CORE_PACK_INPUT: artifacts/core-3d-pack/core-3d
+  SHOWCASE_PACK_INPUT: artifacts/core-3d-pack/india-kitbash
+  GLB_DIR: glb-core50
+
+jobs:
+  resolve:
+    name: resolve Core 50 + India kitbash manifests (strict license gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Resolve 30 verified catalog GLBs + 20 kitbash recipes, pin SHA-256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node tools/assets/build_core50_manifest.mjs --pin --glb-dir "$GLB_DIR"
+
+      - name: Install Scrapling for the optional live multi-source index
+        run: python -m pip install --upgrade pip && python -m pip install -r tools/assets/requirements-assets.txt
+
+      - name: "Live multi-source index: Quaternius + KayKit + Kenney + NASA + Poly Haven + Smithsonian"
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NSTY_3D_API_ADAPTERS: '1'
+        run: |
+          mkdir -p artifacts
+          python tools/assets/scrapling_3d_spider.py --out artifacts/3d-catalog.live.json --notice NOTICE.md --max-items 8000
+          python - <<'PY'
+          import json
+          cat = json.load(open('artifacts/3d-catalog.live.json', encoding='utf-8'))
+          verified = [s for s in cat.get('sources', []) if s.get('licenseVerified') is True]
+          assert len(verified) >= 2, 'need at least 2 verified sources'
+          assert all(m.get('licenseVerified') is True for m in cat.get('models', [])), 'unverified item emitted'
+          assert all(m.get('license') in ('CC0-1.0', 'Public Domain', 'CC-BY-4.0') for m in cat.get('models', [])), 'license gate leak'
+          print(f"live catalog: {cat['totals']['models']} models ({cat['totals']['glb']} glb), sources={cat['totals']['bySource']}")
+          PY
+
+      - name: License gate + simulation contract self-test
+        run: |
+          python tools/assets/license_gate.py --self-test
+          python tools/assets/kitbash_recipes.py --self-test
+          node test/asset-factory-v2.test.ts
+
+      - name: Upload resolved manifests, pack inputs and pinned GLBs
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-50-resolved
+          path: |
+            artwork/core-50-3d-manifest.json
+            artwork/india-kitbash-3d-manifest.json
+            artifacts/core-3d-pack/**
+            glb-core50/**
+          retention-days: 3
+          if-no-files-found: error
+
+  render:
+    name: render shard ${{ matrix.shard }} (10 objects, Cycles CPU 16 samples)
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download resolved manifests, pack inputs and GLBs
+        uses: actions/download-artifact@v4
+        with:
+          name: core-50-resolved
+          path: .
+
+      - name: Install headless Blender (official 4.2.3 LTS build)
+        run: |
+          set +e
+          (
+            curl -fL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz &&
+            sudo mkdir -p /opt/blender &&
+            sudo tar -xf /tmp/blender.tar.xz -C /opt/blender &&
+            "$BLENDER_DIR/blender" --version
+          ) > /tmp/blender-install.log 2>&1
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::blender_install_failed_rc=$rc"
+            tail -n 30 /tmp/blender-install.log
+            exit "$rc"
+          fi
+
+      - name: Render 10 Core 50 objects (shard ${{ matrix.shard }}/5)
+        run: |
+          mkdir -p artifacts "$CORE_PACK_INPUT/renders"
+          "$BLENDER_DIR/blender" --background --factory-startup --python-exit-code 1 \
+            --python tools/assets/render_ortho_cel.py -- \
+            --manifest artwork/core-50-3d-manifest.json \
+            --glb-dir "$GLB_DIR" \
+            --out "$CORE_PACK_INPUT/renders" \
+            --size 256 \
+            --shard-index ${{ matrix.shard }} \
+            --shard-count 5 \
+            --log artifacts/core-50-render-${{ matrix.shard }}.log
+
+      - name: Upload shard renders
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-50-renders-${{ matrix.shard }}
+          path: |
+            artifacts/core-3d-pack/core-3d/renders/**
+            artifacts/core-50-render-${{ matrix.shard }}.log
+          retention-days: 3
+          if-no-files-found: error
+
+  compile:
+    name: compile Core 50 + India kitbash packs, validate, QA and budget
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download resolved pack inputs + manifests
+        uses: actions/download-artifact@v4
+        with:
+          name: core-50-resolved
+          path: .
+
+      - name: Download all 5 render shards into a single renders directory
+        uses: actions/download-artifact@v4
+        with:
+          pattern: core-50-renders-*
+          merge-multiple: true
+          path: artifacts/core-3d-pack/core-3d/renders
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Pillow (pixel QA) + Scrapling (catalog tooling)
+        run: python -m pip install --upgrade pip && python -m pip install -r tools/assets/requirements-assets.txt
+
+      - name: Install headless Blender (official 4.2.3 LTS build)
+        run: |
+          set +e
+          (
+            curl -fL -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz &&
+            sudo mkdir -p /opt/blender &&
+            sudo tar -xf /tmp/blender.tar.xz -C /opt/blender &&
+            "$BLENDER_DIR/blender" --version
+          ) > /tmp/blender-install.log 2>&1
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::blender_install_failed_rc=$rc"
+            tail -n 30 /tmp/blender-install.log
+            exit "$rc"
+          fi
+
+      - name: Render India cultural kitbash showcase (charpai, tiffin, kulhad, handpump, jalebi, diya)
+        run: |
+          mkdir -p "$SHOWCASE_PACK_INPUT/renders"
+          "$BLENDER_DIR/blender" --background --factory-startup --python-exit-code 1 \
+            --python tools/assets/render_ortho_cel.py -- \
+            --manifest artwork/india-kitbash-3d-manifest.json \
+            --glb-dir "$GLB_DIR" \
+            --out "$SHOWCASE_PACK_INPUT/renders" \
+            --size 256 \
+            --log artifacts/india-kitbash-render.log
+
+      - name: Compile lazy Core 50 3D atlas (256px 2x crisp tiles, zero-hole parts)
+        run: node tools/assets/build_pilot_pack.mjs --pack "$CORE_PACK_INPUT" --out dist/packs/core-3d --report artifacts/core-50-report.json
+
+      - name: Compile lazy India kitbash showcase atlas
+        run: node tools/assets/build_pilot_pack.mjs --pack "$SHOWCASE_PACK_INPUT" --out dist/packs/india-kitbash --report artifacts/india-kitbash-report.json
+
+      - name: Validate all 50 Core renders (hard pixel QA + multi-part separation gate)
+        run: python tools/assets/validate_pilot_renders.py --pack "$CORE_PACK_INPUT" --report artifacts/core-50-report.json
+
+      - name: Validate India kitbash renders (hard pixel QA + cavities/hinges)
+        run: python tools/assets/validate_pilot_renders.py --pack "$SHOWCASE_PACK_INPUT" --report artifacts/india-kitbash-report.json
+
+      - name: Install Chromium for review montages
+        run: npx playwright install --with-deps chromium
+
+      - name: Build Core 50 montage (512/256 render, 0-hole body, parts+pivots+hull)
+        run: node tools/assets/build_pilot_montage.mjs --pack "$CORE_PACK_INPUT" --out-dir dist/packs/core-3d --out artifacts/core-50-montage.png --report artifacts/core-50-report.json
+
+      - name: Build India kitbash montage
+        run: node tools/assets/build_pilot_montage.mjs --pack "$SHOWCASE_PACK_INPUT" --out-dir dist/packs/india-kitbash --out artifacts/india-kitbash-montage.png --report artifacts/india-kitbash-report.json
+
+      - name: Lint packs (Schema v1 + pilot PNG-part refs + license gate)
+        run: npm run lint:packs
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: '. -> target'
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
+      - name: Build TypeScript + WASM for QA, tapes and bundle budget
+        run: |
+          npm run build
+          npm run build:wasm
+
+      - name: Contact-sheet QA (all packs)
+        run: npm run qa:contact-sheet
+
+      - name: Bundle budget (< 450 KB gzipped boot; Core 50 3D + India stay lazy)
+        run: npm run check:bundle-budget
+
+      - name: Verify golden tapes (simulation determinism contract unchanged)
+        run: npm run verify:tapes
+
+      - name: Asset-factory v2 tests (license gate, 50 manifest coverage, WordNet inheritance, MCP)
+        run: node test/asset-factory-v2.test.ts
+
+      - name: Upload Core 50 + India kitbash artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-50-artifacts
+          path: |
+            artifacts/core-50-montage.png
+            artifacts/core-50-report.json
+            artifacts/core-50-validation.json
+            artifacts/india-kitbash-montage.png
+            artifacts/india-kitbash-report.json
+            artifacts/core-50-render-*.log
+            artifacts/india-kitbash-render.log
+            dist/packs/core-3d/atlas.png
+            dist/packs/core-3d/pack.json
+            dist/packs/india-kitbash/atlas.png
+            dist/packs/india-kitbash/pack.json
+            artwork/core-50-3d-manifest.json
+            artwork/india-kitbash-3d-manifest.json
+          retention-days: 3
+          if-no-files-found: warn
