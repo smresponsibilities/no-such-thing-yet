@@ -56,12 +56,24 @@ jobs:
 
       - name: Render 10 orthographic cel sprites in headless Blender (Cycles CPU 16 samples)
         run: |
+          mkdir -p artifacts
+          set +e
           blender --background --factory-startup --python-exit-code 1 \
             --python tools/assets/render_ortho_cel.py -- \
             --manifest artwork/pilot-3d-manifest.json \
             --glb-dir .cache/pilot-3d/glb \
             --out packs/pilot-3d/renders \
-            --size 512
+            --size 512 \
+            --log artifacts/pilot-3d-render.log 2>&1 | tee artifacts/pilot-3d-render.stdout.log
+          rc=${PIPESTATUS[0]}
+          echo "::error::blender_exit_code=$rc"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::last_log_line=$(tail -n 1 artifacts/pilot-3d-render.stdout.log | tr '\n' ' ')"
+            grep -m1 -E 'Error|Traceback|Segmentation|FAILED' artifacts/pilot-3d-render.stdout.log | while IFS= read -r line; do
+              echo "::error::matched=$line"
+            done
+            exit "$rc"
+          fi
 
       - name: Compile lazy pilot-3d pack (PNG parts -> atlas + Schema v1 objects/hulls/pivots)
         run: node tools/assets/build_pilot_pack.mjs --pack packs/pilot-3d --out dist/packs/pilot-3d --report artifacts/pilot-3d-report.json
@@ -107,5 +119,7 @@ jobs:
             artifacts/pilot-3d-montage.png
             artifacts/pilot-3d-report.json
             artifacts/pilot-3d-validation.json
+            artifacts/pilot-3d-render.log
+            artifacts/pilot-3d-render.stdout.log
           retention-days: 3
           if-no-files-found: warn

@@ -629,9 +629,11 @@ def main(argv: list[str] | None = None) -> int:
         for entry in entries:
             process_object(bpy, entry, glb_dir, out_dir, args.size, log)
         log(f"render_ortho_cel ok: {len(entries)} object(s) -> {out_dir}")
-    except Exception:
+    except Exception as exc:
         import traceback
 
+        msg = str(exc).replace("\n", " ")
+        print(f"::error::RENDER_EXCEPTION: {msg}", flush=True)
         tb = traceback.format_exc()
         print(tb, flush=True)
         lines.append(tb)
