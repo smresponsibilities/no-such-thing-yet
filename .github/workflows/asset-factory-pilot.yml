@@ -44,7 +44,7 @@ jobs:
       - name: Install headless Blender (no GUI, Cycles CPU)
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
           blender --version
 
       - name: Validate CC0-1.0 manifest + download verified GLBs (HTTP 200, glTF magic, SHA-256)
