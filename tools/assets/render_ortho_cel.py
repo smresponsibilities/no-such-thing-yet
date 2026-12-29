@@ -306,10 +306,17 @@ def configure_scene(bpy, size: int):
     except Exception:  # noqa: BLE001 - fallback to default view transform
         pass
     # World stays transparent because of film_transparent; no lights needed for Emission shaders.
-    scene.render.use_freestyle = True
+    if hasattr(scene.render, "use_freestyle"):
+        try:
+            scene.render.use_freestyle = True
+        except Exception:  # noqa: BLE001
+            pass
     vl = scene.view_layers[0]
     if hasattr(vl, "use_freestyle"):
-        vl.use_freestyle = True
+        try:
+            vl.use_freestyle = True
+        except Exception:  # noqa: BLE001
+            pass
     fs = vl.freestyle_settings
     try:
         fs.as_render_pass = False
@@ -318,6 +325,8 @@ def configure_scene(bpy, size: int):
     if not fs.linesets:
         fs.linesets.new("PilotInk")
     ls = fs.linesets[0]
+    if ls.linestyle is None:
+        ls.linestyle = bpy.data.linestyles.new("PilotInkStyle")
     ls.select_silhouette = True
     ls.select_border = True
     ls.select_contour = True
@@ -394,11 +403,19 @@ def process_object(bpy, entry: dict, glb_dir: Path, out_dir: Path, size: int, lo
 
     meshes_sorted = sorted(meshes, key=lambda o: (volume(o), len(o.data.vertices)), reverse=True)
     body = meshes_sorted[0]
-    children = meshes_sorted[1:]
+    raw_children = meshes_sorted[1:]
     for o in meshes:
         o.name = o.name.replace("_baked", "")
     body.name = "body"
     used_slugs: set[str] = set()
+    # Only render articulated child parts (wheels/limbs/lids, capped at 6) as separate sprites;
+    # other sub-meshes stay part of the full/body silhouette.
+    children = [c for c in raw_children if classify_role(c.name) in ("wheel", "limb", "lid")][:6]
+    for o in raw_children:
+        if o not in children:
+            o.hide_render = False
+            # Non-articulated sub-meshes are merged visually into the body: rename to child_* and
+            # keep them visible in the body sprite render (only articulated children are hidden).
     for i, c in enumerate(children):
         c.name = f"part_{i + 1}_{re.sub(r'[^A-Za-z0-9]+', '_', c.name)}"
 
@@ -428,13 +445,14 @@ def process_object(bpy, entry: dict, glb_dir: Path, out_dir: Path, size: int, lo
     out_dir.mkdir(parents=True, exist_ok=True)
     full_path = out_dir / f"{slug}.png"
     body_path = out_dir / f"{slug}.body.png"
-    all_meshes = [body] + children
+    all_meshes = [body] + raw_children
+    static_structure = [body] + [o for o in raw_children if o not in children]
 
     # 1. Full cel render (all parts visible).
     render_view(bpy, scene, all_meshes, all_meshes, full_path, size)
-    # 2. Zero-hole body render: hide child wheels/limbs via hide_render = True.
-    render_view(bpy, scene, all_meshes, [body], body_path, size)
-    # 3. Per-child part renders: single child visible, everything else hidden.
+    # 2. Zero-hole body render: articulated child wheels/limbs use hide_render = True.
+    render_view(bpy, scene, all_meshes, static_structure, body_path, size)
+    # 3. Per-child part renders: single articulated child visible, everything else hidden.
     part_files: dict[str, str] = {}
     for c in children:
         cslug = child_slug(c.name.replace("part_", "").replace("_", "-"), used_slugs)
@@ -594,9 +612,11 @@ def main(argv: list[str] | None = None) -> int:
     only = {s.strip() for s in args.only.split(",") if s.strip()}
     if only:
         entries = [e for e in entries if e.get("slug") in only]
-    glb_dir = Path(args.glb_dir)
-    out_dir = Path(args.out)
+    glb_dir = Path(args.glb_dir).resolve()
+    out_dir = Path(args.out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    log_path = Path(args.log).resolve()
+    log_path.parent.mkdir(parents=True, exist_ok=True)
 
     lines: list[str] = []
 
@@ -604,19 +624,22 @@ def main(argv: list[str] | None = None) -> int:
         print(msg, flush=True)
         lines.append(msg)
 
-    log(f"render_ortho_cel: CYCLES CPU {SAMPLES} samples, {args.size}px, {len(entries)} object(s)")
-    for entry in entries:
-        process_object(bpy, entry, glb_dir, out_dir, args.size, log)
-    log_path = Path(args.log)
-    log_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        log(f"render_ortho_cel: CYCLES CPU {SAMPLES} samples, {args.size}px, {len(entries)} object(s)")
+        for entry in entries:
+            process_object(bpy, entry, glb_dir, out_dir, args.size, log)
+        log(f"render_ortho_cel ok: {len(entries)} object(s) -> {out_dir}")
+    except Exception:
+        import traceback
+
+        tb = traceback.format_exc()
+        print(tb, flush=True)
+        lines.append(tb)
+        log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        raise
     log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    log(f"render_ortho_cel ok: {len(entries)} object(s) -> {out_dir}")
     return 0
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except Exception as exc:  # noqa: BLE001 - --python-exit-code 1 turns this into a CI failure
-        print(f"render_ortho_cel FAILED: {exc}", file=sys.stderr)
-        raise
+    main()
