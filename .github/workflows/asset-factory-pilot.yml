@@ -69,12 +69,8 @@ jobs:
           echo "::error::blender_exit_code=$rc"
           if [ "$rc" -ne 0 ]; then
             echo "::error::last_log_line=$(tail -n 1 artifacts/pilot-3d-render.stdout.log | tr '\n' ' ')"
-            grep -n -A 20 "Traceback (most recent call last)" artifacts/pilot-3d-render.stdout.log | while IFS= read -r line; do
-              echo "::error::tb=$line"
-            done
-            grep -n -i -E "error:|runtimeerror|valueerror|attributeerror|importerror|filenotfound" artifacts/pilot-3d-render.stdout.log | while IFS= read -r line; do
-              echo "::error::err=$line"
-            done
+            TAIL=$(tail -n 20 artifacts/pilot-3d-render.stdout.log | tr '\n' ' | ')
+            echo "::error::TAIL=$TAIL"
             exit "$rc"
           fi
 
