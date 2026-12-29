@@ -65,6 +65,7 @@ export interface DecodeResult {
   warnings: string[];
   bytes?: number;
   codeChars?: number;
+  replayVersion?: number;
 }
 
 const ACTION_TO_CODE: Record<ReplayActionType, ReplayActionCode> = { spawn: 1, clear: 2 };
@@ -149,8 +150,11 @@ export function base64UrlToBytes(code: string): Uint8Array | null {
   }
 }
 
-/** Encode a replay to a `#r=...` hash fragment. */
+/** Encode a replay to a `#r=...` hash fragment. v1 stays the default; v2 is used for connector/pour actions. */
 export function encodeReplay(replay: Replay): string {
+  if ((replay as any).v2Format === true || replay.inputs?.some((i) => i.actionType !== 'spawn' && i.actionType !== 'clear')) {
+    return '#r=' + bytesToBase64Url(encodeReplayV2Bytes(replay as unknown as ReplayV2));
+  }
   return '#r=' + bytesToBase64Url(encodeReplayBytes(replay));
 }
 
@@ -263,7 +267,7 @@ export function decodeReplayCode(codeOrHash: string, current: ReplayVersionInfo 
     if (code.length > REPLAY_LIMITS.MAX_CODE_CHARS) return fail(`malformed replay: code too long (${code.length} chars)`);
     const bytes = base64UrlToBytes(code);
     if (!bytes) return fail('malformed replay: invalid base64url');
-    const result = decodeReplayBytes(bytes, current);
+    const result = isReplayV2Bytes(bytes) ? decodeReplayV2Bytes(bytes, current) : decodeReplayBytes(bytes, current);
     return { ...result, codeChars: code.length + (result.ok ? 3 : 0) };
   } catch (e) {
     return fail('malformed replay: ' + (e instanceof Error ? e.message : String(e)));
@@ -275,4 +279,178 @@ export function parseReplayHash(hash: string, current: ReplayVersionInfo = DEFAU
   if (typeof hash !== 'string' || !hash.startsWith('#r=')) return fail('no replay hash');
   const value = hash.slice(3).split('&')[0];
   return decodeReplayCode(value, current);
+}
+
+// ============================================================================
+// NSTY v1.1 replay format v2 (backward compatible with all v1 `#r=` links).
+// Wire format: base64url( ASCII "N2" + UTF-8 JSON ).
+// ASCII 'N' (0x4e) can never start a v1 envelope (whose first byte is a version
+// varint 0/1/2), so v2 links are unambiguous and legacy v1 decoding is unchanged.
+// JSON: { replayVersion: 2, rapierVersion, worldId, seed, totalTicks,
+//         inputs: [{ d: deltaTick, a: actionType, p: payload }] }
+// v2 adds action types: connector (payload "kind:a:b[:rest]") and pour
+// (payload "body:cells:dx:dy"), so HUD connectors, sentence contraptions and
+// container pours replay byte-identically on every device.
+// ============================================================================
+
+export const REPLAY_VERSION_V2 = 2;
+export type ReplayV2ActionType = ReplayActionType | 'connector' | 'pour';
+
+export interface ReplayV2Input {
+  deltaTick: number;
+  actionType: ReplayV2ActionType;
+  payload: string;
+}
+
+export interface ReplayV2 {
+  replayVersion: 2;
+  rapierVersion: string;
+  worldId: string;
+  seed: number;
+  totalTicks: number;
+  inputs: ReplayV2Input[];
+}
+
+export const REPLAY_V2_MAGIC = [0x4e, 0x32] as const;
+export const REPLAY_V2_LIMITS = { MAX_BYTES: 8192, MAX_CODE_CHARS: 12000, MAX_INPUTS: 512 } as const;
+
+const V2_ACTION_TYPES: ReplayV2ActionType[] = ['spawn', 'clear', 'connector', 'pour'];
+export const CONNECTOR_KINDS_V2 = ['weld', 'pin-axle', 'rope', 'spring', 'wire'] as const;
+
+export function formatConnectorPayload(kind: string, a: number, b: number, rest?: number): string {
+  if (!CONNECTOR_KINDS_V2.includes(kind as any)) throw new Error('unsupported connector kind');
+  const base = `${kind}:${a | 0}:${b | 0}`;
+  return rest === undefined ? base : `${base}:${Number(rest.toFixed(3))}`;
+}
+
+export function parseConnectorPayload(payload: string): { kind: typeof CONNECTOR_KINDS_V2[number]; a: number; b: number; rest?: number } | null {
+  const parts = payload.split(':');
+  if (parts.length !== 3 && parts.length !== 4) return null;
+  const [kind, aRaw, bRaw, restRaw] = parts;
+  if (!CONNECTOR_KINDS_V2.includes(kind as any)) return null;
+  if (!/^\d+$/.test(aRaw) || !/^\d+$/.test(bRaw)) return null;
+  const a = Number(aRaw);
+  const b = Number(bRaw);
+  if (a === b) return null;
+  if (restRaw !== undefined) {
+    if (!/^-?\d+(\.\d+)?$/.test(restRaw) || !Number.isFinite(Number(restRaw))) return null;
+    return { kind: kind as any, a, b, rest: Number(restRaw) };
+  }
+  return { kind: kind as any, a, b };
+}
+
+export function formatPourPayload(body: number, cells: number, dx: number, dy: number): string {
+  return `${body | 0}:${cells | 0}:${Number(dx.toFixed(3))}:${Number(dy.toFixed(3))}`;
+}
+
+export function isReplayV2Bytes(bytes: Uint8Array): boolean {
+  return bytes.length >= 2 && bytes[0] === REPLAY_V2_MAGIC[0] && bytes[1] === REPLAY_V2_MAGIC[1];
+}
+
+function validV2Input(input: ReplayV2Input): boolean {
+  if (!V2_ACTION_TYPES.includes(input.actionType)) return false;
+  if (!Number.isInteger(input.deltaTick) || input.deltaTick < 0 || input.deltaTick > REPLAY_LIMITS.MAX_TICKS) return false;
+  if (typeof input.payload !== 'string' || encoder.encode(input.payload).length > REPLAY_LIMITS.MAX_STRING_BYTES) return false;
+  if (input.actionType === 'spawn') return validSpawnReplayPayload(input.payload);
+  if (input.actionType === 'clear') return input.payload.length === 0;
+  if (input.actionType === 'connector') return parseConnectorPayload(input.payload) !== null;
+  if (input.actionType === 'pour') {
+    const p = input.payload.split(':');
+    return p.length === 4 && p.every((x) => /^-?\d+(\.\d+)?$/.test(x));
+  }
+  return false;
+}
+
+/** Encode a v2 replay (connectors, pours, sentence contraptions) to canonical bytes. */
+export function encodeReplayV2Bytes(replay: ReplayV2): Uint8Array {
+  if (replay.replayVersion !== REPLAY_VERSION_V2) throw new Error('unsupported replay format');
+  if (!Number.isInteger(replay.seed) || replay.seed < 0 || replay.seed > REPLAY_LIMITS.MAX_SEED) throw new Error('bad seed');
+  if (!Number.isInteger(replay.totalTicks) || replay.totalTicks < 0 || replay.totalTicks > REPLAY_LIMITS.MAX_TICKS) throw new Error('bad tick count');
+  if (!Array.isArray(replay.inputs) || replay.inputs.length > REPLAY_V2_LIMITS.MAX_INPUTS) throw new Error('too many inputs');
+  let tickSum = 0;
+  const compact: { d: number; a: ReplayV2ActionType; p: string }[] = [];
+  for (const input of replay.inputs) {
+    if (!validV2Input(input)) throw new Error('invalid v2 replay input');
+    tickSum += input.deltaTick;
+    if (tickSum > replay.totalTicks) throw new Error('inputs exceed total ticks');
+    compact.push({ d: input.deltaTick, a: input.actionType, p: input.payload });
+  }
+  const json = JSON.stringify({
+    replayVersion: REPLAY_VERSION_V2,
+    rapierVersion: replay.rapierVersion,
+    worldId: replay.worldId,
+    seed: replay.seed,
+    totalTicks: replay.totalTicks,
+    inputs: compact,
+  });
+  const body = encoder.encode(json);
+  const out = new Uint8Array(REPLAY_V2_MAGIC.length + body.length);
+  out[0] = REPLAY_V2_MAGIC[0];
+  out[1] = REPLAY_V2_MAGIC[1];
+  out.set(body, REPLAY_V2_MAGIC.length);
+  if (out.length > REPLAY_V2_LIMITS.MAX_BYTES) throw new Error('v2 replay too large');
+  return out;
+}
+
+/** Decode + strictly validate a v2 replay from bytes. Never throws. */
+export function decodeReplayV2Bytes(bytes: Uint8Array, current: ReplayVersionInfo = DEFAULT_VERSION_INFO): DecodeResult {
+  try {
+    if (!(bytes instanceof Uint8Array) || !isReplayV2Bytes(bytes)) return fail('malformed replay: not a v2 envelope');
+    if (bytes.length > REPLAY_V2_LIMITS.MAX_BYTES) return fail(`malformed replay: payload too large (${bytes.length} bytes)`);
+    let doc: any;
+    try {
+      doc = JSON.parse(decoder.decode(bytes.subarray(REPLAY_V2_MAGIC.length)));
+    } catch {
+      return fail('malformed replay: bad v2 json');
+    }
+    if (!doc || typeof doc !== 'object' || doc.replayVersion !== REPLAY_VERSION_V2) return fail('unsupported replay format');
+    if (typeof doc.rapierVersion !== 'string' || !doc.rapierVersion) return fail('malformed replay: bad rapier version');
+    if (typeof doc.worldId !== 'string' || (doc.worldId !== 'core' && !/^earth\/[a-z_]+\/[a-z]{2}$/.test(doc.worldId) && !/^earth\/[a-z_]+$/.test(doc.worldId))) {
+      return fail('malformed replay: unknown world id');
+    }
+    if (!Number.isInteger(doc.seed) || doc.seed < 0 || doc.seed > REPLAY_LIMITS.MAX_SEED) return fail('malformed replay: bad seed');
+    if (!Number.isInteger(doc.totalTicks) || doc.totalTicks < 0 || doc.totalTicks > REPLAY_LIMITS.MAX_TICKS) return fail('malformed replay: bad tick count');
+    if (!Array.isArray(doc.inputs) || doc.inputs.length > REPLAY_V2_LIMITS.MAX_INPUTS) return fail('malformed replay: too many inputs');
+    const inputs: ReplayV2Input[] = [];
+    let tickSum = 0;
+    for (const raw of doc.inputs) {
+      if (!raw || typeof raw !== 'object') return fail('malformed replay: bad input');
+      const input: ReplayV2Input = { deltaTick: raw.d, actionType: raw.a, payload: raw.p };
+      if (!validV2Input(input)) return fail('malformed replay: bad input payload');
+      tickSum += input.deltaTick;
+      if (tickSum > doc.totalTicks) return fail('malformed replay: inputs exceed total ticks');
+      inputs.push(input);
+    }
+    if (Object.keys(doc).some((k) => !['replayVersion', 'rapierVersion', 'worldId', 'seed', 'totalTicks', 'inputs'].includes(k))) {
+      return fail('malformed replay: unknown field');
+    }
+    const rapierMatch = doc.rapierVersion === current.rapierVersion;
+    const warnings = rapierMatch ? [] : [MISMATCH_BANNER];
+    const replay = {
+      replayVersion: REPLAY_VERSION_V2,
+      rapierVersion: doc.rapierVersion,
+      worldId: doc.worldId,
+      seed: doc.seed,
+      totalTicks: doc.totalTicks,
+      inputs,
+    } as unknown as Replay;
+    return { ok: true, replay, physicsRules: PHYSICS_RULES_V1, compatible: rapierMatch, warnings, bytes: bytes.length, replayVersion: REPLAY_VERSION_V2 };
+  } catch (e) {
+    return fail('malformed replay: ' + (e instanceof Error ? e.message : String(e)));
+  }
+}
+
+/** Encode a v2 replay to a `#r=...` hash fragment. */
+export function encodeReplayV2(replay: ReplayV2): string {
+  return '#r=' + bytesToBase64Url(encodeReplayV2Bytes(replay));
+}
+
+/** Decode a base64url v2 code (with or without `#r=`). Never throws. */
+export function decodeReplayV2Code(codeOrHash: string): DecodeResult {
+  const raw = typeof codeOrHash === 'string' ? codeOrHash.trim() : '';
+  const code = raw.startsWith('#r=') ? raw.slice(3) : raw;
+  if (!code || code.length > REPLAY_V2_LIMITS.MAX_CODE_CHARS) return fail('malformed replay: bad code length');
+  const bytes = base64UrlToBytes(code);
+  if (!bytes) return fail('malformed replay: invalid base64url');
+  return decodeReplayV2Bytes(bytes);
 }

@@ -204,6 +204,7 @@ export type MainToWorker =
   | { type: 'set-paused'; paused: boolean }
   | { type: 'inject-nan'; bodyId: number }
   | { type: 'snapshot'; requestId: number }
+  | { type: 'v11'; requestId?: number; action: 'state' | 'connector' | 'breakable' | 'fracture' | 'pour'; kind?: string; a?: number; b?: number; rest?: number; body?: number; threshold?: number; ix?: number; iy?: number; cells?: number; dx?: number; dy?: number }
   | { type: 'bench'; mode: 'bodies' | 'parts' | 'chaos' | 'grid' }
   | { type: 'start-bench'; mode: string; frames: number };
 
@@ -273,4 +274,5 @@ export type WorkerToMain =
   | { type: 'bench-result'; result: BenchStats }
   | { type: 'situation-result'; result: SituationResult }
   | { type: 'snapshot-result'; requestId: number; snapshot: string }
+  | { type: 'v11-result'; requestId: number; json: string }
   | { type: 'error'; message: string };

@@ -121,6 +121,116 @@ impl SimHandle {
         self.world.inject_nan(body_id);
     }
 
+    /// NSTY v1.1: register a contraption connector between two live bodies.
+    pub fn add_connector(&mut self, kind: &str, a: u32, b: u32, rest: Option<f32>) -> bool {
+        self.world.add_connector(kind, a, b, rest)
+    }
+
+    /// NSTY v1.1: mark a body as breakable above an impulse threshold.
+    pub fn set_breakable(&mut self, body: u32, threshold: f32) -> bool {
+        self.world.set_breakable(body, threshold)
+    }
+
+    /// NSTY v1.1: fracture a breakable body into deterministic shards.
+    pub fn fracture_body(&mut self, body: u32, ix: f32, iy: f32) -> u32 {
+        self.world.fracture_body(body, ix, iy)
+    }
+
+    /// NSTY v1.1: pour liquid cells from a cavity container toward (dx, dy).
+    pub fn spill_container(&mut self, body: u32, cells: u32, dx: f32, dy: f32) -> u32 {
+        self.world.spill_container(body, cells, dx, dy)
+    }
+
+    /// NSTY v1.1: live v11 presentation state for the renderer/HUD.
+    /// Returns JSON: { connectors, ik, containers, events: [fracture...] }.
+    /// IK poses are pure render data: hips planted on the flat arena floor with
+    /// analytic 2-bone IK (`sim_core::v11::plant_foot_on_surface`), plus the
+    /// critically damped pelvis home offset (`hip + offset + vel * 0.15`).
+    pub fn v11_state_json(&self) -> String {
+        use sim_core::{v11, RigKind, WORLD_H};
+        let mut connectors: Vec<serde_json::Value> = Vec::new();
+        for c in &self.world.connectors {
+            connectors.push(serde_json::json!({
+                "kind": c.kind.as_str(),
+                "a": c.a,
+                "b": c.b,
+                "rest": c.rest_len,
+                "broken": c.broken,
+                "conducts": c.conducts(),
+            }));
+        }
+        let mut ik: Vec<serde_json::Value> = Vec::new();
+        let mut containers: Vec<serde_json::Value> = Vec::new();
+        for e in &self.world.entities {
+            if e.dead {
+                continue;
+            }
+            if let Some(spec) = v11::container_spec(&e.word_id) {
+                containers.push(serde_json::json!({
+                    "id": e.id,
+                    "wordId": e.word_id,
+                    "capacityMl": spec.0,
+                    "tiltThreshold": spec.1,
+                    "tilt": e.rot,
+                }));
+            }
+            let Some(rig) = &e.rig else { continue };
+            let (legs, leg_len, bend) = match rig.kind {
+                RigKind::Biped => (2u32, 0.52 * rig.scale, 1.0f32),
+                RigKind::Quadruped => (4u32, 0.42 * rig.scale, 1.0f32),
+                _ => continue,
+            };
+            let surface = v11::Surface {
+                height: WORLD_H - e.radius * 0.85,
+                slope: 0.0,
+            };
+            let mut limbs: Vec<serde_json::Value> = Vec::new();
+            for i in 0..legs {
+                // Spread the feet along the body; quadrupeds get fore and hind pairs.
+                let half = (leg_len * 0.42) * (1.0 - 2.0 * ((i % 2) as f32));
+                let hip_y = e.pos[1] + if i >= 2 { -0.02 } else { 0.0 };
+                let hip = [e.pos[0] + half * 0.25, hip_y];
+                let ground_x = e.pos[0] + half;
+                let target_y = surface.y_at(ground_x);
+                let target = [ground_x, target_y];
+                let sol = v11::solve_two_bone_ik(hip, target, leg_len * 0.5, leg_len * 0.5, bend);
+                let _ = v11::plant_foot_on_surface(hip, leg_len, surface, bend);
+                let home = v11::home_with_velocity(hip_y, 0.0, e.vel[1] * 0.25);
+                limbs.push(serde_json::json!({
+                    "hip": hip,
+                    "knee": sol.knee,
+                    "foot": sol.foot,
+                    "reached": sol.reached,
+                    "homeY": home,
+                }));
+            }
+            ik.push(serde_json::json!({
+                "id": e.id,
+                "wordId": e.word_id,
+                "kind": if rig.kind == RigKind::Biped { "biped" } else { "quadruped" },
+                "limbs": limbs,
+            }));
+        }
+        let fractures: Vec<serde_json::Value> = self
+            .world
+            .events
+            .iter()
+            .filter_map(|ev| match ev {
+                sim_core::SimEvent::Fracture { body, shards } => {
+                    Some(serde_json::json!({"body": body, "shards": shards}))
+                }
+                _ => None,
+            })
+            .collect();
+        serde_json::json!({
+            "connectors": connectors,
+            "ik": ik,
+            "containers": containers,
+            "fractures": fractures,
+        })
+        .to_string()
+    }
+
     /// NSTY-402: deterministic terrain hash for the active WorldConfig.terrainProfile.
     pub fn terrain_hash(&self) -> String {
         self.world.terrain_hash().to_string()
@@ -156,5 +266,26 @@ mod tests {
         .unwrap();
         h.step();
         assert!(h.stats_json().contains("tick"));
+    }
+
+    #[test]
+    fn v11_exports_connectors_ik_and_fractures() {
+        let mut h = SimHandle::new(11, "").unwrap();
+        h.request_spawn("cat");
+        h.request_spawn("battery");
+        h.request_spawn("metal crate");
+        h.step_many(3);
+        assert!(h.add_connector("wire", 2, 3, None));
+        assert!(h.add_connector("rope", 1, 3, Some(0.9)));
+        assert!(h.set_breakable(3, 5.0));
+        h.step();
+        let state = h.v11_state_json();
+        assert!(state.contains("\"connectors\"") && state.contains("wire") && state.contains("rope"));
+        assert!(state.contains("\"ik\"") && state.contains("\"limbs\"") && state.contains("\"knee\""));
+        assert!(state.contains("\"homeY\""));
+        assert_eq!(h.fracture_body(3, 50.0, 0.0), 4);
+        h.step();
+        assert!(h.v11_state_json().contains("\"fractures\""));
+        assert_eq!(h.spill_container(1, 4, 0.2, 0.0), 0);
     }
 }
